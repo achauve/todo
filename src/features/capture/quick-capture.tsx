@@ -61,9 +61,8 @@ export function QuickCapture({ children }: { children: ReactNode }) {
       if (event.key.toLowerCase() !== "n" || event.repeat) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (isTyping(event.target)) return;
-      if (document.querySelector('[role="dialog"], [role="menu"]') !== null) {
+      if (document.querySelector('[role="dialog"], [role="menu"]') !== null)
         return;
-      }
       event.preventDefault();
       open(document.activeElement as HTMLElement | null);
     };
