@@ -70,6 +70,7 @@ export function firstUpcoming(
   today: CivilDate,
 ): { date: CivilDate; item: PlacedTodo } | undefined {
   return todos
+    .filter(({ todo }) => todo.status === "open")
     .flatMap((item) =>
       [item.todo.plannedOn, item.todo.dueOn]
         .filter((date) => date !== null)

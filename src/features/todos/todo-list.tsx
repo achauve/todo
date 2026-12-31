@@ -59,28 +59,45 @@ function Count({ children }: { children: number }) {
   );
 }
 
-/** A named part of the list, with the number of its todos. */
+/** A named part of the list. */
 export function TodoGroup({
   title,
   count,
   isLate = false,
+  isSticky = false,
   action,
   items,
   ...row
 }: RowProps & {
   title: string;
-  count: number;
+  /** The number of its todos, when it says something. */
+  count?: number;
   isLate?: boolean;
+  /** The title stays in sight as its rows scroll. */
+  isSticky?: boolean;
   /** On the right of the title. */
   action?: ReactNode;
   items: readonly PlacedTodo[];
 }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="not-first:mt-2 lg:not-first:mt-4">
-      <div className={HEAD}>
+    <section
+      aria-labelledby={id}
+      className={cn(
+        "not-first:mt-2 lg:not-first:mt-4",
+        // What takes the focus does not hide behind the title.
+        isSticky && "[&_button]:scroll-mt-12",
+      )}
+    >
+      <div className={cn(HEAD, isSticky && "sticky top-0 z-2 bg-background")}>
         <h2 id={id} className={cn(TITLE, "flex-1", isLate && "text-late")}>
-          {title} <Count>{count}</Count>
+          {title}
+          {count === undefined ? null : (
+            <>
+              {" "}
+              <Count>{count}</Count>
+            </>
+          )}
         </h2>
         {action}
       </div>

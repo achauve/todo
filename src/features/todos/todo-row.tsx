@@ -139,18 +139,34 @@ export interface RowMenu {
 
 const REPORT: RowMenu = { title: "Reporter" };
 
+interface RowProps {
+  item: PlacedTodo;
+  today: CivilDate;
+  /** The day that goes without saying where the row is: not repeated. */
+  impliedDay?: CivilDate;
+  /** The day of the group: a todo is recalled there when it is due. */
+  reminderDay?: CivilDate;
+  /** The month of the group, `AAAA-MM`: its dates do not repeat it. */
+  month?: string;
+  mark?: (item: PlacedTodo) => Mark;
+  quick?: QuickAction;
+  menu?: RowMenu;
+  actions: TodoActions;
+}
+
 /** The dates and the project: under the title, or in columns on desktop. */
 function Details({
   item: { todo, project },
   today,
   impliedDay,
+  reminderDay,
+  month,
   mark,
-}: {
-  item: PlacedTodo;
-  today: CivilDate;
-  impliedDay: CivilDate | undefined;
+}: Pick<RowProps, "item" | "today" | "impliedDay" | "reminderDay" | "month"> & {
   mark: Mark | undefined;
 }) {
+  const write = (date: CivilDate) =>
+    formatDay(date, month && date.startsWith(month) ? date : today, "compact");
   const isDone = todo.status === "done";
   const { dueOn } = todo;
   const plannedOn =
@@ -178,11 +194,21 @@ function Details({
           )}
         >
           <Sun aria-hidden="true" className={cn(META_ICON, "lg:hidden")} />
-          <span className="sr-only">Prévu</span>{" "}
-          {formatDay(plannedOn, today, "compact")}
+          <span className="sr-only">Prévu</span> {write(plannedOn)}
         </span>
       )}
-      {dueOn === null ? null : (
+      {dueOn === null ? null : dueOn === reminderDay ? (
+        <span
+          className={cn(
+            META,
+            "font-semibold text-foreground max-lg:order-first lg:col-start-5",
+          )}
+        >
+          <Flag aria-hidden="true" className={META_ICON} />
+          <span className="lg:sr-only">Échéance</span>{" "}
+          <span className="max-lg:hidden">ce jour</span>
+        </span>
+      ) : (
         <span
           className={cn(
             META,
@@ -192,7 +218,7 @@ function Details({
         >
           <Flag aria-hidden="true" className={META_ICON} />
           <span className="sr-only">Échéance</span>{" "}
-          {dueOn === today ? "aujourd’hui" : formatDay(dueOn, today, "compact")}
+          {dueOn === today ? "aujourd’hui" : write(dueOn)}
         </span>
       )}
       {project === null ? null : (
@@ -254,20 +280,13 @@ export function TodoRow({
   item,
   today,
   impliedDay,
+  reminderDay,
+  month,
   mark,
   quick,
   menu = REPORT,
   actions,
-}: {
-  item: PlacedTodo;
-  today: CivilDate;
-  /** The day that goes without saying where the row is: not repeated. */
-  impliedDay?: CivilDate;
-  mark?: (item: PlacedTodo) => Mark;
-  quick?: QuickAction;
-  menu?: RowMenu;
-  actions: TodoActions;
-}) {
+}: RowProps) {
   const { todo, space } = item;
   const isDone = todo.status === "done";
   const postpone = (date: CivilDate | null) => actions.postpone([todo], date);
@@ -304,6 +323,8 @@ export function TodoRow({
           item={item}
           today={today}
           impliedDay={impliedDay}
+          reminderDay={reminderDay}
+          month={month}
           mark={mark?.(item)}
         />
       </div>

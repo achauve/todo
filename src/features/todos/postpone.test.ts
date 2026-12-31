@@ -19,6 +19,8 @@ it.each([
   [["2027-01-13"], TODAY, "Reporté à aujourd’hui"],
   [["2027-01-13"], null, "Date retirée"],
   [["2027-01-13", "2027-01-12"], null, "Date retirée de 2 todos"],
+  [["2027-01-18"], "2027-01-15", "Prévu demain, ven. 15"],
+  [["2027-01-18", null], TODAY, "2 todos prévus aujourd’hui"],
   [[null], TODAY, "Prévu aujourd’hui"],
   [[null], "2027-01-15", "Prévu demain, ven. 15"],
   [[null], "2027-01-18", "Prévu lun. 18"],

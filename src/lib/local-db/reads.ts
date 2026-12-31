@@ -48,6 +48,16 @@ const isInInbox = ({ todo, space, project }: PlacedTodo) =>
   space !== null &&
   project === null;
 
+/** Done during the day: a row just ticked is still on its screen. */
+const isDoneOn = ({ status, statusAt }: Todo, day: CivilDate) =>
+  status === "done" && localToday(new Date(statusAt)) === day;
+
+const doneOn = (db: LocalDb, day: CivilDate) =>
+  db.todos
+    .where("status")
+    .equals("done")
+    .filter((todo) => isDoneOn(todo, day));
+
 /** The todos that the navigation counts, screen by screen. */
 export interface CountedTodos {
   today: PlacedTodo[];
@@ -75,7 +85,10 @@ export async function readCounted(
   };
 }
 
-/** The open todos planned or due after `day`. */
+/**
+ * What is planned or due after `day`: the open todos, and those done during
+ * it, whose rows may still be on the screen.
+ */
 export function readUpcoming(
   db: LocalDb,
   day: CivilDate,
@@ -85,17 +98,12 @@ export function readUpcoming(
       db.todos.where("plannedOn").above(day).toArray(),
       db.todos.where("dueOn").above(day).toArray(),
     ]);
-    const open = [...planned, ...due].filter(({ status }) => status === "open");
-    return [...new Map(open.map((row) => [row.id, row])).values()];
+    const rows = [...planned, ...due].filter(
+      (todo) => todo.status === "open" || isDoneOn(todo, day),
+    );
+    return [...new Map(rows.map((row) => [row.id, row])).values()];
   });
 }
-
-/** Done during the day: a row just ticked is still on its screen. */
-const doneOn = (db: LocalDb, day: CivilDate) =>
-  db.todos
-    .where("status")
-    .equals("done")
-    .filter(({ statusAt }) => localToday(new Date(statusAt)) === day);
 
 /**
  * What the screen of the day shows: the open todos planned or due by then,

@@ -103,6 +103,18 @@ it("reads once what is planned or due later", async () => {
     sampleTodo({ title: "due", plannedOn: DAY, dueOn: "2027-01-20" }),
     sampleTodo({ title: "today", plannedOn: DAY }),
     sampleTodo({
+      title: "done today",
+      plannedOn: "2027-01-15",
+      status: "done",
+      statusAt: NOW,
+    }),
+    sampleTodo({
+      title: "done yesterday",
+      plannedOn: "2027-01-15",
+      status: "done",
+      statusAt: YESTERDAY,
+    }),
+    sampleTodo({
       title: "waiting",
       plannedOn: "2027-01-15",
       status: "waiting",
@@ -110,7 +122,11 @@ it("reads once what is planned or due later", async () => {
     sampleTodo({ title: "deleted", plannedOn: "2027-01-15", deletedAt: NOW }),
   ]);
   const read = await readUpcoming(db, DAY);
-  expect(read.map(({ todo }) => todo.title).sort()).toEqual(["both", "due"]);
+  expect(read.map(({ todo }) => todo.title).sort()).toEqual([
+    "both",
+    "done today",
+    "due",
+  ]);
 });
 
 it("keeps in the inbox what has neither a date nor a project", async () => {
