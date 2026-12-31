@@ -1,7 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useState,
+  type FormEvent,
+} from "react";
 
 import { requestSignIn, signOut, verifySignIn } from "@/lib/auth/client";
 import { CODE_LENGTH } from "@/lib/auth/protocol";
@@ -168,7 +174,9 @@ export function SignInScreen() {
 function useRevocation(state: DeviceState | undefined, isSigningIn: boolean) {
   const isPending =
     state?.lock === "signedOut" && state.revocationPending && !isSigningIn;
-  useEffect(() => {
+  // A layout effect: the sign-out has stopped by the time the field for the code
+  // shows. After it, a sign-out could still leave for a moment.
+  useLayoutEffect(() => {
     if (!isPending) return;
     const givenUp = new AbortController();
     const revoke = async () => {
