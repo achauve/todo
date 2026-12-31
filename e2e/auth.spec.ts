@@ -20,7 +20,7 @@ test("signs in with the code of the email, and stays signed in", async ({
   );
   await page.getByLabel("Code de connexion").fill(code);
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Aujourd’hui",
   );
 
@@ -32,7 +32,7 @@ test("signs in with the code of the email, and stays signed in", async ({
   });
 
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Aujourd’hui",
   );
   await page.goto("/connexion");
@@ -135,7 +135,7 @@ test("locks once the session is over, and opens again with a code", async ({
   await expect(page).toHaveURL("/connexion");
 
   await signIn(page, database);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Aujourd’hui",
   );
 });

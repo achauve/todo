@@ -2,13 +2,8 @@
 
 import type { Project } from "@/lib/model/schema";
 
-import type { LocalDb } from "./db";
+import { readProjects } from "./reads";
 import { useLiveQuery } from "./use-live-query";
-
-const readProjects = async (db: LocalDb): Promise<Map<string, Project>> =>
-  new Map(
-    (await db.projects.toArray()).map((project) => [project.id, project]),
-  );
 
 /**
  * Every project by identifier, deleted and archived ones included, as
@@ -17,3 +12,11 @@ const readProjects = async (db: LocalDb): Promise<Map<string, Project>> =>
 export function useProjects(): ReadonlyMap<string, Project> | undefined {
   return useLiveQuery(readProjects);
 }
+
+/** Those a todo can be put in, by name: neither deleted nor archived. */
+export const listProjects = (
+  projects: ReadonlyMap<string, Project> | undefined,
+): Project[] =>
+  [...(projects?.values() ?? [])]
+    .filter(({ deletedAt, archived }) => deletedAt === null && !archived)
+    .sort((a, b) => a.name.localeCompare(b.name, "fr"));

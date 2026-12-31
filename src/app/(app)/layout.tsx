@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/app-shell/app-shell";
+import { UndoProvider } from "@/components/undo";
 import { QuickCapture } from "@/features/capture/quick-capture";
 import { SignInGate } from "@/features/auth/sign-in-gate";
 import { SyncStarter } from "@/lib/sync/hooks";
@@ -8,9 +9,11 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <SignInGate>
       <SyncStarter />
-      <QuickCapture>
-        <AppShell>{children}</AppShell>
-      </QuickCapture>
+      <UndoProvider>
+        <QuickCapture>
+          <AppShell>{children}</AppShell>
+        </QuickCapture>
+      </UndoProvider>
     </SignInGate>
   );
 }
