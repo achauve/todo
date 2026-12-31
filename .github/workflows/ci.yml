@@ -15,8 +15,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Job names are meant to be required status checks on main: renaming a job
-# means updating the branch protection rules.
+# Job names are the required status checks of .github/rulesets/main.json:
+# renaming a job means updating that file and the ruleset of the repository.
 #
 # `parallel` runs its steps at the same time and waits for all of them, so one
 # run reports every failure of the group. The outputs of these steps can only be
@@ -116,13 +116,21 @@ jobs:
       # Playwright builds and starts the application, which reads DATABASE_URL.
       # The step is cut before the job, so that the report is still uploaded.
       - name: E2E tests
+        id: e2e
         timeout-minutes: 12
         run: pnpm test:e2e
         env:
           DATABASE_URL: ${{ steps.postgres.outputs.url }}
 
+      - name: Warn about tests saved by a retry
+        id: retried
+        if: ${{ !cancelled() && steps.e2e.outcome != 'skipped' }}
+        run: .github/scripts/warn-retried-tests.sh
+
+      # Also when the job is green but a test needed a retry: the report holds
+      # the trace of the attempt that failed.
       - name: Upload Playwright report
-        if: ${{ failure() }}
+        if: ${{ failure() || steps.retried.outputs.count > 0 }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
