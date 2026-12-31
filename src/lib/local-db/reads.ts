@@ -37,11 +37,15 @@ export function readPlaced(
   });
 }
 
-/** An open todo with no date and no project: it is in the inbox. */
-const isInInbox = ({ todo, project }: PlacedTodo) =>
-  todo.status === "open" &&
+/**
+ * Whether a todo has neither a date nor a project. One whose project was
+ * deleted is here again; one whose project has not reached this device yet is
+ * not.
+ */
+const isInInbox = ({ todo, space, project }: PlacedTodo) =>
   todo.plannedOn === null &&
   todo.dueOn === null &&
+  space !== null &&
   project === null;
 
 /** The todos that the navigation counts, screen by screen. */
@@ -64,7 +68,9 @@ export async function readCounted(
         status === "open" &&
         [plannedOn, dueOn].some((date) => date !== null && date <= day),
     ),
-    inbox: todos.filter(isInInbox),
+    inbox: todos.filter(
+      (item) => item.todo.status === "open" && isInInbox(item),
+    ),
     waiting: todos.filter(({ todo }) => todo.status === "waiting"),
   };
 }
@@ -84,6 +90,13 @@ export function readUpcoming(
   });
 }
 
+/** Done during the day: a row just ticked is still on its screen. */
+const doneOn = (db: LocalDb, day: CivilDate) =>
+  db.todos
+    .where("status")
+    .equals("done")
+    .filter(({ statusAt }) => localToday(new Date(statusAt)) === day);
+
 /**
  * What the screen of the day shows: the open todos planned or due by then,
  * and those done during the day.
@@ -93,15 +106,26 @@ export function readDay(db: LocalDb, day: CivilDate): Promise<PlacedTodo[]> {
     const [planned, due, done] = await Promise.all([
       db.todos.where("plannedOn").belowOrEqual(day).toArray(),
       db.todos.where("dueOn").belowOrEqual(day).toArray(),
-      db.todos
-        .where("status")
-        .equals("done")
-        .filter(({ statusAt }) => localToday(new Date(statusAt)) === day)
-        .toArray(),
+      doneOn(db, day).toArray(),
     ]);
     const open = [...planned, ...due].filter(({ status }) => status === "open");
     return [
       ...new Map([...open, ...done].map((row) => [row.id, row])).values(),
     ];
   });
+}
+
+/** The open todos of the inbox, and those done during the day. */
+export async function readInbox(
+  db: LocalDb,
+  day: CivilDate,
+): Promise<PlacedTodo[]> {
+  const todos = await readPlaced(db, async () => {
+    const [open, done] = await Promise.all([
+      db.todos.where("status").equals("open").toArray(),
+      doneOn(db, day).toArray(),
+    ]);
+    return [...open, ...done];
+  });
+  return todos.filter(isInInbox);
 }

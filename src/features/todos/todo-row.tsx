@@ -7,13 +7,14 @@ import {
   Folder,
   StickyNote,
   Sun,
+  type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { formatDay } from "@/lib/dates/format";
 import type { PlacedTodo } from "@/lib/local-db/reads";
 import type { CivilDate } from "@/lib/model/civil-date";
-import type { Space } from "@/lib/model/schema";
+import type { Project, Space } from "@/lib/model/schema";
 import { cn } from "@/lib/utils";
 
 import { tomorrowOf } from "./postpone";
@@ -110,22 +111,64 @@ const META = "inline-flex items-center gap-1 lg:row-start-1";
 const META_ICON = "size-3.25 flex-none stroke-[1.75]";
 const IS_LATE = "font-semibold text-late";
 
+/** What a screen says of a todo, in the column of « prévu le ». */
+export interface Mark {
+  icon: LucideIcon;
+  /** Read out before the text. */
+  label: string;
+  text: string;
+  isLate?: boolean;
+}
+
+/** A gesture in one click. */
+export interface QuickAction {
+  label: string;
+  /** Its name, before the title of the todo. The label when left out. */
+  name?: string;
+  /** On mobile too, where the swipe does not do the same. */
+  isAlways?: boolean;
+  onSelect: (item: PlacedTodo) => void;
+}
+
+/** The menu of the row: « Reporter » unless the todo has no date yet. */
+export interface RowMenu {
+  title: string;
+  /** Those a todo can be put in, by name. */
+  projects?: readonly Project[];
+}
+
+const REPORT: RowMenu = { title: "Reporter" };
+
 /** The dates and the project: under the title, or in columns on desktop. */
 function Details({
   item: { todo, project },
   today,
   impliedDay,
+  mark,
 }: {
   item: PlacedTodo;
   today: CivilDate;
   impliedDay: CivilDate | undefined;
+  mark: Mark | undefined;
 }) {
   const isDone = todo.status === "done";
   const { dueOn } = todo;
-  const plannedOn = todo.plannedOn === impliedDay ? null : todo.plannedOn;
-  if (plannedOn === null && dueOn === null && project === null) return null;
+  const plannedOn =
+    mark !== undefined || todo.plannedOn === impliedDay ? null : todo.plannedOn;
+  if (!mark && plannedOn === null && dueOn === null && project === null) {
+    return null;
+  }
   return (
     <div className="mt-0.5 flex flex-wrap gap-x-3 text-[0.8125rem]/4.5 text-muted-foreground lg:contents">
+      {mark === undefined ? null : (
+        <span className={cn(META, "lg:col-start-4", mark.isLate && IS_LATE)}>
+          <mark.icon
+            aria-hidden="true"
+            className={cn(META_ICON, "lg:hidden")}
+          />
+          <span className="sr-only">{mark.label}</span> {mark.text}
+        </span>
+      )}
       {plannedOn === null ? null : (
         <span
           className={cn(
@@ -211,15 +254,18 @@ export function TodoRow({
   item,
   today,
   impliedDay,
-  hasQuickPostpone = false,
+  mark,
+  quick,
+  menu = REPORT,
   actions,
 }: {
   item: PlacedTodo;
   today: CivilDate;
   /** The day that goes without saying where the row is: not repeated. */
   impliedDay?: CivilDate;
-  /** « Demain » in one click, on desktop: for the late ones. */
-  hasQuickPostpone?: boolean;
+  mark?: (item: PlacedTodo) => Mark;
+  quick?: QuickAction;
+  menu?: RowMenu;
   actions: TodoActions;
 }) {
   const { todo, space } = item;
@@ -254,26 +300,45 @@ export function TodoRow({
             <TitleWithNote title={todo.title} />
           )}
         </p>
-        <Details item={item} today={today} impliedDay={impliedDay} />
+        <Details
+          item={item}
+          today={today}
+          impliedDay={impliedDay}
+          mark={mark?.(item)}
+        />
       </div>
       {isDone ? null : (
         <div className="flex justify-end lg:col-start-6 lg:row-start-1">
-          {hasQuickPostpone ? (
+          {quick === undefined ? null : (
             <button
               type="button"
-              aria-label={`Reporter à demain : ${todo.title}`}
-              onClick={toTomorrow}
-              className="min-h-7 rounded-md px-2 text-[0.8125rem] font-medium text-muted-foreground hover:bg-accent hover:text-foreground max-lg:hidden"
+              aria-label={`${quick.name ?? quick.label} : ${todo.title}`}
+              onClick={() => quick.onSelect(item)}
+              className={cn(
+                "rounded-md font-medium text-muted-foreground hover:bg-accent hover:text-foreground lg:min-h-7 lg:px-2 lg:text-[0.8125rem]",
+                quick.isAlways
+                  ? "max-lg:min-h-11 max-lg:px-3 max-lg:text-sm max-lg:font-semibold"
+                  : "max-lg:hidden",
+              )}
             >
-              Demain
+              {quick.label}
             </button>
-          ) : null}
+          )}
           <PostponeMenu
-            label={`Reporter : ${todo.title}`}
-            title="Reporter"
+            label={`${menu.title} : ${todo.title}`}
+            title={menu.title}
             detail={todo.title}
             today={today}
             plannedOn={todo.plannedOn}
+            projectChoice={
+              menu.projects && {
+                projects: menu.projects.toSorted(
+                  (a, b) =>
+                    Number(b.space === space) - Number(a.space === space),
+                ),
+                onSelect: (project) => actions.moveToProject(item, project),
+              }
+            }
             onPostpone={postpone}
             triggerClassName="grid size-11 flex-none place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground data-popup-open:bg-accent data-popup-open:text-foreground lg:h-7 lg:w-8"
           >

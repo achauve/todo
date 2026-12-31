@@ -45,3 +45,7 @@ export function addMonths(date: CivilDate, months: number): CivilDate {
 export function weekdayOf(date: CivilDate): number {
   return new Date(toTime(date)).getUTCDay() || 7;
 }
+
+/** The first day of its week. */
+export const mondayOf = (date: CivilDate): CivilDate =>
+  addDays(date, 1 - weekdayOf(date));

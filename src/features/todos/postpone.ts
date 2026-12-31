@@ -1,7 +1,8 @@
 /** « Reporter »: the dates offered, and how they are said. */
 import { addDays, weekdayOf } from "@/lib/dates/civil-date";
-import { formatDay } from "@/lib/dates/format";
+import { formatDay, relativeDay } from "@/lib/dates/format";
 import type { CivilDate } from "@/lib/model/civil-date";
+import type { Todo } from "@/lib/model/schema";
 
 export const tomorrowOf = (today: CivilDate): CivilDate => addDays(today, 1);
 
@@ -9,17 +10,29 @@ export const tomorrowOf = (today: CivilDate): CivilDate => addDays(today, 1);
 export const nextWeekOf = (today: CivilDate): CivilDate =>
   addDays(today, 8 - weekdayOf(today));
 
-/** What the message says once done. `count`: how many todos really moved. */
+/**
+ * What the message says once done, for the todos that really moved. The first
+ * date of a todo is no postponement: it is « prévu ».
+ */
 export function postponedText(
-  count: number,
+  before: readonly Pick<Todo, "plannedOn">[],
   date: CivilDate | null,
   today: CivilDate,
 ): string {
+  const count = before.length;
   const many = count > 1;
   if (date === null) {
     return many ? `Date retirée de ${count} todos` : "Date retirée";
   }
   const day = formatDay(date, today, "compact");
+  if (before.every(({ plannedOn }) => plannedOn === null)) {
+    const relative = relativeDay(date, today);
+    const target =
+      date === today || relative === null
+        ? (relative ?? day)
+        : `${relative}, ${day}`;
+    return many ? `${count} todos prévus ${target}` : `Prévu ${target}`;
+  }
   const target =
     date === today
       ? "à aujourd’hui"

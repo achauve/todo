@@ -1,16 +1,17 @@
 "use client";
 
+import { EmptyState } from "@/components/app-shell/empty-state";
+import { Button } from "@/components/ui/button";
 import { setSpaceFilter } from "@/lib/space-filter";
 
-/** « 6 todos Perso masqués » : at the end of a list the filter shortens. */
-export function MaskedHint({
-  count,
-  spaceName,
-}: {
+interface Masked {
   count: number;
   /** The space that does not show. */
   spaceName: string;
-}) {
+}
+
+/** « 6 todos Perso masqués » : at the end of a list the filter shortens. */
+export function MaskedHint({ count, spaceName }: Masked) {
   if (count === 0) return null;
   const many = count > 1;
   return (
@@ -25,5 +26,27 @@ export function MaskedHint({
         Tout afficher
       </button>
     </p>
+  );
+}
+
+/** The screen is empty only because of the filter. */
+export function MaskedEmptyState({
+  title,
+  count,
+  spaceName,
+}: Masked & { title: string }) {
+  const many = count > 1;
+  return (
+    <EmptyState
+      title={title}
+      action={
+        <Button variant="outline" onClick={() => setSpaceFilter("all")}>
+          Tout afficher
+        </Button>
+      }
+    >
+      {count} {many ? "todos" : "todo"} en {spaceName}{" "}
+      {many ? "sont masqués" : "est masqué"} par le filtre.
+    </EmptyState>
   );
 }

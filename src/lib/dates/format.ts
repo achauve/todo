@@ -1,7 +1,7 @@
 /** How the days are written, in French. */
 import type { CivilDate } from "@/lib/model/civil-date";
 
-import { addDays, weekdayOf } from "./civil-date";
+import { addDays, addMonths, mondayOf, weekdayOf } from "./civil-date";
 
 const WEEKDAYS = [
   "lundi",
@@ -69,6 +69,30 @@ export function formatDay(
     words.push((isCompact ? SHORT_MONTHS : MONTHS)[month - 1]!);
   }
   if (date.slice(0, 4) !== today.slice(0, 4)) words.push(String(year));
+  return words.join(" ");
+}
+
+/**
+ * A day gone by: « aujourd’hui », « hier », « mar. 12 » since the Monday of last
+ * week, then « 29 déc. ». The year shows once it could be mistaken.
+ */
+export function formatPastDay(date: CivilDate, today: CivilDate): string {
+  if (date === today) return "aujourd’hui";
+  if (date === addDays(today, -1)) return "hier";
+  const [year, month, day] = date.split("-").map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  const words = [day === 1 ? "1er" : String(day)];
+  const isRecent = date >= addDays(mondayOf(today), -7);
+  if (isRecent) {
+    words.unshift(`${WEEKDAYS[weekdayOf(date) - 1]!.slice(0, 3)}.`);
+  }
+  if (!isRecent || date.slice(0, 7) !== today.slice(0, 7)) {
+    words.push(SHORT_MONTHS[month - 1]!);
+  }
+  if (date <= addMonths(today, -12)) words.push(String(year));
   return words.join(" ");
 }
 

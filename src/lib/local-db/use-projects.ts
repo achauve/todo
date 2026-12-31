@@ -12,3 +12,11 @@ import { useLiveQuery } from "./use-live-query";
 export function useProjects(): ReadonlyMap<string, Project> | undefined {
   return useLiveQuery(readProjects);
 }
+
+/** Those a todo can be put in, by name: neither deleted nor archived. */
+export const listProjects = (
+  projects: ReadonlyMap<string, Project> | undefined,
+): Project[] =>
+  [...(projects?.values() ?? [])]
+    .filter(({ deletedAt, archived }) => deletedAt === null && !archived)
+    .sort((a, b) => a.name.localeCompare(b.name, "fr"));
