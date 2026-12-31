@@ -1,5 +1,6 @@
 /**
- * What the screens read, for `useLiveQuery`. Deleted rows are left out, and
+ * What the screens read, for `useLiveQuery`. Deleted rows and the versions set
+ * aside by a conflict (./conflicts) are left out, and
  * every todo comes with its place (`placeOf`): a screen never reads
  * `todo.space` nor `todo.projectId`.
  */
@@ -7,6 +8,7 @@ import { localToday } from "@/lib/dates/use-today";
 import type { CivilDate } from "@/lib/model/civil-date";
 import { placeOf, type Place } from "@/lib/model/place";
 import type { Project, Todo } from "@/lib/model/schema";
+import { isSetAside } from "@/lib/model/set-aside";
 
 import type { LocalDb } from "./db";
 
@@ -15,14 +17,18 @@ export interface PlacedTodo extends Place {
   todo: Todo;
 }
 
-/** Every project by identifier, deleted ones included: `placeOf` needs them. */
+/** Neither deleted nor set aside by a conflict. */
+export const isListed = (row: Todo | Project): boolean =>
+  row.deletedAt === null && !isSetAside(row);
+
+/** Every project by identifier, without exception: `placeOf` needs them. */
 export async function readProjects(
   db: LocalDb,
 ): Promise<ReadonlyMap<string, Project>> {
   return new Map((await db.projects.toArray()).map((row) => [row.id, row]));
 }
 
-/** The todos that `read` gives, but the deleted ones, with their places. */
+/** The todos that `read` gives, but those the lists leave out, with their places. */
 export function readPlaced(
   db: LocalDb,
   read: () => Promise<Todo[]>,
@@ -32,7 +38,7 @@ export function readPlaced(
     const todos = await read();
     const projects = await readProjects(db);
     return todos
-      .filter(({ deletedAt }) => deletedAt === null)
+      .filter(isListed)
       .map((todo) => ({ todo, ...placeOf(todo, projects) }));
   });
 }
@@ -103,7 +109,7 @@ export async function readProject(
 ): Promise<{ project: Project; todos: PlacedTodo[] } | null> {
   return db.transaction("r", db.todos, db.projects, async () => {
     const project = await db.projects.get(id);
-    if (project === undefined || project.deletedAt !== null) return null;
+    if (project === undefined || !isListed(project)) return null;
     const todos = await readPlaced(db, () =>
       db.todos.where("projectId").equals(id).toArray(),
     );
@@ -125,12 +131,13 @@ export async function readProjectList(db: LocalDb): Promise<ListedProject[]> {
     await db.todos
       .where("status")
       .equals("open")
-      .each(({ projectId, deletedAt }) => {
-        if (projectId === null || deletedAt !== null) return;
+      .each((todo) => {
+        const { projectId } = todo;
+        if (projectId === null || !isListed(todo)) return;
         counts.set(projectId, (counts.get(projectId) ?? 0) + 1);
       });
     return projects
-      .filter(({ deletedAt }) => deletedAt === null)
+      .filter(isListed)
       .sort((a, b) => a.name.localeCompare(b.name, "fr"))
       .map((project) => ({ project, openCount: counts.get(project.id) ?? 0 }));
   });

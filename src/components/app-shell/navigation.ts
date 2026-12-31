@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   CircleCheck,
+  Copy,
   Folder,
   Hourglass,
   Inbox,
@@ -54,6 +55,12 @@ export const SETTINGS: Screen = {
   href: SETTINGS_PAGE,
   label: "Réglages",
   icon: Settings,
+};
+/** Shown only while there is one: in the sidebar, or a banner on mobile. */
+export const CONFLICTS: Screen = {
+  href: "/conflits",
+  label: "Conflits à trier",
+  icon: Copy,
 };
 /** Reached from the header of every screen. */
 export const SEARCH_PAGE = "/recherche";

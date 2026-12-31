@@ -9,6 +9,7 @@ import { UpdateNotice } from "@/components/pwa/update-notice";
 import { cn } from "@/lib/utils";
 import type { Project } from "@/lib/model/schema";
 
+import { ConflictBanner } from "./conflict-banner";
 import { PROJECTS, SEARCH_PAGE } from "./navigation";
 import { SpaceFilter } from "./space-filter";
 import { SpaceShape } from "./space-shape";
@@ -23,6 +24,7 @@ export function PageHeader({
   detail,
   hasSearch = true,
   hasFilter = true,
+  hasConflicts = true,
   project,
   action,
 }: {
@@ -32,6 +34,8 @@ export function PageHeader({
   hasSearch?: boolean;
   /** Off where nothing depends on the space. */
   hasFilter?: boolean;
+  /** Off on the screen of the conflicts, which would lead to itself. */
+  hasConflicts?: boolean;
   /** For the screen of one project: its shape, and the way back to all. */
   project?: Project;
   /** At the end of the line. */
@@ -92,6 +96,7 @@ export function PageHeader({
       </header>
       <SyncBanner />
       <UpdateNotice isRequired={status === "outdated"} />
+      {hasConflicts ? <ConflictBanner /> : null}
       {hasFilter ? <SpaceFilter className="mx-4 mt-1 mb-2 lg:hidden" /> : null}
     </>
   );

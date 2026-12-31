@@ -97,6 +97,7 @@ Décrite dans `docs/adr/0002-sync-conflicts.md`.
 
 - Un écran écrit avec les gestes de `src/lib/local-db/gestures.ts`, ou avec `write` (`write.ts`) pour un geste qui n'y est pas ; jamais avec `db.todos.put` ou équivalent, qui ne serait pas envoyé.
 - L'état de la synchro se lit avec `useSyncState` (`src/lib/sync/hooks.tsx`).
+- Une version mise de côté par un conflit n'est que dans l'écran « Conflits à trier » : une lecture qui ne passe pas par `readPlaced` ou `listProjects` filtre avec `isListed`.
 - Une règle de conflit a son test dans `src/server/sync/conflicts.pgtest.ts`.
 - Toute évolution des lignes ou du protocole relève `SYNC_SCHEMA_VERSION` ; si l'ancien code ne sait pas la lire, `MIN_CLIENT_SCHEMA_VERSION` aussi.
 

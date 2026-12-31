@@ -15,9 +15,9 @@ import { TABLE_NAMES, type TableName } from "@/lib/model/tables";
 
 /**
  * Version of the protocol and of the rows it carries. Raise it with every
- * change of either.
+ * change of either. 2: an update may put a conflict mention back.
  */
-export const SYNC_SCHEMA_VERSION = 1;
+export const SYNC_SCHEMA_VERSION = 2;
 /**
  * Oldest version the server still answers. Raise it when a device that runs
  * the previous code could not read the rows any more (a new column, a new
@@ -52,7 +52,8 @@ export const pushedMutationSchema = z.object({
    * Wanted values, by name of property.
    * - "create": every business column of the row.
    * - "update": the changed columns only. `deletedAt: null` brings a deleted
-   *   row back, the three `conflict*` at null remove a mention.
+   *   row back, the three `conflict*` at null remove a mention. Their former
+   *   values put it back.
    * - "delete": empty.
    */
   fields: z.record(z.string(), z.unknown()),
