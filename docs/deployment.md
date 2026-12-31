@@ -18,7 +18,7 @@ Les deux applications partagent les quotas d'envoi de votre compte Resend.
 
 ## Mise en ligne
 
-Attendez que la connexion (#12) et la synchronisation (#11) soient dans `main`.
+Attendez que la connexion (#12), la synchronisation (#11) et l'écran Réglages (#13) soient dans `main`.
 
 ### 1. Créer le projet Vercel
 
@@ -27,7 +27,7 @@ Attendez que la connexion (#12) et la synchronisation (#11) soient dans `main`.
 3. Ajoutez la variable `ENABLE_EXPERIMENTAL_COREPACK` avec la valeur `1`, pour la production. Vercel utilise alors la version de pnpm du dépôt.
 4. **Deploy**. Ce premier déploiement échoue, c'est voulu : le journal liste les variables qui manquent.
 
-Vérifiez ensuite, dans **Settings → Environment Variables**, que **Enable access to System Environment Variables** est coché. Le build s'en sert pour savoir qu'il est en production.
+Vérifiez ensuite, dans **Settings → Environment Variables**, que **Enable access to System Environment Variables** est coché. Le build s'en sert pour savoir qu'il est en production, et échoue sans elles.
 
 ### 2. Créer la base Neon
 
@@ -80,8 +80,6 @@ $ pnpm db:migrate
 Applied … migration(s):
 ```
 
-Si la première ligne ne dit pas `environment: production`, les migrations ne sont pas appliquées : revoyez la case de l'étape 1.
-
 Puis, dans l'application :
 
 1. `https://todo.example.test` s'ouvre sans alerte de sécurité.
@@ -103,6 +101,7 @@ Le journal nomme la variable ou la migration en cause, jamais une valeur.
 | Message                                                       | Que faire                                                                                              |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `The production environment is not ready`                     | Corriger les variables listées, puis **Redeploy**.                                                     |
+| `VERCEL_ENV is missing`                                       | Cocher la case de l'étape 1, puis **Redeploy**.                                                        |
 | `The connection to the database was cut`                      | **Redeploy** : les migrations reprennent après la dernière enregistrée.                                |
 | `Migration … failed`                                          | Cette migration est annulée en entier, celles d'avant restent. Transmettre le message à l'équipe.      |
 | `The database has migrations that this project does not have` | Une ancienne version est reconstruite (voir ci-dessous), ou la base est celle d'une autre application. |
@@ -121,7 +120,54 @@ Après un Instant Rollback, Vercel ne met plus les merges en ligne tout seul. Un
 - une migration ajoute, et reste compatible avec la version précédente. Supprimer ou renommer se fait en deux versions ;
 - une PR qui annule du code garde les fichiers de migration déjà appliqués, sinon le déploiement échoue.
 
-Pour revenir à un état passé des données, Neon propose une restauration, limitée aux six dernières heures sur l'offre gratuite. Elle efface tout ce qui a été écrit depuis : parlez-en à l'équipe avant.
+Pour revenir à un état passé des données, voir ci-dessous.
+
+## Restaurer la base
+
+Neon peut ramener la base à un moment des six dernières heures (offre gratuite). C'est un dernier recours : tout ce qui a été écrit depuis disparaît de l'application.
+
+**Pour retrouver quelques todos, ne restaurez pas.** Dans Neon, **SQL Editor**, activez **Time Travel**, choisissez le moment et lisez les todos tels qu'ils étaient, sans rien changer. Puis ressaisissez-les dans l'application :
+
+```sql
+select title, note, planned_on, due_on, status, deleted_at from todos order by updated_at desc;
+```
+
+### Avant : vider tous les appareils
+
+Chaque appareil retient jusqu'où il a lu la base. S'il n'est pas vidé, il ne reçoit plus les nouveautés après la restauration, et affiche pourtant « À jour ». Une modification qu'il n'avait pas envoyée peut aussi disparaître sans message.
+
+Sur **chaque** appareil, l'iPhone comme le Mac, et dans chaque navigateur où vous êtes connecté (l'application installée et Safari comptent pour deux) :
+
+1. Ouvrez l'application avec du réseau et attendez « À jour » (en bas de la barre latérale sur Mac, dans **Plus** sur iPhone).
+2. **Réglages → Se déconnecter**, puis **Se déconnecter et effacer**.
+3. Si l'application répond que des modifications n'ont pas pu être envoyées, **annulez** et recommencez avec un meilleur réseau. N'effacez pas quand même.
+
+L'appareil est prêt quand il affiche « Vous êtes déconnecté ». **Ne restaurez pas tant qu'il en manque un.** Seule exception : un appareil perdu ou cassé, dont les modifications en attente sont déjà perdues.
+
+### Restaurer
+
+1. Notez ce que la restauration va effacer. Dans **SQL Editor**, sans Time Travel, avec le moment choisi à la place de l'exemple (`+01` en hiver, `+02` en été) :
+
+   ```sql
+   select title, note, planned_on, due_on, status, deleted_at, updated_at
+   from todos where updated_at > '2027-01-15 14:00+01' order by updated_at;
+   ```
+
+   Faites de même pour les projets : `select name, space, deleted_at, updated_at from projects where updated_at > …`. Gardez ces résultats hors du dépôt : ils contiennent vos données.
+
+2. **Backup & Restore → Restore from history** : la branche de production, le même moment, **Next**, puis **Restore**. L'adresse de la base ne change pas.
+3. Dans **Branches**, vérifiez que Neon a gardé l'état d'avant dans une branche `…_old_…`. Ne la supprimez pas avant d'avoir tout vérifié.
+4. Dans Vercel, **Redeploy** de la version en ligne : si la restauration a annulé une migration, elle est appliquée de nouveau.
+
+### Après : reconnecter et vérifier
+
+1. Reconnectez un premier appareil. Dans **Réglages → Appareils connectés**, déconnectez **tous les autres**. Ce sont d'anciennes connexions revenues avec la base, y compris celles que vous aviez coupées depuis.
+2. Reconnectez les autres appareils. Si l'un d'eux affiche « Votre session a expiré », il n'a pas été vidé : choisissez **Effacer cet appareil** avant de le reconnecter.
+3. La liste **Appareils connectés** ne montre que vos appareils, une fois chacun.
+4. Ajoutez un todo sur l'iPhone : il apparaît sur le Mac. Faites de même dans l'autre sens.
+5. Ressaisissez ce que vous voulez garder des listes notées avant la restauration.
+
+Pour annuler la restauration, refaites toute cette marche à suivre, avec **From another branch** et la branche `…_old_…` à l'étape de restauration.
 
 ## Pour l'équipe : ce que fait le dépôt
 

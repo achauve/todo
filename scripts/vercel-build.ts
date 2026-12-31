@@ -5,7 +5,9 @@
  * In production: checks the environment variables, builds, then applies the
  * pending migrations. They come last so that a build that fails changes
  * nothing. Any failure fails the deployment, and the version online keeps
- * serving. Anywhere else: the build only, never a migration.
+ * serving. In another Vercel environment: the build only, never a migration.
+ * Without VERCEL_ENV nothing says which one it is: a production version would
+ * go online on a database that was not migrated, so the deployment fails.
  */
 import { spawnSync } from "node:child_process";
 
@@ -23,6 +25,13 @@ const pnpm = spawnSync("pnpm", ["--version"], { encoding: "utf8" });
 console.log(
   `Node ${process.version}, pnpm ${pnpm.stdout?.trim() || "(not found)"}, environment: ${process.env.VERCEL_ENV ?? "none"}`,
 );
+
+if (!process.env.VERCEL_ENV) {
+  console.error(
+    "VERCEL_ENV is missing, nothing was built: enable access to System Environment Variables in the settings of the Vercel project. See docs/deployment.md.",
+  );
+  process.exit(1);
+}
 
 if (production) {
   const { problems, warnings } = checkProductionEnvironment(process.env);
