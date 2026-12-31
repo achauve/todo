@@ -1,4 +1,8 @@
-import { Client } from "pg";
+import { Client, types } from "pg";
+
+// A `date` stays the text "YYYY-MM-DD". By default `pg` makes it an instant,
+// at midnight in the time zone of the server, which can fall on another day.
+types.setTypeParser(types.builtins.DATE, (value) => value);
 
 /** The address of the database is missing. The message holds no value. */
 export class DatabaseUrlError extends Error {

@@ -23,6 +23,17 @@ export class MigrationError extends Error {
   }
 }
 
+/**
+ * The migrations recorded in the database do not fit the ones of the project:
+ * nothing was applied. The message holds only names of migration files.
+ */
+export class MigrationHistoryError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "MigrationHistoryError";
+  }
+}
+
 /** Arbitrary key of the advisory lock that serialises concurrent runs. */
 const MIGRATION_LOCK = 7_061_501;
 
@@ -33,8 +44,33 @@ export async function listMigrations(dir = MIGRATIONS_DIR): Promise<string[]> {
 }
 
 /**
+ * Returns the migrations left to apply. Refuses a database that has a
+ * migration unknown here (the database of another application, or of a newer
+ * branch), and a migration that would run after a later one: a new database
+ * would follow another order.
+ */
+function pendingMigrations(all: string[], applied: string[]): string[] {
+  const unknown = applied.filter((name) => !all.includes(name));
+  if (unknown.length > 0) {
+    throw new MigrationHistoryError(
+      `The database has migrations that this project does not have: ${unknown.join(", ")}. DATABASE_URL may point at another application, or at a database migrated from another branch.`,
+    );
+  }
+  const pending = all.filter((name) => !applied.includes(name));
+  const last = [...applied].sort().at(-1);
+  const late = pending.filter((name) => last !== undefined && name < last);
+  if (late.length > 0) {
+    throw new MigrationHistoryError(
+      `Migrations come before ${last}, which is already applied: ${late.join(", ")}. Give them the next free number.`,
+    );
+  }
+  return pending;
+}
+
+/**
  * Applies the migrations that have not run yet, each in its own transaction,
- * and records them in `schema_migrations`. Returns the names applied.
+ * and records them in `schema_migrations`. Returns the names applied. Applies
+ * none when the history does not fit (see pendingMigrations).
  * A migration file, once merged, is never edited: add a new one instead.
  */
 export async function migrate(
@@ -52,11 +88,13 @@ export async function migrate(
     const { rows } = await client.query<{ name: string }>(
       "select name from schema_migrations",
     );
-    const applied = new Set(rows.map((row) => row.name));
+    const pending = pendingMigrations(
+      await listMigrations(dir),
+      rows.map((row) => row.name),
+    );
 
     const newlyApplied: string[] = [];
-    for (const name of await listMigrations(dir)) {
-      if (applied.has(name)) continue;
+    for (const name of pending) {
       const sql = await readFile(path.join(dir, name), "utf8");
       await client.query("begin");
       try {

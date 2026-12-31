@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { requireDatabaseUrl } from "./connection";
 import { formatFailure } from "./failure";
-import { MigrationError } from "./migrate";
+import { MigrationError, MigrationHistoryError } from "./migrate";
 
 const HEADING = "Applying the migrations failed.";
 
@@ -32,6 +32,13 @@ describe("formatFailure", () => {
       error = caught;
     }
     expect(formatFailure(HEADING, error)).toContain("DATABASE_URL is not set");
+  });
+
+  it("says why the history of the migrations does not fit", () => {
+    const error = new MigrationHistoryError("Unknown: 0001_other.sql.");
+    expect(formatFailure(HEADING, error)).toBe(
+      `${HEADING}\n  Unknown: 0001_other.sql.`,
+    );
   });
 
   it("copes with something that is not an error", () => {
