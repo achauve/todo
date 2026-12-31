@@ -37,6 +37,13 @@ export function readPlaced(
   });
 }
 
+/** Done during the day: a row just ticked is still on its screen. */
+const doneOn = (db: LocalDb, day: CivilDate) =>
+  db.todos
+    .where("status")
+    .equals("done")
+    .filter(({ statusAt }) => localToday(new Date(statusAt)) === day);
+
 /**
  * What the screen of the day shows: the open todos planned or due by then,
  * and those done during the day.
@@ -46,15 +53,34 @@ export function readDay(db: LocalDb, day: CivilDate): Promise<PlacedTodo[]> {
     const [planned, due, done] = await Promise.all([
       db.todos.where("plannedOn").belowOrEqual(day).toArray(),
       db.todos.where("dueOn").belowOrEqual(day).toArray(),
-      db.todos
-        .where("status")
-        .equals("done")
-        .filter(({ statusAt }) => localToday(new Date(statusAt)) === day)
-        .toArray(),
+      doneOn(db, day).toArray(),
     ]);
     const open = [...planned, ...due].filter(({ status }) => status === "open");
     return [
       ...new Map([...open, ...done].map((row) => [row.id, row])).values(),
     ];
   });
+}
+
+/**
+ * What has neither a date nor a project: the open todos, and those done during
+ * the day. One whose project was deleted comes back here; one whose project
+ * has not reached this device yet does not.
+ */
+export async function readInbox(
+  db: LocalDb,
+  day: CivilDate,
+): Promise<PlacedTodo[]> {
+  const todos = await readPlaced(db, async () => {
+    const [open, done] = await Promise.all([
+      db.todos.where("status").equals("open").toArray(),
+      doneOn(db, day).toArray(),
+    ]);
+    return [...open, ...done].filter(
+      ({ plannedOn, dueOn }) => plannedOn === null && dueOn === null,
+    );
+  });
+  return todos.filter(
+    ({ space, project }) => space !== null && project === null,
+  );
 }

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { formatDay, formatMonth, relativeDay } from "./format";
+import { formatDay, formatMonth, relativeDay, formatPastDay } from "./format";
 
 const THURSDAY = "2027-01-14";
 
@@ -26,4 +26,21 @@ it("names today and tomorrow, and no other day", () => {
   expect(relativeDay("2027-01-15", THURSDAY)).toBe("demain");
   expect(relativeDay("2027-01-13", THURSDAY)).toBeNull();
   expect(formatMonth("2027-08")).toBe("août 2027");
+});
+
+it.each([
+  ["2027-01-14", "aujourd’hui"],
+  ["2027-01-13", "hier"],
+  ["2027-01-12", "mar. 12"],
+  ["2027-01-04", "lun. 4"],
+  ["2027-01-03", "3 janv."],
+  ["2026-12-29", "29 déc."],
+  ["2026-01-15", "15 janv."],
+  ["2026-01-14", "14 janv. 2026"],
+])("writes %s as a day gone by: %s", (date, text) => {
+  expect(formatPastDay(date, "2027-01-14")).toBe(text);
+});
+
+it("names the month of a day of last week when it has changed", () => {
+  expect(formatPastDay("2026-12-30", "2027-01-06")).toBe("mer. 30 déc.");
 });

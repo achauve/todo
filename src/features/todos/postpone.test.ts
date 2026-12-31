@@ -13,12 +13,16 @@ it.each([
 });
 
 it.each([
-  [1, "2027-01-15", "Reporté à demain, ven. 15"],
-  [3, "2027-01-15", "3 todos reportés à demain, ven. 15"],
-  [1, "2027-01-18", "Reporté au lun. 18"],
-  [1, TODAY, "Reporté à aujourd’hui"],
-  [1, null, "Date retirée"],
-  [2, null, "Date retirée de 2 todos"],
-])("says that %i went to %s", (count, date, text) => {
-  expect(postponedText(count, date, TODAY)).toBe(text);
+  [["2027-01-13"], "2027-01-15", "Reporté à demain, ven. 15"],
+  [["2027-01-13", null], "2027-01-15", "2 todos reportés à demain, ven. 15"],
+  [["2027-01-13"], "2027-01-18", "Reporté au lun. 18"],
+  [["2027-01-13"], TODAY, "Reporté à aujourd’hui"],
+  [["2027-01-13"], null, "Date retirée"],
+  [["2027-01-13", "2027-01-12"], null, "Date retirée de 2 todos"],
+  [[null], TODAY, "Prévu aujourd’hui"],
+  [[null], "2027-01-15", "Prévu demain, ven. 15"],
+  [[null], "2027-01-18", "Prévu lun. 18"],
+])("says that %j went to %s", (before, date, text) => {
+  const todos = before.map((plannedOn) => ({ plannedOn }));
+  expect(postponedText(todos, date, TODAY)).toBe(text);
 });

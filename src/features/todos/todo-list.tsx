@@ -29,17 +29,22 @@ function Rows({ items, ...row }: RowProps & { items: readonly PlacedTodo[] }) {
   );
 }
 
+/** What the columns hold between the title and the buttons. */
+export type Headings = readonly [string, string, string];
+
+const DATES: Headings = ["Projet", "Prévu", "Échéance"];
+
 /** The headings of the columns, on desktop. The rows say the same in words. */
-function ColumnHeadings() {
+function ColumnHeadings({ names }: { names: Headings }) {
   return (
     <div
       aria-hidden="true"
       className={cn(COLUMNS, "hidden text-[0.8125rem]/6 text-muted-foreground")}
     >
       <span className="col-start-2">Todo</span>
-      <span>Projet</span>
-      <span>Prévu</span>
-      <span>Échéance</span>
+      {names.map((name, index) => (
+        <span key={index}>{name}</span>
+      ))}
     </div>
   );
 }
@@ -169,16 +174,18 @@ function useKeptFocus(list: RefObject<HTMLElement | null>): void {
 /** Holds the groups of a screen. */
 export function TodoList({
   hasHeadings = true,
+  headings = DATES,
   children,
 }: {
   hasHeadings?: boolean;
+  headings?: Headings;
   children: ReactNode;
 }) {
   const list = useRef<HTMLDivElement>(null);
   useKeptFocus(list);
   return (
     <div ref={list} tabIndex={-1} className="outline-none">
-      {hasHeadings ? <ColumnHeadings /> : null}
+      {hasHeadings ? <ColumnHeadings names={headings} /> : null}
       <div>{children}</div>
     </div>
   );

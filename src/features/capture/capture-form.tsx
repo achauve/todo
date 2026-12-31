@@ -17,6 +17,7 @@ import type { DateMatch } from "@/lib/dates/parse-title-dates";
 import { addCaptured, undoCaptured } from "@/lib/local-db/capture";
 import { updateCapture, type CaptureDraft } from "@/lib/local-db/capture-store";
 import { getLocalDb } from "@/lib/local-db/db";
+import { listProjects } from "@/lib/local-db/use-projects";
 import type { CivilDate } from "@/lib/model/civil-date";
 import {
   SPACES,
@@ -433,9 +434,7 @@ function ProjectPicker({
   value: Project | null;
   onSelect: (project: Project | null) => void;
 }) {
-  const choices = [...(projects?.values() ?? [])]
-    .filter(({ deletedAt, archived }) => deletedAt === null && !archived)
-    .sort((a, b) => a.name.localeCompare(b.name, "fr"));
+  const choices = listProjects(projects);
   return (
     <div
       role="group"

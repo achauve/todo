@@ -4,16 +4,17 @@ import { useCallback } from "react";
 
 import { EmptyState } from "@/components/app-shell/empty-state";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Button } from "@/components/ui/button";
 import { useUndo } from "@/components/undo";
 import { countOpen, groupDay } from "@/features/todos/day-groups";
-import { MaskedHint } from "@/features/todos/masked-hint";
+import { MaskedEmptyState, MaskedHint } from "@/features/todos/masked-hint";
+import { tomorrowOf } from "@/features/todos/postpone";
 import { PostponeMenu } from "@/features/todos/postpone-menu";
 import {
   FoldedTodoGroup,
   TodoGroup,
   TodoList,
 } from "@/features/todos/todo-list";
+import { useFiltered } from "@/features/todos/use-filtered";
 import { useTodoActions } from "@/features/todos/use-todo-actions";
 import { formatDay } from "@/lib/dates/format";
 import { useToday } from "@/lib/dates/use-today";
@@ -21,7 +22,6 @@ import type { LocalDb } from "@/lib/local-db/db";
 import { readDay } from "@/lib/local-db/reads";
 import { useLiveQuery } from "@/lib/local-db/use-live-query";
 import type { CivilDate } from "@/lib/model/civil-date";
-import { isInFilter, setSpaceFilter, useSpaceFilter } from "@/lib/space-filter";
 
 /** The screen of the day. Its last details come with ticket #16. */
 export function TodayScreen() {
@@ -34,32 +34,21 @@ export function TodayScreen() {
   );
 }
 
-const SPACE_NAMES = { pro: "Pro", perso: "Perso" };
 const todoCount = (count: number) => `${count} ${count > 1 ? "todos" : "todo"}`;
 
 function Day({ today }: { today: CivilDate }) {
   const todos = useLiveQuery(
     useCallback((db: LocalDb) => readDay(db, today), [today]),
   );
-  const filter = useSpaceFilter();
   const { heldIds } = useUndo();
   const actions = useTodoActions(today);
+  const { shown, spaceName, maskedCount, maskedName } = useFiltered(
+    todos ?? [],
+  );
   // Nothing for the moment it takes to read: no empty state that blinks.
   if (todos === undefined) return null;
 
-  const {
-    late,
-    today: planned,
-    done,
-  } = groupDay(
-    todos.filter(({ space }) => isInFilter(filter, space)),
-    today,
-    heldIds,
-  );
-  const maskedCount = countOpen(
-    todos.filter(({ space }) => !isInFilter(filter, space)),
-  );
-  const maskedSpace = SPACE_NAMES[filter === "pro" ? "perso" : "pro"];
+  const { late, today: planned, done } = groupDay(shown, today, heldIds);
   const isEmpty = late.length + planned.length === 0;
   const isMaskedEmpty = isEmpty && done.length === 0 && maskedCount > 0;
   const row = { today, impliedDay: today, actions };
@@ -67,18 +56,12 @@ function Day({ today }: { today: CivilDate }) {
 
   return (
     <>
-      {!isEmpty ? null : isMaskedEmpty && filter !== "all" ? (
-        <EmptyState
-          title={`Rien en ${SPACE_NAMES[filter]} aujourd’hui`}
-          action={
-            <Button variant="outline" onClick={() => setSpaceFilter("all")}>
-              Tout afficher
-            </Button>
-          }
-        >
-          {todoCount(maskedCount)} en {maskedSpace}{" "}
-          {maskedCount > 1 ? "sont masqués" : "est masqué"} par le filtre.
-        </EmptyState>
+      {!isEmpty ? null : isMaskedEmpty ? (
+        <MaskedEmptyState
+          title={`Rien en ${spaceName} aujourd’hui`}
+          count={maskedCount}
+          spaceName={maskedName}
+        />
       ) : done.length > 0 ? (
         <EmptyState title="Tout est fait" isComplete>
           {todoCount(done.length)} {done.length > 1 ? "terminés" : "terminé"}{" "}
@@ -97,7 +80,12 @@ function Day({ today }: { today: CivilDate }) {
             title="En retard"
             count={lateOpen.length}
             isLate
-            hasQuickPostpone
+            quick={{
+              label: "Demain",
+              name: "Reporter à demain",
+              onSelect: ({ todo }) =>
+                actions.postpone([todo], tomorrowOf(today)),
+            }}
             items={late}
             action={
               lateOpen.length === 0 ? null : (
@@ -140,7 +128,7 @@ function Day({ today }: { today: CivilDate }) {
         )}
       </TodoList>
       {isMaskedEmpty ? null : (
-        <MaskedHint count={maskedCount} spaceName={maskedSpace} />
+        <MaskedHint count={maskedCount} spaceName={maskedName} />
       )}
     </>
   );
