@@ -12,6 +12,7 @@ import { UndoProvider } from "@/components/undo";
 import { getLocalDb } from "@/lib/local-db/db";
 import { openDevice } from "@/lib/local-db/device";
 import { addDays } from "@/lib/dates/civil-date";
+import { formatDay } from "@/lib/dates/format";
 import { localToday } from "@/lib/dates/use-today";
 import { sampleProject, sampleTodo } from "@/lib/model/samples";
 import type { Todo } from "@/lib/model/schema";
@@ -194,4 +195,22 @@ it("tells an empty day from a finished one and from a filtered one", async () =>
     statusAt: new Date().toISOString(),
   });
   expect(await heading("Tout est fait")).toBeVisible();
+});
+
+it("announces the next todo of the filter on an empty day", async () => {
+  await show(
+    { title: "Un", plannedOn: addDays(TODAY, 9), dueOn: TOMORROW },
+    { title: "Deux", plannedOn: addDays(TODAY, 2), space: "perso" },
+  );
+  expect(await screen.findByText(/^Prochain todo/)).toHaveTextContent(
+    "Prochain todo : demain, « Un ».",
+  );
+  expect(screen.getByRole("link", { name: "Voir À venir" })).toHaveAttribute(
+    "href",
+    "/a-venir",
+  );
+  act(() => setSpaceFilter("perso"));
+  expect(screen.getByText(/^Prochain todo/)).toHaveTextContent(
+    `Prochain todo : ${formatDay(addDays(TODAY, 2), TODAY)}, « Deux ».`,
+  );
 });

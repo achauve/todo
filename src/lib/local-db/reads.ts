@@ -37,6 +37,59 @@ export function readPlaced(
   });
 }
 
+/**
+ * Whether a todo has neither a date nor a project. One whose project was
+ * deleted is here again; one whose project has not reached this device yet is
+ * not.
+ */
+const isInInbox = ({ todo, space, project }: PlacedTodo) =>
+  todo.plannedOn === null &&
+  todo.dueOn === null &&
+  space !== null &&
+  project === null;
+
+/** The todos that the navigation counts, screen by screen. */
+export interface CountedTodos {
+  today: PlacedTodo[];
+  inbox: PlacedTodo[];
+  waiting: PlacedTodo[];
+}
+
+export async function readCounted(
+  db: LocalDb,
+  day: CivilDate,
+): Promise<CountedTodos> {
+  const todos = await readPlaced(db, () =>
+    db.todos.where("status").anyOf("open", "waiting").toArray(),
+  );
+  return {
+    today: todos.filter(
+      ({ todo: { status, plannedOn, dueOn } }) =>
+        status === "open" &&
+        [plannedOn, dueOn].some((date) => date !== null && date <= day),
+    ),
+    inbox: todos.filter(
+      (item) => item.todo.status === "open" && isInInbox(item),
+    ),
+    waiting: todos.filter(({ todo }) => todo.status === "waiting"),
+  };
+}
+
+/** The open todos planned or due after `day`. */
+export function readUpcoming(
+  db: LocalDb,
+  day: CivilDate,
+): Promise<PlacedTodo[]> {
+  return readPlaced(db, async () => {
+    const [planned, due] = await Promise.all([
+      db.todos.where("plannedOn").above(day).toArray(),
+      db.todos.where("dueOn").above(day).toArray(),
+    ]);
+    const open = [...planned, ...due].filter(({ status }) => status === "open");
+    return [...new Map(open.map((row) => [row.id, row])).values()];
+  });
+}
+
 /** Done during the day: a row just ticked is still on its screen. */
 const doneOn = (db: LocalDb, day: CivilDate) =>
   db.todos
@@ -62,11 +115,7 @@ export function readDay(db: LocalDb, day: CivilDate): Promise<PlacedTodo[]> {
   });
 }
 
-/**
- * What has neither a date nor a project: the open todos, and those done during
- * the day. One whose project was deleted comes back here; one whose project
- * has not reached this device yet does not.
- */
+/** The open todos of the inbox, and those done during the day. */
 export async function readInbox(
   db: LocalDb,
   day: CivilDate,
@@ -76,11 +125,7 @@ export async function readInbox(
       db.todos.where("status").equals("open").toArray(),
       doneOn(db, day).toArray(),
     ]);
-    return [...open, ...done].filter(
-      ({ plannedOn, dueOn }) => plannedOn === null && dueOn === null,
-    );
+    return [...open, ...done];
   });
-  return todos.filter(
-    ({ space, project }) => space !== null && project === null,
-  );
+  return todos.filter(isInInbox);
 }
