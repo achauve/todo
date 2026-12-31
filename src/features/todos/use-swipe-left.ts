@@ -32,6 +32,8 @@ export function useSwipeLeft(onSwipe: () => void) {
       onPointerDown(event: PointerEvent) {
         hasSlid.current = false;
         if (event.pointerType !== "touch" || !event.isPrimary) return;
+        // React also hands over the events of the panels opened from the row.
+        if (!event.currentTarget.contains(event.target as Node)) return;
         start.current = {
           x: event.clientX,
           y: event.clientY,

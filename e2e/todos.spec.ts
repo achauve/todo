@@ -8,7 +8,7 @@ const NOW = new Date(2027, 0, 14, 10);
 const TODAY = "2027-01-14";
 const YESTERDAY = "2027-01-13";
 
-/** Slides a finger over a row. */
+/** Slides a finger over a row, or over a panel. */
 async function slide(row: Locator, x: number, y = 0): Promise<void> {
   await row.evaluate(
     (element, [dx, dy]) => {
@@ -25,7 +25,7 @@ async function slide(row: Locator, x: number, y = 0): Promise<void> {
       const send = (type: string, step: number) =>
         element.dispatchEvent(new PointerEvent(type, at(step)));
       // No pointer is really down: there is nothing to capture.
-      element.setPointerCapture = () => {};
+      Element.prototype.setPointerCapture = () => {};
       send("pointerdown", 0);
       for (let step = 1; step <= 5; step++) send("pointermove", step / 5);
       send("pointerup", 1);
@@ -155,6 +155,24 @@ test("slides a row to tomorrow, and only when it goes far enough", async ({
   await slide(row, -120);
   await expect(page.getByText("Reporté à demain, ven. 15")).toBeVisible();
   await expect(checkbox).toHaveCount(0);
+});
+
+test("leaves the todo alone when a finger slides over its panels", async ({
+  page,
+}) => {
+  await openWith(page, {
+    todos: [sampleTodo({ title: "Appeler Paul", plannedOn: YESTERDAY })],
+  });
+  await page.getByRole("button", { name: "Reporter : Appeler Paul" }).click();
+  await slide(page.getByRole("menu"), -120);
+  await page.getByRole("menuitem", { name: "Choisir une date" }).click();
+  const calendar = page.getByRole("dialog");
+  await slide(calendar, -120);
+  await expect(page.getByText(/^Reporté/)).toHaveCount(0);
+  await calendar
+    .getByRole("button", { name: "lundi 18 janvier", exact: true })
+    .click();
+  await expect(page.getByText("Reporté au lun. 18")).toBeVisible();
 });
 
 test("has targets a finger can hit, and fits a narrow screen", async ({
