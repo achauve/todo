@@ -45,7 +45,7 @@ test("fits the screen, with targets a finger can hit", async ({
     ),
   ).toBe(0);
   const targets = page.locator("a, button").filter({ visible: true });
-  expect(await targets.count()).toBe(9);
+  expect(await targets.count()).toBe(10);
   for (const target of await targets.all()) {
     const box = (await target.boundingBox())!;
     expect(box.height, await target.innerText()).toBeGreaterThanOrEqual(44);
