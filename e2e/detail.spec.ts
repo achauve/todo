@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { sampleProject, sampleTodo } from "../src/lib/model/samples";
 
+import { goTo } from "./navigation";
 import { waitForServiceWorker } from "./service-worker";
 import { openWith } from "./todos";
 
@@ -122,4 +123,42 @@ test("comes back to the same place in the list", async ({ page, isMobile }) => {
   await page.keyboard.press("Escape");
   await expect(detail).toHaveCount(0);
   await expect(row).toBeFocused();
+});
+
+test("goes back only once, however fast it is closed", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "The second tap falls on the list, not on the detail.");
+  await openWith(
+    page,
+    { todos: [sampleTodo({ title: "Relire", plannedOn: PLANNED_ON })] },
+    "/a-venir",
+  );
+  await goTo(page, isMobile, "Aujourd’hui");
+  const row = page.getByRole("button", { name: "Relire", exact: true });
+  const detail = page.getByRole("region", { name: "Détail du todo" });
+  const heading = page.getByRole("heading", { level: 1, name: /Aujourd’hui/ });
+
+  await row.click();
+  await expect(detail).toBeFocused();
+  // Both in the same task: « back » has no time to act in between.
+  await page.evaluate(() => {
+    for (let press = 0; press < 2; press++) {
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+    }
+  });
+  await expect(detail).toHaveCount(0);
+  await expect(row).toBeFocused();
+  await expect(heading).toBeVisible();
+
+  // And it closes again after that.
+  await row.click();
+  await detail.getByRole("button", { name: "Supprimer le todo" }).dblclick();
+  await expect(detail).toHaveCount(0);
+  await expect(page.getByText(/^Supprimé/)).toBeVisible();
+  await expect(heading).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
 });
