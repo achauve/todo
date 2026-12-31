@@ -5,7 +5,7 @@ import { sampleProject, sampleTodo } from "@/lib/model/samples";
 import type { Todo } from "@/lib/model/schema";
 
 import { createLocalDb, type LocalDb } from "./db";
-import { readDay } from "./reads";
+import { readDay, readInbox } from "./reads";
 
 const DAY = "2027-01-14";
 const NOW = new Date(2027, 0, 14, 9).toISOString();
@@ -62,4 +62,31 @@ it("gives the place, a deleted project keeping only its space", async () => {
       expect.objectContaining({ space: "pro", project: null }),
     ]),
   );
+});
+
+it("keeps in the inbox what has neither a date nor a project", async () => {
+  const kept = sampleProject();
+  const gone = sampleProject({ space: "perso", deletedAt: NOW });
+  await db.projects.bulkAdd([kept, gone]);
+  const rows: [string, Partial<Todo>][] = [
+    ["alone", {}],
+    ["done today", { status: "done", statusAt: NOW }],
+    ["of a deleted project", { space: null, projectId: gone.id }],
+    ["planned", { plannedOn: "2027-03-01" }],
+    ["due", { dueOn: "2027-03-01" }],
+    ["in a project", { space: null, projectId: kept.id }],
+    ["of a project not received", { space: null, projectId: newId() }],
+    ["waiting", { status: "waiting" }],
+    ["done yesterday", { status: "done", statusAt: YESTERDAY }],
+    ["deleted", { deletedAt: NOW }],
+  ];
+  await db.todos.bulkAdd(
+    rows.map(([title, changes]) => sampleTodo({ title, ...changes })),
+  );
+  const inbox = await readInbox(db, DAY);
+  expect(inbox.map(({ todo }) => todo.title).sort()).toEqual([
+    "alone",
+    "done today",
+    "of a deleted project",
+  ]);
 });
