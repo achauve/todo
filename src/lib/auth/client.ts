@@ -55,6 +55,7 @@ async function post<Schema extends z.ZodType>(
   path: string,
   body: unknown,
   schema: Schema,
+  signal?: AbortSignal,
 ): Promise<{ data: z.infer<Schema> } | { error: AuthErrorBody } | null> {
   try {
     const response = await fetch(path, {
@@ -62,14 +63,17 @@ async function post<Schema extends z.ZodType>(
       headers: { "content-type": "application/json", ...displayHeader() },
       body: JSON.stringify(body),
       credentials: "same-origin",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.any([
+        AbortSignal.timeout(TIMEOUT_MS),
+        ...(signal ? [signal] : []),
+      ]),
     });
     const json: unknown = await response.json();
     return response.ok
       ? { data: schema.parse(json) }
       : { error: authErrorSchema.parse(json) };
   } catch {
-    // Offline, too long, or an answer that is not one of ours.
+    // Offline, too long, given up, or an answer that is not one of ours.
     return null;
   }
 }
@@ -120,9 +124,13 @@ export async function verifySignIn(
   }
 }
 
-/** Ends the session on the server. False when the server did not confirm. */
-export async function signOut(): Promise<boolean> {
-  const answer = await post(AUTH_PATHS.signOut, {}, signedOutSchema);
+/**
+ * Ends the session on the server. False when the server did not confirm.
+ * `signal` gives up: the answer clears the cookie, which must not happen once
+ * it is the one of the next session.
+ */
+export async function signOut(signal?: AbortSignal): Promise<boolean> {
+  const answer = await post(AUTH_PATHS.signOut, {}, signedOutSchema, signal);
   return answer !== null && "data" in answer;
 }
 

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AUTH_PATHS } from "@/lib/auth/protocol";
 import { getLocalDb } from "@/lib/local-db/db";
 import {
   applyRefusal,
@@ -191,6 +192,56 @@ describe("on a device that is not open", () => {
     window.dispatchEvent(new Event("online"));
     expect(routes.sentTo("signOut")).toHaveLength(before);
   });
+
+  it("gives up a sign-out still on its way once a code is asked for", async () => {
+    await openDevice(db, EMAIL);
+    await signOutDevice(db);
+    mockRoutes({ request: [requested()] });
+    const routes = globalThis.fetch;
+    let signal: AbortSignal | null | undefined;
+    vi.stubGlobal("fetch", (path: string, init: RequestInit) => {
+      if (path !== AUTH_PATHS.signOut) return routes(path, init);
+      signal = init.signal;
+      return new Promise(() => {});
+    });
+    render(<SignInScreen />);
+    await waitFor(() => expect(signal?.aborted).toBe(false));
+    await askForCode();
+    await screen.findByLabelText("Code de connexion");
+    expect(signal?.aborted).toBe(true);
+  });
+});
+
+it("does not go back to the address while the code is checked", async () => {
+  mockRoutes({ request: [requested()] });
+  const routes = globalThis.fetch;
+  vi.stubGlobal("fetch", (path: string, init: RequestInit) =>
+    path === AUTH_PATHS.verify ? new Promise(() => {}) : routes(path, init),
+  );
+  render(<SignInScreen />);
+  await askForCode();
+  await typeCode("042917");
+  expect(
+    screen.getByRole("button", { name: "Changer d'adresse" }),
+  ).toBeDisabled();
+});
+
+it("says so when the device cannot keep the sign-in", async () => {
+  mockRoutes({
+    request: [requested()],
+    verify: [{ body: { email: EMAIL } }],
+  });
+  render(<SignInScreen />);
+  await askForCode();
+  await screen.findByLabelText("Code de connexion");
+  vi.spyOn(db.meta, "put").mockRejectedValueOnce(new Error("quota"));
+  await typeCode("042917");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "n'a pas pu enregistrer la connexion",
+  );
+  expect(
+    screen.getByRole("button", { name: "Changer d'adresse" }),
+  ).toBeEnabled();
 });
 
 it("leaves for the application when another tab signs in", async () => {

@@ -17,6 +17,7 @@ import { useDeviceState } from "@/lib/local-db/use-device-state";
 import { ConfirmButton } from "./confirm-button";
 import {
   CODE_EXPIRED,
+  DEVICE_UNAVAILABLE,
   INVALID_EMAIL,
   REQUEST_UNAVAILABLE,
   VERIFY_UNAVAILABLE,
@@ -87,7 +88,13 @@ export function SignInScreen() {
     setIsBusy(true);
     const result = await verifySignIn({ challengeId, code });
     if (result.ok) {
-      await openDevice(getLocalDb(), result.email);
+      try {
+        await openDevice(getLocalDb(), result.email);
+      } catch {
+        setIsBusy(false);
+        setError(DEVICE_UNAVAILABLE);
+        return;
+      }
       // Next.js keeps the state of a page left.
       setChallenge(null);
       setEmail(null);
@@ -158,12 +165,16 @@ function useRevocation(state: DeviceState | undefined, isSigningIn: boolean) {
     state?.lock === "signedOut" && state.revocationPending && !isSigningIn;
   useEffect(() => {
     if (!isPending) return;
+    const givenUp = new AbortController();
     const revoke = async () => {
-      if (await signOut()) await confirmRevocation(getLocalDb());
+      if (await signOut(givenUp.signal)) await confirmRevocation(getLocalDb());
     };
     void revoke();
     window.addEventListener("online", revoke);
-    return () => window.removeEventListener("online", revoke);
+    return () => {
+      givenUp.abort();
+      window.removeEventListener("online", revoke);
+    };
   }, [isPending]);
 }
 
@@ -308,7 +319,13 @@ function CodeStep({
       >
         {wait > 0 ? `Renvoyer un code (dans ${wait} s)` : "Renvoyer un code"}
       </button>
-      <button type="button" className={BUTTON} onClick={onChangeAddress}>
+      <button
+        type="button"
+        className={BUTTON}
+        // The session that the code is opening would be taken for the old one.
+        disabled={isBusy}
+        onClick={onChangeAddress}
+      >
         Changer d&apos;adresse
       </button>
     </main>

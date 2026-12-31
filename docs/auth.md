@@ -19,6 +19,8 @@ Un code à usage unique envoyé par e-mail, un seul compte, défini par l'enviro
 
 Toute adresse reçoit la même réponse, au même rythme : la page ne dit pas laquelle a un compte. L'e-mail part après la réponse. Un envoi raté n'est donc visible que dans les journaux ; « Renvoyer un code » le rattrape.
 
+Contrepartie du plafond par adresse : quelqu'un qui la connaît peut l'épuiser, et empêcher une nouvelle connexion pendant un jour. Les appareils déjà connectés ne sont pas touchés.
+
 Chaque nouvelle connexion est signalée par e-mail au compte.
 
 ## La garde
