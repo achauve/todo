@@ -41,18 +41,18 @@ export function openTodo(id: string): void {
   }
 }
 
-let isGoingBack = false;
+/** The state of the entry being left: each entry has its own object. */
+let leftState: unknown = null;
 
 export function closeTodo(): void {
+  if (!isOverList()) {
+    window.history.replaceState(null, "", addressWith(null));
+    return;
+  }
   // « back » takes a moment: a second press would leave the list too.
-  if (isGoingBack) return;
-  if (isOverList()) {
-    isGoingBack = true;
-    window.addEventListener("popstate", () => (isGoingBack = false), {
-      once: true,
-    });
-    window.history.back();
-  } else window.history.replaceState(null, "", addressWith(null));
+  if (window.history.state === leftState) return;
+  leftState = window.history.state;
+  window.history.back();
 }
 
 /** The title of a row, where the focus comes back from the detail. */
