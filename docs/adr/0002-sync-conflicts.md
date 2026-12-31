@@ -19,6 +19,7 @@ Un geste est concurrent d'un autre quand son appareil n'avait pas reçu cet autr
 | Change un champ | Change un autre champ | Les deux sont gardés, sans conflit |
 | Range le todo dans un projet | Change son espace | Copie : l'espace et le projet sont une seule valeur |
 | Supprime | Modifie | Le todo reste, avec la modification, marqué `conflictKind: "delete"`, quel que soit l'ordre d'arrivée |
+| Supprime, puis annule | Modifie | Le todo reste, avec la modification, sans conflit |
 | Supprime | Supprime | Supprimé |
 | Change l'état | Change l'état | Le geste le plus récent gagne, sans copie |
 | Change l'état | Change le titre | Les deux sont gardés, sans conflit |
@@ -29,7 +30,7 @@ Précisions :
 - **Une session hors ligne donne une copie.** Ce que l'appareil fait ensuite sur sa version mise de côté, avant de savoir qu'elle l'a été, continue la copie. Si la copie a été triée entre-temps, elle revient plutôt que de perdre un texte.
 - **L'état est celui du todo, pas d'une de ses versions.** « Fait » sur un appareil qui ne connaît pas encore la copie vaut aussi pour la copie. Une fois les deux versions reçues, chacune a son état.
 - **Un geste fait en connaissance de cause gagne toujours**, même si l'horloge de l'appareil retarde. Une heure en avance est ramenée à celle du serveur : elle ne gagne pas indéfiniment.
-- **Modifié puis supprimé sur le même appareil** : si l'autre a aussi modifié le todo, c'est sa version à lui qui reste. Le texte supprimé l'a été par quelqu'un qui le voyait.
+- **Modifié puis supprimé sur le même appareil** : si l'autre a aussi modifié le même champ, les deux versions restent, marquées « conflit » : la sienne sur la ligne, le texte supprimé dans la copie. Un doublon de trop se supprime, un texte perdu ne se retrouve pas.
 
 ## Comment
 
@@ -55,5 +56,8 @@ Le déclencheur qui donne le numéro prend donc d'abord un verrou, gardé jusqu'
 
 - Deux gestes concurrents sur l'état se départagent avec les horloges des appareils : une horloge qui retarde peut faire perdre le geste le plus récent.
 - Un appareil dont la version du protocole est trop ancienne reçoit `426` et garde sa file jusqu'à sa mise à jour. Toute évolution que l'ancien code ne saurait pas lire doit relever `MIN_CLIENT_SCHEMA_VERSION` (`src/lib/sync/protocol.ts`).
+- Un appareil plus récent que le serveur, après un retour en arrière du déploiement, reçoit `503` et garde aussi sa file. Relever `SYNC_SCHEMA_VERSION` à chaque évolution est ce qui le permet.
+- « Fait » peut ne pas atteindre une copie que l'appareil n'a pas encore : la réponse à un `push` avance `knownVersion`, et si le `pull` qui suit échoue, l'appareil passe pour connaître les copies faites entre-temps. La copie reste ouverte, rien n'est perdu.
+- Un geste refusé pour de bon n'est noté que dans la console de l'appareil. Les cas connus sont fermés ; garder son texte sur l'appareil irait avec #23.
 - Sur iPhone, une application web ne synchronise pas en arrière-plan.
 - L'écran de tri des conflits vient avec #23.

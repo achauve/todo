@@ -70,7 +70,7 @@ export interface WriteContext {
     row: NewRow<Table>,
   ): Promise<string>;
   /**
-   * Changes a row. Only what really changes is written and sent; returns
+   * Changes a row. An undefined value is left out. Only what really changes is written and sent; returns
    * false when nothing does.
    */
   update<Table extends TableName>(
@@ -177,7 +177,10 @@ export function write<Result>(
       return row.id;
     },
 
-    async update(table, id, changes) {
+    async update(table, id, received) {
+      const changes = Object.fromEntries(
+        Object.entries(received).filter(([, value]) => value !== undefined),
+      );
       const before = await existing(table, id);
       const after = ROW_SCHEMAS[table].parse({
         ...before,

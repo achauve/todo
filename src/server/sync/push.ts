@@ -261,6 +261,26 @@ function keptMention(current: ServerRow, deletedAt: string): Values {
   return { conflictOf: null, conflictKind: "delete", conflictAt: deletedAt };
 }
 
+/**
+ * Whether the mention of a row comes from a deletion this device made and now
+ * takes back (« Annuler »): nobody wants the row deleted any more.
+ */
+function takesDeletionBack(
+  current: ServerRow,
+  wanted: Values,
+  writes: Write[],
+): boolean {
+  const mention = writes.findLast(({ fields }) =>
+    Object.hasOwn(fields, "conflictKind"),
+  );
+  return (
+    wanted.deletedAt === null &&
+    current.conflictKind === "delete" &&
+    mention?.isOwn === true &&
+    mention.type === "delete"
+  );
+}
+
 /** The conflict to tell for it: none for a copy, which was told already. */
 const keptConflict = (current: ServerRow): Outcome =>
   current.conflictKind === "edit"
@@ -313,6 +333,9 @@ async function modify(
     edits,
     (name) => CLEARABLE.includes(name) && !isWritten(name),
   );
+  if (takesDeletionBack(current, wanted, writes)) {
+    Object.assign(clearings, NO_MENTION);
+  }
   const values = filterValues(edits, (name) => !CLEARABLE.includes(name));
   const isContested = Object.keys(values).some((name) =>
     togetherWith(table, name).some(isWritten),

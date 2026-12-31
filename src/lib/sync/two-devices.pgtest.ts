@@ -198,6 +198,24 @@ describe("two devices", () => {
     });
   });
 
+  it("keep a text cut in the middle of an emoji", async () => {
+    const id = await createTodo(phone.db, {
+      title: "Appeler Paul \ud83d",
+      place: PLACE,
+      note: "Son numéro \ud83d",
+    });
+    await phone.engine.sync();
+    await updateTodo(phone.db, id, { note: "Un autre numéro \ud83d" });
+    await phone.engine.sync();
+    await mac.engine.sync();
+    for (const { db } of [phone, mac]) {
+      expect(await db.todos.get(id)).toMatchObject({
+        title: "Appeler Paul \ufffd",
+        note: "Un autre numéro \ufffd",
+      });
+    }
+  });
+
   it("move the todos of a project with it", async () => {
     const projectId = await createProject(phone.db, {
       name: "Travaux",

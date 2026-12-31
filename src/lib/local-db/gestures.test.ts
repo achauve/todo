@@ -93,6 +93,16 @@ describe("gestures", () => {
     expect(Object.keys((await queue())[1]!.fields)).toEqual(["dueOn"]);
   });
 
+  it("leaves out what is undefined", async () => {
+    const id = await createTodo(db, { title: "Appeler Paul", place: PRO });
+    await updateTodo(db, id, { title: "Appeler Paule", plannedOn: undefined });
+    expect(await updateTodo(db, id, { title: undefined })).toBe(false);
+    expect((await queue()).slice(1)).toMatchObject([
+      { fields: { title: "Appeler Paule" } },
+    ]);
+    expect((await queue())[1]!.fields).not.toHaveProperty("plannedOn");
+  });
+
   it("sends a status with its time, and a place whole", async () => {
     const projectId = await createProject(db, { name: "Travaux", ...PRO });
     const id = await createTodo(db, { title: "Un", place: PRO });
