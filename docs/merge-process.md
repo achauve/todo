@@ -14,6 +14,8 @@ Une seule PR à la fois, dans l'ordre donné par le chef de projet.
    gh pr view 42 -R achauve/todo --json isDraft,baseRefName,title,body
    ```
 
+   **Relire la description** : elle devient le message du commit dans `main`. Elle dit ce que fait la PR telle qu'elle est maintenant, sans donnée réelle ni adresse.
+
    **Aucune attribution à Claude**, ni dans la description, ni dans les commits : pas d'auteur ou de committer Claude, pas de `Co-Authored-By: Claude`, pas de « Generated with Claude Code ». La description est recopiée dans `main`, et GitHub y ajoute les coauteurs des commits. Cette commande liste tout ce qu'il faut lire :
 
    ```bash
@@ -75,6 +77,8 @@ Une seule PR à la fois, dans l'ordre donné par le chef de projet.
    ```
 
    La dernière commande échoue si le run est rouge : suspendre alors les merges et prévenir le chef de projet. Pendant l'attente, la PR suivante peut déjà être mise à jour (étape 3), mais elle n'est mergée qu'une fois `main` verte.
+
+Pour publier une version : [release.md](release.md).
 
 ## PR empilées
 
