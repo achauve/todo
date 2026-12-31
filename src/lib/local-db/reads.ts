@@ -105,6 +105,13 @@ export function readUpcoming(
   });
 }
 
+/** The todos that depend on someone else. */
+export function readWaiting(db: LocalDb): Promise<PlacedTodo[]> {
+  return readPlaced(db, () =>
+    db.todos.where("status").equals("waiting").toArray(),
+  );
+}
+
 /**
  * What the screen of the day shows: the open todos planned or due by then,
  * and those done during the day.

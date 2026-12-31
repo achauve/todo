@@ -1,6 +1,12 @@
 import { expect, it } from "vitest";
 
-import { formatDay, formatMonth, relativeDay, formatPastDay } from "./format";
+import {
+  formatDay,
+  formatMonth,
+  formatPastDay,
+  formatSince,
+  relativeDay,
+} from "./format";
 
 const THURSDAY = "2027-01-14";
 
@@ -45,4 +51,17 @@ it.each([
 
 it("names the month of a day of last week when it has changed", () => {
   expect(formatPastDay("2026-12-30", "2027-01-06")).toBe("mer. 30 déc.");
+});
+
+it.each([
+  ["2027-01-15", "aujourd’hui"],
+  ["2027-01-14", "aujourd’hui"],
+  ["2027-01-13", "1 jour"],
+  ["2026-12-18", "27 jours"],
+  ["2026-12-17", "4 semaines"],
+  ["2026-11-15", "8 semaines"],
+  ["2026-11-14", "2 mois"],
+  ["2025-12-20", "12 mois"],
+])("writes how long since %s: %s", (date, text) => {
+  expect(formatSince(date, "2027-01-14")).toBe(text);
 });
