@@ -3,7 +3,14 @@
  * Postgres, which must give the same verdict.
  */
 import { newId } from "./ids";
-import { newRowDefaults, type Project, type Todo } from "./schema";
+import {
+  CONFLICT_KINDS,
+  SPACES,
+  TODO_STATUSES,
+  newRowDefaults,
+  type Project,
+  type Todo,
+} from "./schema";
 import type { TableName } from "./tables";
 
 const NOW = "2026-12-31T18:42:00.000Z";
@@ -64,15 +71,15 @@ const invalid = (table: TableName, name: string, changes: Case["changes"]) => ({
 });
 
 const conflicts = (table: TableName): Case[] => [
-  valid(table, "a copy of its original", {
-    conflictKind: "edit",
-    conflictOf: ORIGINAL[table],
-    conflictAt: NOW,
-  }),
-  valid(table, "a row kept despite a deletion", {
-    conflictKind: "delete",
-    conflictAt: NOW,
-  }),
+  // Every value of a closed list, so that one added to Zod alone is refused by
+  // Postgres here. Only a copy ("edit") has an original.
+  ...CONFLICT_KINDS.map((conflictKind) =>
+    valid(table, `the conflict "${conflictKind}"`, {
+      conflictKind,
+      conflictOf: conflictKind === "edit" ? ORIGINAL[table] : null,
+      conflictAt: NOW,
+    }),
+  ),
   invalid(table, "a copy without original", {
     conflictKind: "edit",
     conflictAt: NOW,
@@ -96,7 +103,9 @@ const conflicts = (table: TableName): Case[] => [
 
 export const CASES: Case[] = [
   ...conflicts("projects"),
-  valid("projects", "a project", {}),
+  ...SPACES.map((space) =>
+    valid("projects", `the space "${space}"`, { space }),
+  ),
   valid("projects", "an archived project", { archived: true }),
   valid("projects", "the longest name", { name: "x".repeat(120) }),
   invalid("projects", "a name too long", { name: "x".repeat(121) }),
@@ -105,8 +114,7 @@ export const CASES: Case[] = [
   invalid("projects", "an unknown space", { space: "work" }),
 
   ...conflicts("todos"),
-  valid("todos", "a title and a space", {}),
-  valid("todos", "a personal todo", { space: "perso" }),
+  ...SPACES.map((space) => valid("todos", `the space "${space}"`, { space })),
   valid("todos", "a project instead of a space", {
     space: null,
     projectId: PROJECT,
@@ -122,8 +130,9 @@ export const CASES: Case[] = [
   valid("todos", "the longest note", { note: "x".repeat(10_000) }),
   invalid("todos", "a note too long", { note: "x".repeat(10_001) }),
   invalid("todos", "an empty note", { note: "" }),
-  valid("todos", "waiting", { status: "waiting" }),
-  valid("todos", "done", { status: "done" }),
+  ...TODO_STATUSES.map((status) =>
+    valid("todos", `the status "${status}"`, { status }),
+  ),
   invalid("todos", "an unknown status", { status: "cancelled" }),
   invalid("todos", "no time of status", { statusAt: null }),
   valid("todos", "both days, the due one first", {

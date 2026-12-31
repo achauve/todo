@@ -129,20 +129,22 @@ describe("Postgres and the Zod schemas", () => {
 });
 
 describe("sync columns", () => {
-  it("are set by the server at every write", async () => {
-    const { id } = sampleTodo();
-    await insert("todos", sampleTodo({ id }));
+  it.each(TABLE_NAMES)("%s: are set at every write", async (table) => {
+    const row = SAMPLES[table]();
+    await insert(table, row);
     const read = async () => {
       const { rows } = await query<{ version: string; dated: boolean }>(
         `select server_version as version,
            created_at is not null and updated_at is not null as dated
-         from todos where id = $1`,
-        [id],
+         from ${table} where id = $1`,
+        [row.id],
       );
       return rows[0]!;
     };
     const created = await read();
-    await query("update todos set title = 'Rappeler Paul' where id = $1", [id]);
+    await query(`update ${table} set deleted_at = now() where id = $1`, [
+      row.id,
+    ]);
     const updated = await read();
     expect(created.dated).toBe(true);
     expect(Number(updated.version)).toBeGreaterThan(Number(created.version));

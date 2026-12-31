@@ -79,6 +79,17 @@ describe("catalogue", () => {
     }
   });
 
+  it("holds the space and the project of a todo as one value", () => {
+    // Settled apart by the sync, they could give a todo both, or neither.
+    const together = Object.entries(allColumns("todos"))
+      .filter(([, column]) => column.together !== undefined)
+      .map(([name, column]) => [name, column.together]);
+    expect(together).toEqual([
+      ["space", "place"],
+      ["projectId", "place"],
+    ]);
+  });
+
   it("gives every last-gesture column the time of its gesture", () => {
     for (const table of TABLE_NAMES) {
       const columns = allColumns(table);
