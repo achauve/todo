@@ -1,10 +1,13 @@
-/** `pnpm db:migrate`: applies the pending migrations to DATABASE_URL. */
-import { connect } from "../connection";
+/**
+ * `pnpm db:migrate`: applies the pending migrations, over the direct address of
+ * the database (`requireDirectDatabaseUrl`).
+ */
+import { connect, requireDirectDatabaseUrl } from "../connection";
 import { formatFailure } from "../failure";
 import { migrate } from "../migrate";
 
 async function main(): Promise<void> {
-  const client = await connect();
+  const client = await connect(requireDirectDatabaseUrl());
   try {
     const applied = await migrate(client);
     console.log(

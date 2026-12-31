@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 import packageJson from "./package.json";
+import { securityHeaders } from "./src/deployment/security-headers";
 
 const nextConfig: NextConfig = {
   // Read by src/lib/version.ts. Vercel gives the commit.
@@ -24,6 +25,10 @@ const nextConfig: NextConfig = {
     },
   },
   headers: async () => [
+    {
+      source: "/:path*",
+      headers: securityHeaders(process.env.NODE_ENV === "production"),
+    },
     {
       // The browser always asks again for the service worker: a deployment
       // could go unnoticed otherwise.

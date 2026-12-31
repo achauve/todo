@@ -73,6 +73,10 @@ Copier [`.env.example`](.env.example) dans `.env.local` et y adapter `DATABASE_U
 
 `test:db` lit `DATABASE_URL` dans l'environnement du terminal seulement ; il travaille dans des schémas temporaires, supprimés à la fin.
 
+## Mise en ligne
+
+Le guide est dans [docs/deployment.md](docs/deployment.md).
+
 ## Contribuer
 
 Les conventions d'équipe, la structure du projet et les règles de code sont dans [CLAUDE.md](CLAUDE.md).
