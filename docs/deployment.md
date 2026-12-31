@@ -138,9 +138,10 @@ Chaque appareil retient jusqu'où il a lu la base. S'il n'est pas vidé, il ne r
 
 Sur **chaque** appareil, l'iPhone comme le Mac, et dans chaque navigateur où vous êtes connecté (l'application installée et Safari comptent pour deux) :
 
-1. Ouvrez l'application avec du réseau et attendez « À jour » (en bas de la barre latérale sur Mac, dans **Plus** sur iPhone).
-2. **Réglages → Se déconnecter**, puis **Se déconnecter et effacer**.
-3. Si l'application répond que des modifications n'ont pas pu être envoyées, **annulez** et recommencez avec un meilleur réseau. N'effacez pas quand même.
+1. Ajoutez ou videz ce que vous étiez en train de saisir : la déconnexion l'efface.
+2. Ouvrez l'application avec du réseau et attendez « À jour » (en bas de la barre latérale sur Mac, dans **Plus** sur iPhone).
+3. **Réglages → Se déconnecter**, puis **Se déconnecter et effacer**.
+4. Si l'application répond que des modifications n'ont pas pu être envoyées, **annulez** et recommencez avec un meilleur réseau. N'effacez pas quand même.
 
 L'appareil est prêt quand il affiche « Vous êtes déconnecté ». **Ne restaurez pas tant qu'il en manque un.** Seule exception : un appareil perdu ou cassé, dont les modifications en attente sont déjà perdues.
 
