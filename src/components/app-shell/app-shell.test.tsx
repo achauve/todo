@@ -53,6 +53,7 @@ function show(pwa: Partial<Pwa> = {}) {
   const value: Pwa = {
     isUpdateReady: false,
     isUpdating: false,
+    hasUpdateFailed: false,
     applyUpdate: vi.fn(),
     checkForUpdate: vi.fn(),
     installMode: "none",
@@ -73,7 +74,16 @@ function show(pwa: Partial<Pwa> = {}) {
 const sidebar = () => screen.getByRole("complementary");
 const tabs = () => screen.getAllByRole("navigation", { name: "Écrans" })[1]!;
 
+/** Makes the window wide: jsdom has no `matchMedia`. */
+let widen: () => void;
+
 beforeEach(() => {
+  const media = Object.assign(new EventTarget(), { matches: false });
+  widen = () => {
+    media.matches = true;
+    media.dispatchEvent(new Event("change"));
+  };
+  vi.stubGlobal("matchMedia", () => media);
   router.pathname = "/";
   sync.status = "synced";
   sync.pending = 0;
@@ -104,6 +114,14 @@ it("reaches from « Plus » the screens that have no tab, and marks it", () => {
       .map((link) => link.getAttribute("href")),
   ).toEqual(["/en-attente", "/termines", "/reglages"]);
   expect(within(menu).getByText("À jour")).toBeVisible();
+});
+
+it("closes « Plus » when the window gets wide enough for the sidebar", async () => {
+  show();
+  fireEvent.click(within(tabs()).getByRole("button", { name: "Plus" }));
+  expect(screen.getByRole("dialog")).toBeVisible();
+  act(() => widen());
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
 it("has the same filter at both places", () => {

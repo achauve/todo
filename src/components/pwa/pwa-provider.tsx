@@ -36,6 +36,8 @@ export interface Pwa {
   isUpdateReady: boolean;
   /** The new version was asked for: the page is about to load again. */
   isUpdating: boolean;
+  /** It was asked for, and could not be fetched. */
+  hasUpdateFailed: boolean;
   /** Goes to the new version, fetched first if needed. */
   applyUpdate: () => void;
   /** Looks for a new version now. */
@@ -48,6 +50,7 @@ export interface Pwa {
 export const PwaContext = createContext<Pwa>({
   isUpdateReady: false,
   isUpdating: false,
+  hasUpdateFailed: false,
   applyUpdate: () => {},
   checkForUpdate: () => {},
   installMode: "none",
@@ -73,6 +76,7 @@ export function PwaProvider({
 }) {
   const [isUpdateReady, setIsUpdateReady] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [hasUpdateFailed, setHasUpdateFailed] = useState(false);
   const [installPrompt, setInstallPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
   const handle = useRef<ServiceWorkerHandle | null>(null);
@@ -122,8 +126,11 @@ export function PwaProvider({
   const applyUpdate = useCallback(() => {
     if (handle.current === null) return;
     setIsUpdating(true);
+    setHasUpdateFailed(false);
     void handle.current.applyUpdate().then((isApplied) => {
-      if (!isApplied) setIsUpdating(false);
+      if (isApplied) return;
+      setIsUpdating(false);
+      setHasUpdateFailed(true);
     });
   }, []);
 
@@ -149,6 +156,7 @@ export function PwaProvider({
     () => ({
       isUpdateReady,
       isUpdating,
+      hasUpdateFailed,
       applyUpdate,
       checkForUpdate,
       installMode,
@@ -157,6 +165,7 @@ export function PwaProvider({
     [
       isUpdateReady,
       isUpdating,
+      hasUpdateFailed,
       applyUpdate,
       checkForUpdate,
       installMode,

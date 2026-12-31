@@ -4,7 +4,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Ellipsis } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { isCurrent, MORE_SCREENS, TAB_SCREENS } from "./navigation";
 import { SyncRow } from "./sync-status";
@@ -36,9 +36,25 @@ export function TabBar() {
   );
 }
 
+/** The `lg` of Tailwind, from which the sidebar takes over. */
+const WIDE_SCREEN = "(min-width: 64rem)";
+
 /** « Plus »: the screens that have no tab, and the state of the sync. */
 function MoreTab({ pathname }: { pathname: string }) {
   const [isOpen, setIsOpen] = useState(false);
+
+  // A window made wider hides the menu: left open, it would still keep the
+  // rest of the page out of reach.
+  useEffect(() => {
+    if (!isOpen) return;
+    const wide = window.matchMedia(WIDE_SCREEN);
+    const onChange = () => {
+      if (wide.matches) setIsOpen(false);
+    };
+    wide.addEventListener("change", onChange);
+    return () => wide.removeEventListener("change", onChange);
+  }, [isOpen]);
+
   return (
     <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
       <Dialog.Trigger

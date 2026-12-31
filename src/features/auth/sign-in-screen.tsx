@@ -51,7 +51,15 @@ export function SignInScreen() {
   // Signed in here, in another tab, or already.
   const isOpen = state?.lock === "open";
   useEffect(() => {
-    if (isOpen) router.replace("/");
+    if (!isOpen) return;
+    router.replace("/");
+    // Next.js keeps the state of a page left: it is forgotten on the way out.
+    // No earlier: until the device is known to be open, `useRevocation` would
+    // end the session that has just begun.
+    return () => {
+      setChallenge(null);
+      setEmail(null);
+    };
   }, [isOpen, router]);
 
   useRevocation(state, challenge !== null);
@@ -95,9 +103,6 @@ export function SignInScreen() {
         setError(DEVICE_UNAVAILABLE);
         return;
       }
-      // Next.js keeps the state of a page left.
-      setChallenge(null);
-      setEmail(null);
     }
     setIsBusy(false);
     setError(

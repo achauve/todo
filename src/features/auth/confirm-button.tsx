@@ -4,28 +4,44 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { BUTTON } from "./styles";
 
-/** A button that asks before it acts, in place. */
+/**
+ * A button that asks before it acts, in place. It takes the focus back after
+ * the answer: `disabled`, it stays reachable for that, and does nothing.
+ */
 export function ConfirmButton({
   label,
   question,
   confirmLabel,
-  disabled,
+  disabled = false,
+  focusOnMount = false,
   onConfirm,
 }: {
   label: string;
   question: string;
   confirmLabel: string;
   disabled?: boolean;
+  /** For the one that comes back after a question asked elsewhere. */
+  focusOnMount?: boolean;
   onConfirm: () => void;
 }) {
   const [isAsking, setIsAsking] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const takesFocus = useRef(focusOnMount);
+  useEffect(() => {
+    if (isAsking) takesFocus.current = true;
+    else if (takesFocus.current) button.current?.focus();
+  }, [isAsking]);
+
   if (!isAsking) {
     return (
       <button
         type="button"
         className={BUTTON}
-        disabled={disabled}
-        onClick={() => setIsAsking(true)}
+        ref={button}
+        aria-disabled={disabled}
+        onClick={() => {
+          if (!disabled) setIsAsking(true);
+        }}
       >
         {label}
       </button>

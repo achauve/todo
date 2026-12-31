@@ -132,6 +132,7 @@ it("signs out after asking, which empties the device", async () => {
   );
   fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
   expect(await db.todos.count()).toBe(1);
+  expect(screen.getByRole("button", { name: "Se déconnecter" })).toHaveFocus();
   fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }));
   fireEvent.click(
     screen.getByRole("button", { name: "Se déconnecter et effacer" }),
@@ -165,6 +166,18 @@ it("sends what still waits, and asks again before losing what did not leave", as
   expect((await readDeviceState(db)).lock).toBe("open");
   expect(await db.mutations.count()).toBe(1);
 
+  fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+  const signOut = screen.getByRole("button", { name: "Se déconnecter" });
+  expect(signOut).toHaveFocus();
+  fireEvent.click(signOut);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Se déconnecter et effacer" }),
+  );
+  // Out of use while the changes leave, but still where the keyboard is.
+  const waiting = screen.getByRole("button", { name: "Se déconnecter" });
+  expect(waiting).toHaveFocus();
+  expect(waiting).toHaveAttribute("aria-disabled", "true");
+  await screen.findByRole("group", { name: question });
   fireEvent.click(screen.getByRole("button", { name: "Effacer quand même" }));
   await waitFor(async () =>
     expect((await readDeviceState(db)).lock).toBe("signedOut"),

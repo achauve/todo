@@ -17,6 +17,16 @@ it("follows the database", async () => {
   expect(await screen.findByText("1")).toBeVisible();
 });
 
+it("never gives the value of the query before", async () => {
+  const first = async () => 1;
+  const { rerender } = render(<Show query={first} />);
+  expect(await screen.findByText("1")).toBeVisible();
+  const second = async () => 2;
+  rerender(<Show query={second} />);
+  expect(screen.getByText("…")).toBeVisible();
+  expect(await screen.findByText("2")).toBeVisible();
+});
+
 it("ends in the error page when the database cannot be read", async () => {
   class Boundary extends Component<{ children: ReactNode }> {
     state = { failed: false };

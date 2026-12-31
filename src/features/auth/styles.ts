@@ -1,6 +1,6 @@
 /** Plain controls, until the mockups of ticket #4. */
 export const BUTTON =
-  "min-h-11 rounded-md border border-input px-4 font-medium disabled:opacity-50";
+  "min-h-11 rounded-md border border-input px-4 font-medium disabled:opacity-50 aria-disabled:opacity-50";
 export const FIELD =
   "min-h-11 w-full rounded-md border border-input bg-background px-3 text-base";
 export const PAGE =

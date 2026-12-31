@@ -21,18 +21,22 @@ export function useLiveQuery<Value>(
   query: (db: LocalDb) => Promise<Value>,
   { dropWhenHidden = false }: { dropWhenHidden?: boolean } = {},
 ): Value | undefined {
-  const [value, setValue] = useState<Value>();
+  // With the query it answers: the value of another one is never given.
+  const [answer, setAnswer] = useState<{
+    query: typeof query;
+    value: Value;
+  } | null>(null);
   const [failure, setFailure] = useState<{ error: unknown } | null>(null);
   useEffect(() => {
     const subscription = liveQuery(() => query(getLocalDb())).subscribe(
-      (next) => setValue(() => next),
+      (value) => setAnswer({ query, value }),
       (error: unknown) => setFailure({ error }),
     );
     return () => {
       subscription.unsubscribe();
-      if (dropWhenHidden) setValue(undefined);
+      if (dropWhenHidden) setAnswer(null);
     };
   }, [query, dropWhenHidden]);
   if (failure !== null) throw failure.error;
-  return value;
+  return answer?.query === query ? answer.value : undefined;
 }

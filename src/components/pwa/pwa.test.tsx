@@ -75,7 +75,7 @@ it("goes to the new version on demand, and can be asked again", async () => {
   };
   vi.mocked(startServiceWorker).mockReturnValue(handle);
   const { unmount } = show(true);
-  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.getByRole("status")).toBeEmptyDOMElement();
   act(() => vi.mocked(startServiceWorker).mock.calls[0]![0].onUpdateReady());
   expect(screen.getByRole("status")).toHaveTextContent(
     "Nouvelle version disponible.",
@@ -85,6 +85,7 @@ it("goes to the new version on demand, and can be asked again", async () => {
   // Without network, there was nothing to fetch.
   await act(async () => answer(false));
   expect(screen.getByRole("button", { name: "Mettre à jour" })).toBeEnabled();
+  expect(screen.getByRole("status")).toHaveTextContent("Réessayez");
   unmount();
   expect(handle.dispose).toHaveBeenCalledTimes(1);
 });

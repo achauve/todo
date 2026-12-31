@@ -64,6 +64,34 @@ test("signs out: the device closes, and the session ends on the server", async (
   await expect(page).toHaveURL("/connexion");
 });
 
+test("signs in again with a sign-out still to confirm, and stays signed in", async ({
+  page,
+  database,
+}) => {
+  await signIn(page, database);
+  await page.route("**/api/auth/logout", (route) => route.abort());
+  await page.goto("/reglages");
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await page.getByRole("button", { name: "Se déconnecter et effacer" }).click();
+  await expect(page).toHaveURL("/connexion");
+  await expect(page.getByText("Vous êtes déconnecté.")).toBeVisible();
+
+  const code = await askForCode(page);
+  await page.unroute("**/api/auth/logout");
+  let signOuts = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/auth/logout")) signOuts += 1;
+  });
+  await page.getByLabel("Code de connexion").fill(code);
+  await expect(page).toHaveURL("/");
+  // The list of the devices is asked for with the session that just began.
+  await page.goto("/reglages");
+  await expect(
+    page.getByRole("list", { name: "Appareils connectés" }),
+  ).toBeVisible();
+  expect(signOuts).toBe(0);
+});
+
 test("disconnects another device, which empties itself", async ({
   page,
   browser,

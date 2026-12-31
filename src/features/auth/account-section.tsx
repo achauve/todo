@@ -45,6 +45,7 @@ function SignOut() {
   const [step, setStep] = useState<"idle" | "sending" | { unsent: number }>(
     "idle",
   );
+  const [isBack, setIsBack] = useState(false);
 
   async function sendThenSignOut() {
     setStep("sending");
@@ -64,7 +65,10 @@ function SignOut() {
             : `${step.unsent} modifications n’ont pas pu être envoyées. Elles seront perdues si vous effacez cet appareil maintenant.`
         }
         confirmLabel="Effacer quand même"
-        onCancel={() => setStep("idle")}
+        onCancel={() => {
+          setStep("idle");
+          setIsBack(true);
+        }}
         onConfirm={() => void signOutDevice(getLocalDb())}
       />
     );
@@ -76,6 +80,7 @@ function SignOut() {
         question="Se déconnecter efface les todos de cet appareil. Ils restent sur le serveur."
         confirmLabel="Se déconnecter et effacer"
         disabled={step === "sending"}
+        focusOnMount={isBack}
         onConfirm={() => void sendThenSignOut()}
       />
       <p role="status">
