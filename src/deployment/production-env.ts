@@ -14,6 +14,12 @@ import {
   isStrictlyEncrypted,
   notEncrypted,
 } from "@/db/connection";
+import {
+  AUTH_ENV,
+  AuthConfigError,
+  MIN_SECRET_LENGTH,
+  readAuthConfig,
+} from "@/server/auth/config";
 
 type Env = Record<string, string | undefined>;
 
@@ -25,10 +31,9 @@ export interface ProductionCheck {
 }
 
 const PRODUCTION_BRANCH = "main";
-const MIN_SECRET_LENGTH = 32;
 
 /** Variables that only make sense on a development machine. */
-const LOCAL_ONLY = ["APP_URL", "AUTH_MAIL_OUTBOX"];
+const LOCAL_ONLY = [AUTH_ENV.appUrl, AUTH_ENV.outbox];
 
 /**
  * Whether a secret, however long, was not drawn at random: few different
@@ -52,35 +57,25 @@ function senderAddress(from: string): string {
 
 const isEmail = (value: string) => z.email().safeParse(value).success;
 
+/** The rules of the application, then what only shows once it is online. */
 function checkSignIn(env: Env, problems: string[]): void {
-  const secret = env.AUTH_SECRET ?? "";
-  if (!env.AUTH_EMAIL) {
-    problems.push("AUTH_EMAIL is missing");
-  } else if (!isEmail(env.AUTH_EMAIL.trim())) {
-    problems.push("AUTH_EMAIL is not one email address");
+  try {
+    // The build command itself does not run in production mode.
+    readAuthConfig({ ...env, NODE_ENV: "production" });
+  } catch (error) {
+    if (!(error instanceof AuthConfigError)) throw error;
+    problems.push(...error.problems);
   }
-  if (secret === "") {
-    problems.push("AUTH_SECRET is missing");
-  } else if (secret.length < MIN_SECRET_LENGTH) {
+  const secret = env[AUTH_ENV.secret] ?? "";
+  if (secret.length >= MIN_SECRET_LENGTH && isPredictable(secret)) {
     problems.push(
-      `AUTH_SECRET must hold at least ${MIN_SECRET_LENGTH} characters`,
-    );
-  } else if (isPredictable(secret)) {
-    problems.push(
-      'AUTH_SECRET was not drawn at random: make one with "openssl rand -base64 32"',
+      `${AUTH_ENV.secret} was not drawn at random: make one with "openssl rand -base64 32"`,
     );
   }
-  if (!env.RESEND_API_KEY) problems.push("RESEND_API_KEY is missing");
-  if (!env.AUTH_MAIL_FROM) {
-    problems.push("AUTH_MAIL_FROM is missing");
-  } else if (!isEmail(senderAddress(env.AUTH_MAIL_FROM))) {
+  const from = env[AUTH_ENV.from];
+  if (from && !isEmail(senderAddress(from))) {
     problems.push(
-      "AUTH_MAIL_FROM does not end with one email address, as in: Todo <connexion@mail.example.test>",
-    );
-  }
-  if (env.AUTH_MAIL_TRANSPORT && env.AUTH_MAIL_TRANSPORT !== "resend") {
-    problems.push(
-      "AUTH_MAIL_TRANSPORT must not be set in production: emails would not leave",
+      `${AUTH_ENV.from} does not end with one email address, as in: Todo <connexion@mail.example.test>`,
     );
   }
 }
