@@ -45,7 +45,10 @@ test("receives a todo with its title alone, and lets go of it once in a project"
   // With the keyboard, from the menu to the list of projects.
   await page.getByRole("button", { name: "Prévoir : Idée de cadeau" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("menu")).toBeVisible();
+  // The menu shows a moment before it takes the keys.
+  await expect(
+    page.getByRole("menuitem", { name: /^Aujourd’hui/ }),
+  ).toBeFocused();
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");
   await expect(
