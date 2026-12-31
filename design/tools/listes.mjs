@@ -1,5 +1,5 @@
 /* Boîte de réception, À venir, En attente, Terminés et recherche (ticket #3). */
-import { DONE, INBOX, PROJECTS, WAITING, cols, emptyState, icon, keyboard, list, maskedHint, meta, page, plural, reportMenu, row, scrim, shape, shell, vues, write } from "./commun.mjs";
+import { DONE, INBOX, PROJECTS, WAITING, build, cols, emptyState, icon, keyboard, list, maskedHint, meta, plural, reportMenu, row, scrim, shape, shell } from "./commun.mjs";
 
 const visible = (space) => (t) => space === "tout" || t.space === space;
 const otherOf = (space) => (space === "pro" ? "perso" : "pro");
@@ -12,11 +12,6 @@ const FILTERS = [
   { key: "pro", label: "Filtre Pro", space: "pro", skip: true },
   { key: "perso", label: "Filtre Perso", space: "perso", skip: true },
 ];
-// Écrit une page et la décrit pour la planche.
-const build = (title, file, views, draw) => {
-  write(file, page(title, views.map((v, i) => draw({ ...v, hidden: i > 0 })).join("\n"), vues(views)));
-  return [title, file, views];
-};
 
 /* ----------------------------------------------------- Boîte de réception */
 
