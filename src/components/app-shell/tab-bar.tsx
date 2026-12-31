@@ -18,7 +18,7 @@ const TAB =
 export function TabBar() {
   const pathname = usePathname();
   return (
-    <div className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] group-has-data-detail/shell:invisible lg:hidden">
       <AddButton place="tabs" />
       <nav aria-label="Écrans" className="grid grid-cols-5">
         {TAB_SCREENS.map((screen) => (

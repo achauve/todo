@@ -19,7 +19,10 @@ import { setSpaceFilter } from "@/lib/space-filter";
 
 import { TodayScreen } from "./today-screen";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 const db = getLocalDb();
 const TODAY = localToday();

@@ -37,6 +37,17 @@ export function readPlaced(
   });
 }
 
+/** One todo and where it is; null when it is deleted, or never was. */
+export async function readTodo(
+  db: LocalDb,
+  id: string,
+): Promise<PlacedTodo | null> {
+  const [item] = await readPlaced(db, () =>
+    db.todos.where("id").equals(id).toArray(),
+  );
+  return item ?? null;
+}
+
 /** Done during the day: a row just ticked is still on its screen. */
 const doneOn = (db: LocalDb, day: CivilDate) =>
   db.todos

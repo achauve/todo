@@ -4,22 +4,43 @@ import { useMemo } from "react";
 
 import { useUndo } from "@/components/undo";
 import { getLocalDb } from "@/lib/local-db/db";
-import { planTodos, setTodoStatus, updateTodo } from "@/lib/local-db/gestures";
+import {
+  deleteTodo,
+  planTodos,
+  restoreTodo,
+  setTodoStatus,
+  updateTodo,
+  type PlaceChoice,
+} from "@/lib/local-db/gestures";
 import type { PlacedTodo } from "@/lib/local-db/reads";
+import { formatDay } from "@/lib/dates/format";
 import type { CivilDate } from "@/lib/model/civil-date";
-import type { Project, Todo } from "@/lib/model/schema";
+import type { Project, Space, Todo, TodoStatus } from "@/lib/model/schema";
 
 import { postponedText } from "./postpone";
 
 export interface TodoActions {
   setDone: (todo: Todo, isDone: boolean) => void;
+  setStatus: (todo: Todo, status: TodoStatus) => void;
   /** Changes « Prévu le », never the due date. `null` removes it. */
   postpone: (todos: readonly Todo[], date: CivilDate | null) => void;
-  /** For a todo that has no project: it takes the space of this one. */
-  moveToProject: (item: PlacedTodo, project: Project) => void;
+  /** Changes the due date. `null` removes it. */
+  setDue: (todo: Todo, date: CivilDate | null) => void;
+  /** The todo takes the space of its project, and keeps it without one. */
+  moveToProject: (item: PlacedTodo, project: Project | null) => void;
+  /** Out of its project, which is in the other space. */
+  moveToSpace: (item: PlacedTodo, space: Space) => void;
+  /** Texts, saved as they are typed: nothing is said, nor undone. */
+  change: (todo: Todo, texts: { title?: string; note?: string }) => void;
+  remove: (todo: Todo) => void;
 }
 
-/** The gestures of the rows. Each one is said, and can be undone. */
+const statusText = ({ title }: Todo, status: TodoStatus): string =>
+  status === "waiting"
+    ? "Mis en attente, à retrouver dans En attente"
+    : `${status === "done" ? "Fait" : "À faire"} : ${title}`;
+
+/** The gestures of the rows and of the detail. Each one is said, and can be undone. */
 export function useTodoActions(today: CivilDate): TodoActions {
   const { showUndo } = useUndo();
   return useMemo(() => {
@@ -27,18 +48,40 @@ export function useTodoActions(today: CivilDate): TodoActions {
       void gesture().catch((error: unknown) =>
         console.error("The gesture was not written", error),
       );
+    const setStatus = (todo: Todo, status: TodoStatus) =>
+      run(async () => {
+        const db = getLocalDb();
+        if (!(await setTodoStatus(db, todo.id, status))) return;
+        showUndo({
+          text: statusText(todo, status),
+          undo: () => setTodoStatus(db, todo.id, todo.status),
+          heldId: status === "done" ? todo.id : undefined,
+        });
+      });
+    const move = (
+      { todo, space, project }: PlacedTodo,
+      place: PlaceChoice,
+      text: string,
+    ) =>
+      run(async () => {
+        const db = getLocalDb();
+        const before: PlaceChoice | null =
+          project !== null
+            ? { projectId: project.id }
+            : space !== null
+              ? { space }
+              : null;
+        if (!(await updateTodo(db, todo.id, { place })) || before === null) {
+          return;
+        }
+        showUndo({
+          text,
+          undo: () => updateTodo(db, todo.id, { place: before }),
+        });
+      });
     return {
-      setDone: (todo, isDone) =>
-        run(async () => {
-          const db = getLocalDb();
-          const status = isDone ? "done" : "open";
-          if (!(await setTodoStatus(db, todo.id, status))) return;
-          showUndo({
-            text: `${isDone ? "Fait" : "À faire"} : ${todo.title}`,
-            undo: () => setTodoStatus(db, todo.id, todo.status),
-            heldId: isDone ? todo.id : undefined,
-          });
-        }),
+      setStatus,
+      setDone: (todo, isDone) => setStatus(todo, isDone ? "done" : "open"),
       postpone: (todos, date) =>
         run(async () => {
           const db = getLocalDb();
@@ -52,16 +95,42 @@ export function useTodoActions(today: CivilDate): TodoActions {
             undo: () => planTodos(db, before),
           });
         }),
-      moveToProject: ({ todo, space }, project) =>
+      setDue: (todo, date) =>
         run(async () => {
           const db = getLocalDb();
-          const place = { projectId: project.id };
-          if (!(await updateTodo(db, todo.id, { place })) || space === null) {
-            return;
-          }
+          if (!(await updateTodo(db, todo.id, { dueOn: date }))) return;
           showUndo({
-            text: `Rangé dans ${project.name}`,
-            undo: () => updateTodo(db, todo.id, { place: { space } }),
+            text:
+              date === null
+                ? "Échéance retirée"
+                : `Échéance ${formatDay(date, today)}`,
+            undo: () => updateTodo(db, todo.id, { dueOn: todo.dueOn }),
+          });
+        }),
+      moveToProject: (item, project) => {
+        if (project !== null) {
+          move(item, { projectId: project.id }, `Rangé dans ${project.name}`);
+        } else if (item.space !== null && item.project !== null) {
+          move(item, { space: item.space }, `Sorti de ${item.project.name}`);
+        }
+      },
+      moveToSpace: (item, space) => {
+        const from =
+          item.project === null ? "" : ` et sorti de ${item.project.name}`;
+        const name = space === "pro" ? "Pro" : "Perso";
+        move(item, { space }, `Passé en ${name}${from}`);
+      },
+      change: (todo, texts) =>
+        run(async () => {
+          await updateTodo(getLocalDb(), todo.id, texts);
+        }),
+      remove: (todo) =>
+        run(async () => {
+          const db = getLocalDb();
+          if (!(await deleteTodo(db, todo.id))) return;
+          showUndo({
+            text: `Supprimé : ${todo.title}`,
+            undo: () => restoreTodo(db, todo.id),
           });
         }),
     };

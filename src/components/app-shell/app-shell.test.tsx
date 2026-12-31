@@ -15,7 +15,10 @@ import { AppShell } from "./app-shell";
 import { PageHeader } from "./page-header";
 
 const router = vi.hoisted(() => ({ pathname: "/" }));
-vi.mock("next/navigation", () => ({ usePathname: () => router.pathname }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => router.pathname,
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 /** A sync whose state the test chooses, and a queue of its own. */
 const sync = vi.hoisted(() => ({

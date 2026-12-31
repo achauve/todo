@@ -13,7 +13,7 @@ import {
 import type { PlacedTodo } from "@/lib/local-db/reads";
 import { cn } from "@/lib/utils";
 
-import { COLUMNS, TodoRow } from "./todo-row";
+import { COLUMNS, TodoRow, WITHOUT_DETAIL } from "./todo-row";
 
 type RowProps = Omit<Parameters<typeof TodoRow>[0], "item">;
 
@@ -32,6 +32,7 @@ function Rows({ items, ...row }: RowProps & { items: readonly PlacedTodo[] }) {
 /** What the columns hold between the title and the buttons. */
 export type Headings = readonly [string, string, string];
 
+const HEADING_COLUMNS = ["col-start-3", "col-start-4", "col-start-5"];
 const DATES: Headings = ["Projet", "Prévu", "Échéance"];
 
 /** The headings of the columns, on desktop. The rows say the same in words. */
@@ -43,7 +44,12 @@ function ColumnHeadings({ names }: { names: Headings }) {
     >
       <span className="col-start-2">Todo</span>
       {names.map((name, index) => (
-        <span key={index}>{name}</span>
+        <span
+          key={index}
+          className={cn(HEADING_COLUMNS[index], index < 2 && WITHOUT_DETAIL)}
+        >
+          {name}
+        </span>
       ))}
     </div>
   );

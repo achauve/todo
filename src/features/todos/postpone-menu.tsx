@@ -21,15 +21,16 @@ import type { CivilDate } from "@/lib/model/civil-date";
 import type { Project } from "@/lib/model/schema";
 import { cn } from "@/lib/utils";
 
+import {
+  HEAD,
+  LAST_OPTION,
+  OPTION,
+  OPTION_ICON,
+  POSITIONER,
+  SHEET,
+} from "./menu-styles";
 import { nextWeekOf, tomorrowOf } from "./postpone";
 
-const SHEET =
-  "bg-popover text-popover-foreground shadow-(--elevation) outline-none max-lg:rounded-t-xl max-lg:pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:rounded-lg";
-
-const HEAD =
-  "border-b border-border px-4 pt-3 pb-2.5 lg:px-2.5 lg:pt-1.5 lg:pb-2";
-const OPTION =
-  "flex min-h-11 cursor-pointer items-center gap-3 px-4 outline-none data-highlighted:bg-accent lg:min-h-8 lg:rounded-md lg:px-2.5";
 const INTO_PROJECT = "Ranger dans un projet";
 
 function Heading({ title, detail }: { title: string; detail: string }) {
@@ -58,10 +59,7 @@ function Option({
 }) {
   return (
     <Menu.Item onClick={onSelect} className={cn(OPTION, className)}>
-      <Icon
-        aria-hidden="true"
-        className="size-5 flex-none stroke-[1.75] text-muted-foreground lg:size-4.25"
-      />
+      <Icon aria-hidden="true" className={OPTION_ICON} />
       <span className="flex-1">{label}</span>
       {detail === undefined ? null : (
         <span className="text-sm text-muted-foreground tabular-nums lg:text-[0.8125rem]">
@@ -126,6 +124,7 @@ export function PostponeMenu({
   today,
   plannedOn,
   projectChoice,
+  alignOffset = 0,
   triggerClassName,
   children,
   onPostpone,
@@ -138,6 +137,8 @@ export function PostponeMenu({
   /** The day it has, for one todo; null when there is none to remove. */
   plannedOn: CivilDate | null;
   projectChoice?: ProjectChoice;
+  /** From the right edge of the button, on desktop. */
+  alignOffset?: number;
   triggerClassName?: string;
   /** What the button shows. */
   children: ReactNode;
@@ -168,7 +169,8 @@ export function PostponeMenu({
             side="bottom"
             align="end"
             sideOffset={4}
-            className="z-21 max-lg:fixed! max-lg:inset-x-0! max-lg:top-auto! max-lg:bottom-0! max-lg:transform-none!"
+            alignOffset={alignOffset}
+            className={POSITIONER}
           >
             {/* Closed for the calendar, which takes the focus itself. */}
             <Menu.Popup
@@ -209,7 +211,7 @@ export function PostponeMenu({
                     <Option
                       icon={CalendarX2}
                       label="Retirer la date"
-                      className="border-t border-border lg:rounded-t-none"
+                      className={LAST_OPTION}
                       onSelect={() => onPostpone(null)}
                     />
                   )}
@@ -217,15 +219,9 @@ export function PostponeMenu({
                     <Menu.Item
                       closeOnClick={false}
                       onClick={() => setIsInProjects(true)}
-                      className={cn(
-                        OPTION,
-                        "border-t border-border lg:rounded-t-none",
-                      )}
+                      className={cn(OPTION, LAST_OPTION)}
                     >
-                      <Folder
-                        aria-hidden="true"
-                        className="size-5 flex-none stroke-[1.75] text-muted-foreground lg:size-4.25"
-                      />
+                      <Folder aria-hidden="true" className={OPTION_ICON} />
                       <span className="flex-1">{INTO_PROJECT}</span>
                       <ChevronRight
                         aria-hidden="true"

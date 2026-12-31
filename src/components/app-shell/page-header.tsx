@@ -47,7 +47,7 @@ export function PageHeader({
         {hasSearch ? (
           <Link
             href={SEARCH_PAGE}
-            className="flex size-11 flex-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground lg:h-8 lg:w-60 lg:justify-start lg:gap-2 lg:border lg:border-input lg:px-2 lg:hover:bg-transparent"
+            className="flex size-11 flex-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground lg:h-8 lg:w-60 lg:justify-start lg:gap-2 lg:border lg:border-input lg:px-2 lg:group-has-data-detail/shell:hidden lg:hover:bg-transparent"
           >
             <Search
               aria-hidden="true"
