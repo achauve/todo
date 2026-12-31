@@ -110,10 +110,14 @@ describe("full dates", () => {
     ["appeler Paul le 2/4", "appeler Paul", "2026-04-02"],
     ["appeler Paul 2/4/27", "appeler Paul", "2027-04-02"],
     ["appeler Paul 02/04/2027", "appeler Paul", "2027-04-02"],
-    // Today, then past: next year.
+    // Past for three months or more: next year.
     ["appeler Paul 18/03", "appeler Paul", "2026-03-18"],
-    ["appeler Paul 12/03", "appeler Paul", "2027-03-12"],
-    ["appeler Paul 12 mars", "appeler Paul", "2027-03-12"],
+    ["appeler Paul 18 mars", "appeler Paul", "2026-03-18"],
+    ["appeler Paul 5 janvier", "appeler Paul", "2027-01-05", "2026-12-20"],
+    ["appeler Paul 05/01", "appeler Paul", "2027-01-05", "2026-12-20"],
+    ["appeler Paul 18 décembre", "appeler Paul", "2026-12-18"],
+    ["appeler Paul 12 mars", "appeler Paul", "2027-03-12", "2026-06-12"],
+    ["appeler Paul 12/03", "appeler Paul", "2027-03-12", "2026-06-12"],
     ["appeler Paul 29 février", "appeler Paul", "2028-02-29", "2027-06-01"],
   ]);
 });
@@ -139,6 +143,24 @@ describe("due dates", () => {
       "2026-03-20",
     ],
   ]);
+
+  due([
+    ["Payer l'URSSAF, échéance 5 avril", "Payer l'URSSAF", "2026-04-05"],
+    ["Payer l'URSSAF échéance : 5 avril", "Payer l'URSSAF", "2026-04-05"],
+    ["Payer l'URSSAF, échéance le 05/04", "Payer l'URSSAF", "2026-04-05"],
+    ["Payer l'URSSAF (échéance vendredi)", "Payer l'URSSAF", "2026-03-20"],
+  ]);
+
+  describe("not when the échéance is what the todo is about", () => {
+    planned([
+      ["Payer l'échéance demain", "Payer l'échéance", "2026-03-19"],
+      [
+        "Payer la prochaine échéance demain",
+        "Payer la prochaine échéance",
+        "2026-03-19",
+      ],
+    ]);
+  });
 
   it("reads a planned date and a due date in the same title", () => {
     const text = "envoyer le devis demain pour vendredi";
@@ -210,6 +232,12 @@ describe("capitals and accents", () => {
     ["Appeler Paul le\u00a014\u00a0août", "Appeler Paul", "2026-08-14"],
   ]);
 
+  it("reads a non-breaking hyphen", () => {
+    expect(
+      parseTitleDates("Appeler Paul après\u2011demain", WEDNESDAY),
+    ).toMatchObject({ title: "Appeler Paul", plannedOn: "2026-03-20" });
+  });
+
   it("gives positions in the original text, whatever the encoding", () => {
     // Emoji and accents written as separate characters.
     const text = "🎂 Fête de Zoé après-demain midi".normalize("NFD");
@@ -270,6 +298,86 @@ describe("leaves alone what is not a plan", () => {
     "table pour 12",
     "marche de mars",
   ]);
+});
+
+describe("leaves alone a date that belongs to a sentence", () => {
+  nothing([
+    "Prévenir que demain je suis absent",
+    "Prévenir que, demain, je suis absent",
+    "Prévenir Paul que je suis absent demain",
+    "Rappeler que le 25 mars est férié",
+    "Demander si demain convient",
+    "Demander à Paul s'il vient demain",
+    "Dire à Léa qu'aujourd'hui tout est fermé",
+    "Dire à Léa qu'on part vendredi",
+    "Demander quand demain on se retrouve",
+    "Appeler le client qui vient lundi",
+    "Dire à Paul : demain je suis absent",
+    "Vérifier si le rapport part avant vendredi",
+  ]);
+
+  describe("but reads one outside of it", () => {
+    planned([
+      [
+        "Demain, prévenir que je suis absent",
+        "Prévenir que je suis absent",
+        "2026-03-19",
+      ],
+      [
+        "Prévenir que je suis absent, demain",
+        "Prévenir que je suis absent",
+        "2026-03-19",
+      ],
+      ["S'inscrire au cours demain", "S'inscrire au cours", "2026-03-19"],
+      [
+        "Rappeler Paul si besoin demain",
+        "Rappeler Paul si besoin",
+        "2026-03-19",
+      ],
+      [
+        "Relancer presque dix clients demain",
+        "Relancer presque dix clients",
+        "2026-03-19",
+      ],
+    ]);
+  });
+});
+
+describe("leaves alone a part of next week", () => {
+  nothing([
+    "Rendre le rapport fin semaine prochaine",
+    "Rendre le rapport en fin de semaine prochaine",
+    "Rendre le rapport pour fin semaine prochaine",
+    "Rendre le rapport début semaine prochaine",
+    "Rendre le rapport milieu semaine prochaine",
+    "Rendre le rapport courant semaine prochaine",
+    "Absent toute la semaine prochaine",
+    "Absent pendant la semaine prochaine",
+  ]);
+
+  describe("but the same words do not hide a day", () => {
+    planned([
+      ["Mettre Paul au courant demain", "Mettre Paul au courant", "2026-03-19"],
+      ["Regarder la fin demain", "Regarder la fin", "2026-03-19"],
+    ]);
+  });
+});
+
+describe("leaves alone a day past for less than three months", () => {
+  nothing([
+    "Scanner le contrat signé le 12 mars",
+    "Répondre au mail reçu le 16 mars",
+    "Classer le relevé 28 février",
+    "Classer le relevé 12/03",
+    "Classer le relevé 17 mars",
+    "Classer le relevé 19 décembre",
+  ]);
+  nothing(
+    ["Classer le relevé 12 mars", "Classer le relevé 12/03"],
+    "2026-06-11",
+  );
+  // The last one was a few weeks ago, the next one is in eleven months.
+  nothing(["Classer le relevé du mois, 20 décembre"], "2027-01-10");
 });
 
 describe("leaves alone a day that does not exist or contradicts itself", () => {

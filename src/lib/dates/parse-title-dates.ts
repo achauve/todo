@@ -3,8 +3,8 @@
  * demain" is planned tomorrow and is called "appeler Paul". A pure function:
  * the current day is a parameter.
  *
- * A date is "planned on", unless "pour", "avant", "d'ici" or "au plus tard"
- * makes it the due date. "Avant vendredi" is due on Friday itself.
+ * A date is "planned on", unless "pour", "avant", "d'ici", "au plus tard" or
+ * "échéance" makes it the due date. "Avant vendredi" is due on Friday itself.
  *
  * What is ambiguous, and how it is settled:
  * - A weekday is the next one, never today: "lundi" on a Monday is in 7 days.
@@ -14,8 +14,10 @@
  *   ("pour la semaine prochaine") the day is unclear: not recognised.
  * - "Le 12" is the next 12th, today included. "Le 31" skips the months that
  *   have no 31st.
- * - "12 mars" and "12/03" are today or later: next year once the day is past.
- *   A date with a year in the past, or that does not exist, is not recognised;
+ * - "12 mars" and "12/03" without a year: a day past for less than three months
+ *   is not recognised, since the title probably speaks of that day ("signé le
+ *   12 mars"). Past for longer, it is next year: "5 janvier" in December.
+ * - A date with a year in the past, or that does not exist, is not recognised;
  *   nor is "29 février" when neither this year nor the next has one.
  * - A weekday that contradicts its date ("lundi 13 mars", a Tuesday) cancels
  *   both.
@@ -26,8 +28,12 @@
  * When in doubt, nothing is recognised:
  * - what a noun owns or a habit ("réunion du 12", "le pain de demain",
  *   "fermé le lundi", "Vendredi de Tournier"), and what is between quotes;
- * - ranges and choices ("du 12 au 15 mars", "3 et 5 avril", "lundi ou mardi"), and two dates of
- *   the same kind;
+ * - what belongs to a sentence inside the title: after "que", "qui", "si",
+ *   "quand"… ("prévenir que je suis absent demain"), or before its subject or
+ *   verb ("demain je suis absent", "le 25 mars est férié");
+ * - a part of next week, or all of it ("fin semaine prochaine");
+ * - ranges and choices ("du 12 au 15 mars", "3 et 5 avril", "lundi ou mardi"),
+ *   and two dates of the same kind;
  * - "le 12" followed by something it may count ("le 12 rue de la Paix");
  * - fractions: without "le", a year or a weekday, "12/03" needs its four
  *   digits ("1/2", "24/7" are not dates);
@@ -104,7 +110,9 @@ const NUMBERS: Record<string, number> = {
 };
 
 // The patterns read folded text: lower case, no accent, plain spaces.
-const DUE = String.raw`(?:(?:pour|avant|d'ici(?: +(?:a|au))?|au plus tard) +)`;
+// "Payer la prochaine échéance demain": there, "échéance" is what is paid.
+const DUE_LABEL = String.raw`(?<!(?<!\p{L})(?:la|une|cette|mon|notre|votre|chaque|premiere|prochaine|derniere|nouvelle) +)echeance(?: *:)?`;
+const DUE = String.raw`(?:(?:pour|avant|d'ici(?: +(?:a|au))?|au plus tard|${DUE_LABEL}) +)`;
 const WEEKDAY = String.raw`(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)`;
 const WEEKDAY_OR_SHORT = String.raw`(?<weekday>${WEEKDAY}|(?:lun|ven|dim)\.?|(?:mar|mer|jeu|sam)\.)`;
 const MONTH = String.raw`(?<month>janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|(?:janv?|fevr?|avr|juil|sept?|oct|nov|dec)\.?)`;
@@ -175,6 +183,14 @@ function dayAndMonth(
   year?: string,
 ): CivilDate | null {
   const thisYear = Number(today.slice(0, 4));
+  if (year === undefined) {
+    // In January, "20 décembre" was a few weeks ago.
+    const justPast = [thisYear - 1, thisYear].some((candidate) => {
+      const date = civilDate(candidate, month, day);
+      return date !== null && date < today && addMonths(date, 3) > today;
+    });
+    if (justPast) return null;
+  }
   const years = year
     ? [Number(year.length === 2 ? `20${year}` : year)]
     : [thisYear, thisYear + 1];
@@ -214,8 +230,11 @@ const RULES: Rule[] = [
   ),
   rule(`(?:la +)?${NEXT_WEEK}`, (_, { today, kind, before }) =>
     // "Préparer la semaine prochaine" is about that week, not done in it.
+    // "Fin semaine prochaine" is not its Monday.
     kind === "due" ||
-    /(?:preparer|planifier|organiser|prevoir|anticiper) +$/.test(before)
+    /(?<!\p{L})(?:preparer|planifier|organiser|prevoir|anticiper|debut|milieu|courant|fin|toute|pendant|durant|dans|sur) +$/u.test(
+      before,
+    )
       ? null
       : weekdayOfNextWeek(today, 1),
   ),
@@ -270,11 +289,20 @@ const RULES: Rule[] = [
 const BLOCKED_BY =
   /(?<!\p{L})(?:de|du|des|depuis|apres|a|au|aux|entre|vers|sauf|hors|pas|ni|chaque|tous|les|un|une|mon|premier|dernier|prochain|jours?|semaines?|veille) +$/u;
 
+/** A conjunction or a question word, up to the end of its clause. */
+const IN_A_CLAUSE =
+  /(?<!\p{L})(?:(?:(?:lors|puis)?que(?! +possible)|qui|quand|si(?! +(?:besoin|possible|necessaire))|comment|pourquoi|combien),? |(?:lors|puis)?qu'|s'ils? )[^,;:!?()]*$/u;
+
+/** "Demain je suis absent", "le 25 mars est férié". */
+const BEFORE_A_CLAUSE =
+  /^ +(?:(?:je|tu|il|elle|on|nous|vous|ils|elles|est|sera|convient)(?!\p{L})|[jc]')/u;
+
 /** "3 et 5 avril": the number before belongs to the date too. */
 const BLOCKED_BY_NUMBER =
   /(?<![\p{L}\p{N}])\d{1,2}(?:er)? *(?:et|ou|puis|au|a|[,–—-]) +$/u;
 
-const DUE_WORDS = new RegExp(`^${DUE}|au plus tard$`);
+const DUE_WORDS =
+  /^(?:pour|avant|d'ici|au plus tard|echeance)(?!\p{L})|au plus tard$/u;
 
 /** Between two dates: a range or a choice. */
 const LINKED = /^ *(?:et|ou|puis|au|a|[-–—→]) *$/;
@@ -282,7 +310,8 @@ const LINKED = /^ *(?:et|ou|puis|au|a|[-–—→]) *$/;
 const QUOTED = /«[^»]*»|“[^”]*”|"[^"]*"/g;
 
 /**
- * Lower case, without accents, with plain spaces and apostrophes. `origin[i]`
+ * Lower case, without accents, with plain spaces, apostrophes and
+ * hyphens. `origin[i]`
  * is the position in the text of the folded character `i`: a letter and its
  * accent may be two characters in the text.
  */
@@ -297,9 +326,11 @@ function fold(text: string): { folded: string; origin: number[] } {
       ? " "
       : /[’‘ʼ]/.test(char)
         ? "'"
-        : base.length === 1
-          ? base
-          : char;
+        : /[\u2010\u2011]/.test(char)
+          ? "-"
+          : base.length === 1
+            ? base
+            : char;
     origin.push(index);
   }
   origin.push(text.length);
@@ -328,6 +359,8 @@ function findCandidates(folded: string, today: CivilDate): Candidate[] {
       const blocked =
         BLOCKED_BY.test(before) ||
         BLOCKED_BY_NUMBER.test(before) ||
+        IN_A_CLAUSE.test(before) ||
+        BEFORE_A_CLAUSE.test(folded.slice(end)) ||
         quoted.some(([from, to]) => start >= from && end <= to);
       const context = {
         today,
