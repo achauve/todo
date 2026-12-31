@@ -92,6 +92,11 @@ export function startServiceWorker({
     if (!installing || !registration?.active) {
       return;
     }
+    // Known limit, deduced and never seen: on WebKit, a page loaded at the very
+    // moment a worker changes state can miss that change for good (see
+    // e2e/service-worker.ts). Opened as a new version ends its installation,
+    // the page would then report it at the next check only: at the next return
+    // to the application, or within the hour.
     installing.addEventListener("statechange", () => {
       if (installing.state === "installed") {
         notifyIfWaiting();
