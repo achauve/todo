@@ -125,6 +125,8 @@ interface Context {
   /** Folded text around the match. */
   before: string;
   after: string;
+  /** The text ends with something that is over: "le bug signalé". */
+  tookPlace: boolean;
 }
 
 interface Rule {
@@ -217,9 +219,12 @@ const NOT_A_COMING_WEEKDAY =
 /** "Mme Dimanche", "fermé le lundi". */
 const NOT_A_WEEKDAY_AFTER = /(?<!\p{L})(?:le|mme|mlle|madame|m\.|mr) +$/u;
 
-/** "Signalé lundi", "reçu le 12": a day that is past, whatever comes next. */
+/**
+ * "Signalé lundi", "reçu le 12": a day that is past, whatever comes next. Read
+ * with the accents: "le livre", "la commande" and "la vue" are nouns.
+ */
 const TOOK_PLACE =
-  /(?<!\p{L})(?:achete|annonce|commande|demande|depose|discute|effectue|emis|envoye|evoque|livre|note|paye|publie|recu|regle|remonte|signale|signe|valide|vu)e?s? +$/u;
+  /(?<!\p{L})(?:(?:achet|annonc|command|demand|dépos|discut|effectu|envoy|évoqu|livr|not|pay|publi|régl|remont|signal|sign|valid)ée?s?|émise?s?|reçue?s?|vus?)\s+$/u;
 
 const RULES: Rule[] = [
   rule(String.raw`aujourd[' ]?hui|auj\.?|ajd`, (_, { today }) => today),
@@ -246,9 +251,9 @@ const RULES: Rule[] = [
   ),
   rule(
     String.raw`(?:ce +)?(?<weekday>${WEEKDAY}|(?:lun|ven|dim)\.)`,
-    ({ weekday = "" }, { today, before, after }) =>
+    ({ weekday = "" }, { today, before, after, tookPlace }) =>
       NOT_A_WEEKDAY_AFTER.test(before) ||
-      TOOK_PLACE.test(before) ||
+      tookPlace ||
       NOT_A_COMING_WEEKDAY.test(after)
         ? null
         : nextWeekday(today, weekdayNumber(weekday)),
@@ -261,8 +266,8 @@ const RULES: Rule[] = [
   rule(
     // "Lundi 14 h" is a time.
     String.raw`(?:le +|(?:le +)?${WEEKDAY_OR_SHORT} +)${DAY}(?! *h(?:eures?)?(?!\p{L}))`,
-    ({ weekday, day = "" }, { today, before, after }) =>
-      AFTER_DAY_NUMBER.test(after) && !TOOK_PLACE.test(before)
+    ({ weekday, day = "" }, { today, after, tookPlace }) =>
+      AFTER_DAY_NUMBER.test(after) && !tookPlace
         ? agreeing(nextDayOfMonth(today, dayNumber(day)), weekday)
         : null,
   ),
@@ -330,9 +335,14 @@ const QUOTED = /«[^»]*»|“[^”]*”|"[^"]*"/g;
 /**
  * Lower case, without accents, with plain spaces, apostrophes and hyphens.
  * `origin[i]` is the position in the text of the folded character `i`: a letter
- * and its accent may be two characters in the text.
+ * and its accent may be two characters in the text. `accented` is `folded` with
+ * its accents, letter for letter.
  */
-function fold(text: string): { folded: string; origin: number[] } {
+function fold(text: string): {
+  folded: string;
+  accented: string;
+  origin: number[];
+} {
   let folded = "";
   const origin: number[] = [];
   for (let index = 0; index < text.length; index++) {
@@ -362,7 +372,7 @@ function fold(text: string): { folded: string; origin: number[] } {
   for (const { index, 0: word } of accented.matchAll(KEEPS_ITS_ACCENT)) {
     folded = folded.slice(0, index) + word + folded.slice(index + word.length);
   }
-  return { folded, origin };
+  return { folded, accented, origin };
 }
 
 interface Candidate {
@@ -374,7 +384,10 @@ interface Candidate {
 }
 
 /** Everything that looks like a date, without overlap, in order. */
-function findCandidates(folded: string, today: CivilDate): Candidate[] {
+function findCandidates(
+  { folded, accented }: Pick<ReturnType<typeof fold>, "folded" | "accented">,
+  today: CivilDate,
+): Candidate[] {
   const quoted = [...folded.matchAll(QUOTED)].map(
     ({ index, 0: { length } }) => [index, index + length],
   );
@@ -395,6 +408,8 @@ function findCandidates(folded: string, today: CivilDate): Candidate[] {
         kind,
         before,
         after: folded.slice(end),
+        // A due date is always to come.
+        tookPlace: kind !== "due" && TOOK_PLACE.test(accented.slice(0, start)),
       } as const;
       const date = blocked ? null : resolve(match.groups ?? {}, context);
       return { kind, date, start, end };
@@ -453,10 +468,10 @@ export function parseTitleDates(
   today: CivilDate,
   { ignored = [] }: ParseOptions = {},
 ): ParsedTitle {
-  const { folded, origin } = fold(text);
+  const { folded, accented, origin } = fold(text);
   const refused = new Set(ignored.map((words) => fold(words).folded));
 
-  const readable = findCandidates(folded, today).flatMap(
+  const readable = findCandidates({ folded, accented }, today).flatMap(
     ({ kind, date, start, end }): DateMatch[] => {
       if (date === null || refused.has(folded.slice(start, end))) return [];
       const [from, to] = [origin[start], origin[end]];

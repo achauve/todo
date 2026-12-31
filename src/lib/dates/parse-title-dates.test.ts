@@ -81,6 +81,9 @@ describe("leaves alone what already took place", () => {
     "Rembourser le café payé mardi par Léa",
     "Classer le devis signé le 12",
     "Répondre aux mails reçus vendredi",
+    "Relire les notes publiées lundi",
+    "Envoyer le reçu lundi",
+    "Corriger le bug signale\u0301 lundi",
   ]);
 
   describe("but not what is still to come", () => {
@@ -92,6 +95,24 @@ describe("leaves alone what already took place", () => {
       ],
       ["Prendre un café lundi", "Prendre un café", "2026-03-23"],
       ["Appeler Zoé lundi", "Appeler Zoé", "2026-03-23"],
+    ]);
+    // Nouns that are participles once their accents are gone.
+    planned([
+      ["Rendre le livre lundi", "Rendre le livre", "2026-03-23"],
+      ["Passer la commande mardi", "Passer la commande", "2026-03-24"],
+      ["Envoyer la demande le 20", "Envoyer la demande", "2026-03-20"],
+      ["Relire la note vendredi", "Relire la note", "2026-03-20"],
+      ["Publier l’annonce lundi", "Publier l’annonce", "2026-03-23"],
+      ["Changer la règle lundi", "Changer la règle", "2026-03-23"],
+      ["Prendre la vue lundi", "Prendre la vue", "2026-03-23"],
+    ]);
+    due([
+      ["Rendre le livre avant lundi", "Rendre le livre", "2026-03-23"],
+      [
+        "Corriger le bug signalé avant lundi",
+        "Corriger le bug signalé",
+        "2026-03-23",
+      ],
     ]);
   });
 });
