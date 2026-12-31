@@ -29,7 +29,7 @@ import { readAll, type PlacedTodo } from "@/lib/local-db/reads";
 import { useLiveQuery } from "@/lib/local-db/use-live-query";
 import { isInFilter, useSpaceFilter } from "@/lib/space-filter";
 
-import { findTodos, indexTodos } from "./find-todos";
+import { findTodos, indexTodos, type FoundTodo } from "./find-todos";
 
 /** Finds a todo by its title or its note, at each letter, offline too. */
 export function SearchScreen() {
@@ -129,20 +129,20 @@ function Results({
   const today = useToday();
   const todos = useLiveQuery(readAll);
   const index = useMemo(() => todos && indexTodos(todos), [todos]);
-  const results = useMemo(() => findTodos(index ?? [], query), [index, query]);
   const filter = useSpaceFilter();
   const { heldIds } = useUndo();
+  const results = useMemo(
+    () => findTodos(index ?? [], query, heldIds),
+    [index, query, heldIds],
+  );
   const actions = useTodoActions(today);
   const openCapture = useOpenCapture();
   const list = useRef<HTMLDivElement>(null);
 
-  const all = [...results.open, ...results.done];
-  const shown = all.filter(({ item }) => isInFilter(filter, item.space));
-  // Just ticked, a todo keeps its place.
-  const isAbove = ({ todo }: PlacedTodo) =>
-    todo.status !== "done" || heldIds.has(todo.id);
-  const open = shown.filter(({ item }) => isAbove(item));
-  const done = shown.filter(({ item }) => !isAbove(item));
+  const isShown = ({ item }: FoundTodo) => isInFilter(filter, item.space);
+  const open = results.open.filter(isShown);
+  const done = results.done.filter(isShown);
+  const shown = [...open, ...done];
   const { first, hasMore, showMore } = useFirstOnes(done);
 
   if (query === "") {
@@ -155,7 +155,7 @@ function Results({
   }
   if (index === undefined) return null;
 
-  const maskedCount = all.length - shown.length;
+  const maskedCount = results.open.length + results.done.length - shown.length;
   const maskedName = filter === "pro" ? "Perso" : "Pro";
   const foundIn = new Map(shown.map(({ item, found }) => [item, found]));
   const row = {

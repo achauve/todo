@@ -13,6 +13,8 @@ export interface DoneGroup {
   key: string;
   isDay: boolean;
   title: string;
+  /** How many todos it has, those that do not show included. */
+  count: number;
   items: PlacedTodo[];
 }
 
@@ -41,13 +43,17 @@ export const sortDone = (todos: readonly PlacedTodo[]): PlacedTodo[] =>
       a.todo.id.localeCompare(b.todo.id),
   );
 
-/** The groups of « Terminés », from todos sorted by `sortDone`. */
+/**
+ * The groups of « Terminés », from todos sorted by `sortDone`. Only the first
+ * `limit` todos show.
+ */
 export function groupDone(
   todos: readonly PlacedTodo[],
   today: CivilDate,
+  limit = Infinity,
 ): DoneGroup[] {
   const groups = new Map<string, DoneGroup>();
-  for (const item of todos) {
+  for (const [index, item] of todos.entries()) {
     const done = doneDay(item);
     // The clock of another device may be ahead.
     const day = done > today ? today : done;
@@ -55,10 +61,12 @@ export function groupDone(
     const key = isDay ? day : day.slice(0, 7);
     let group = groups.get(key);
     if (group === undefined) {
-      group = { key, isDay, title: titleOf(key, isDay, today), items: [] };
+      const title = titleOf(key, isDay, today);
+      group = { key, isDay, title, count: 0, items: [] };
       groups.set(key, group);
     }
-    group.items.push(item);
+    group.count++;
+    if (index < limit) group.items.push(item);
   }
-  return [...groups.values()];
+  return [...groups.values()].filter(({ items }) => items.length > 0);
 }

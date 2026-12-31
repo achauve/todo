@@ -57,11 +57,13 @@ const nearestDate = ({ todo: { plannedOn, dueOn } }: PlacedTodo) =>
 /**
  * The todos that hold every word of the query, in their title or their note.
  * Those to do come by their nearest date, those found by their title first;
- * the done ones, the latest first.
+ * the done ones, the latest first. A todo in `heldIds` was just ticked: it
+ * keeps its place among those to do.
  */
 export function findTodos(
   todos: readonly IndexedTodo[],
   query: string,
+  heldIds: ReadonlySet<string>,
 ): { open: FoundTodo[]; done: FoundTodo[] } {
   const words = wordsOf(query);
   if (words.length === 0) return { open: [], done: [] };
@@ -82,11 +84,13 @@ export function findTodos(
       },
     ];
   });
+  const isDone = ({ item: { todo } }: FoundTodo) =>
+    todo.status === "done" && !heldIds.has(todo.id);
   const byId = (a: FoundTodo, b: FoundTodo) =>
     a.item.todo.id.localeCompare(b.item.todo.id);
   return {
     open: results
-      .filter(({ item }) => item.todo.status !== "done")
+      .filter((result) => !isDone(result))
       .sort(
         (a, b) =>
           Number(a.found.excerpt !== null) - Number(b.found.excerpt !== null) ||
@@ -95,7 +99,7 @@ export function findTodos(
           byId(a, b),
       ),
     done: results
-      .filter(({ item }) => item.todo.status === "done")
+      .filter(isDone)
       .sort(
         (a, b) =>
           b.item.todo.statusAt.localeCompare(a.item.todo.statusAt) ||

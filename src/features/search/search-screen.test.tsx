@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { UndoProvider } from "@/components/undo";
@@ -68,6 +75,25 @@ it("groups the results, marks the words and shows the note", async () => {
   expect(within(open).getByText("Vu en", { exact: false })).toBeVisible();
   const done = screen.getByRole("region", { name: "Terminés 1" });
   expect(within(done).getByRole("checkbox")).toBeChecked();
+});
+
+it("keeps a todo in its place once it is ticked", async () => {
+  await search(
+    "devis",
+    { title: "Devis un", dueOn: "2027-01-10" },
+    { title: "Devis deux", dueOn: "2027-01-11" },
+    { title: "Devis trois", dueOn: "2027-01-12" },
+  );
+  const names = () =>
+    screen
+      .getAllByRole("checkbox")
+      .map((checkbox) => checkbox.getAttribute("aria-label"));
+  const [first] = await screen.findAllByRole("checkbox");
+  const before = names();
+  expect(before).toHaveLength(3);
+  fireEvent.click(first!);
+  await waitFor(() => expect(screen.getAllByRole("checkbox")[0]).toBeChecked());
+  expect(names()).toEqual(before);
 });
 
 it("applies the filter and counts the results it hides", async () => {

@@ -15,6 +15,7 @@ const find = (query: string, ...rows: Partial<Todo>[]) =>
       })),
     ),
     query,
+    new Set(),
   );
 const titles = (results: { item: { todo: Todo } }[]) =>
   results.map(({ item }) => item.todo.title);

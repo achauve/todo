@@ -71,13 +71,18 @@ it("shows the oldest ones on demand, and moves the focus to them", async () => {
   await show(
     ...Array.from({ length: 103 }, (_, index) => ({
       title: `Todo ${index}`,
-      statusAt: new Date(Date.UTC(2026, 0, 200 - index, 10)).toISOString(),
+      // All in one month, long past.
+      statusAt: new Date(Date.UTC(2020, 0, 20, 10, -index)).toISOString(),
     })),
   );
   const more = await screen.findByRole("button", {
     name: "Afficher les plus anciens",
   });
   expect(screen.getAllByRole("checkbox")).toHaveLength(100);
+  // The whole month, not only the rows that show.
+  expect(
+    screen.getByRole("heading", { name: "Janvier 2020 103" }),
+  ).toBeVisible();
   fireEvent.click(more);
   expect(screen.getAllByRole("checkbox")).toHaveLength(103);
   expect(
