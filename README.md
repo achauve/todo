@@ -1,1 +1,74 @@
-# todo
+# Todo
+
+Application de todos professionnels et personnels pour une seule personne, sur iPhone et Mac. Le besoin de la V1 est décrit dans le [ticket #1](https://github.com/achauve/todo/issues/1).
+
+Le projet en est à son socle : une page d'accueil vide, les outils et les tests.
+
+## Pile technique
+
+- [Next.js](https://nextjs.org) 16 (App Router) et React 19
+- TypeScript en mode `strict`
+- Tailwind CSS 4 et [shadcn/ui](https://ui.shadcn.com)
+- Postgres
+- ESLint et Prettier
+- Vitest et Testing Library pour les tests unitaires, Playwright pour les tests de bout en bout
+
+## Installation
+
+Il faut Node.js 26 (version exacte dans `.nvmrc` : `fnm use` ou `nvm use`) et pnpm 12 (version exacte dans le champ `packageManager` de `package.json`).
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm dev
+```
+
+La page d'accueil est alors servie sur <http://localhost:3000>.
+
+## Scripts
+
+| Commande            | Rôle                                                                  |
+| ------------------- | --------------------------------------------------------------------- |
+| `pnpm dev`          | Lance le serveur de développement.                                    |
+| `pnpm build`        | Construit l'application pour la production.                           |
+| `pnpm start`        | Sert l'application construite.                                        |
+| `pnpm lint`         | Analyse le code avec ESLint.                                          |
+| `pnpm typecheck`    | Génère les types de routes Next.js puis vérifie les types TypeScript. |
+| `pnpm format`       | Formate le code avec Prettier.                                        |
+| `pnpm format:check` | Vérifie le formatage sans modifier les fichiers.                      |
+| `pnpm test`         | Lance les tests unitaires une fois.                                   |
+| `pnpm test:watch`   | Lance les tests unitaires en mode surveillance.                       |
+| `pnpm test:db`      | Lance les tests qui ont besoin de Postgres.                           |
+| `pnpm test:e2e`     | Construit l'application puis lance les tests de bout en bout.         |
+| `pnpm db:migrate`   | Applique les migrations en attente.                                   |
+| `pnpm db:seed`      | Insère les données de démonstration (aucune pour l'instant).          |
+
+### Tests de bout en bout
+
+Playwright a besoin de ses navigateurs, à installer une fois :
+
+```bash
+pnpm exec playwright install chromium webkit
+```
+
+Les tests construisent l'application et la servent sur le port 3000, qui doit être libre. Pour un autre port :
+
+```bash
+PORT=3100 pnpm test:e2e
+```
+
+### Base de données
+
+Seuls `db:migrate`, `db:seed` et `test:db` ont besoin d'un Postgres local (version 14 ou plus), avec une base réservée à cette application :
+
+```bash
+createdb todo
+```
+
+Copier [`.env.example`](.env.example) dans `.env.local` et y adapter `DATABASE_URL` : `db:migrate` et `db:seed` lisent ce fichier. `test:db` lit `DATABASE_URL` dans l'environnement du terminal ; il travaille dans des schémas temporaires, supprimés à la fin.
+
+## Contribuer
+
+Les conventions d'équipe, la structure du projet et les règles de code sont dans [CLAUDE.md](CLAUDE.md).
