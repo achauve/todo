@@ -2,7 +2,7 @@
 
 Application de todos professionnels et personnels pour une seule personne, sur iPhone et Mac. Le besoin de la V1 est décrit dans le [ticket #1](https://github.com/achauve/todo/issues/1).
 
-Le projet en est à ses fondations : une page d'accueil vide, la connexion par code ([docs/auth.md](docs/auth.md)), le modèle de données ([ADR 0001](docs/adr/0001-data-model.md)), les outils et les tests.
+Le projet en est à ses fondations : une page d'accueil vide, la connexion par code ([docs/auth.md](docs/auth.md)), le modèle de données ([ADR 0001](docs/adr/0001-data-model.md)), la synchronisation entre appareils ([ADR 0002](docs/adr/0002-sync-conflicts.md)), les outils et les tests.
 
 ## Pile technique
 

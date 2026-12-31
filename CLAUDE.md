@@ -50,6 +50,7 @@ src/lib/             Utilitaires partagés (`cn` dans utils.ts, nom de l'applica
 src/lib/auth/        Protocole de connexion partagé client/serveur, appels des routes par le navigateur
 src/lib/dates/       Calculs sur les jours et lecture des dates en français dans un titre
 src/lib/local-db/    Base locale Dexie et verrou de l'appareil, côté navigateur uniquement
+src/lib/sync/        Synchronisation côté navigateur : protocole, moteur, état
 src/lib/model/       Modèle partagé client/serveur : catalogue des tables, schémas Zod, identifiants, espace et projet d'un todo (`placeOf`)
 src/server/          Code des routes, côté serveur uniquement : connexion et garde (`auth/`), réponses HTTP, journaux
 src/test/            Initialisation de Vitest
@@ -79,3 +80,12 @@ Décrit dans `docs/adr/0001-data-model.md`.
 - Un jour sans heure est un `CivilDate` (`AAAA-MM-JJ`), jamais un `Date`.
 - Identifiants créés sur l'appareil (`newId`). Suppressions logiques uniquement (`deletedAt`). `createdAt`, `updatedAt` et `serverVersion` ne sont écrits que par le serveur.
 - Les écrans lisent et écrivent dans la base locale, jamais dans Postgres.
+
+## Synchronisation
+
+Décrite dans `docs/adr/0002-sync-conflicts.md`.
+
+- Un écran écrit avec les gestes de `src/lib/local-db/gestures.ts`, ou avec `write` (`write.ts`) pour un geste qui n'y est pas ; jamais avec `db.todos.put` ou équivalent, qui ne serait pas envoyé.
+- L'état de la synchro se lit avec `useSyncState` (`src/lib/sync/hooks.tsx`).
+- Une règle de conflit a son test dans `src/server/sync/conflicts.pgtest.ts`.
+- Toute évolution des lignes ou du protocole relève `SYNC_SCHEMA_VERSION` ; si l'ancien code ne sait pas la lire, `MIN_CLIENT_SCHEMA_VERSION` aussi.

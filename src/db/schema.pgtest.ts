@@ -66,7 +66,8 @@ describe("Postgres and the catalogue", () => {
       `select table_name as name from information_schema.tables
        where table_schema = current_schema()
          and table_name <> 'schema_migrations'
-         and table_name not like 'auth\\_%'`,
+         and table_name not like 'auth\\_%'
+         and table_name not like 'sync\\_%'`,
     );
     expect(rows.map(({ name }) => name).sort()).toEqual(
       [...TABLE_NAMES].sort(),

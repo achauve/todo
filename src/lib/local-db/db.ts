@@ -9,6 +9,8 @@ import Dexie, { type EntityTable } from "dexie";
 import type { Rows } from "@/lib/model/schema";
 import { dexieStores, type TableName } from "@/lib/model/tables";
 
+import { MUTATION_STORE, type Mutation } from "./mutations";
+
 export const LOCAL_DB_NAME = "todo";
 
 /**
@@ -22,7 +24,10 @@ export interface MetaEntry {
 
 export type LocalDb = Dexie & {
   [Table in TableName]: EntityTable<Rows[Table], "id">;
-} & { meta: EntityTable<MetaEntry, "key"> };
+} & {
+  mutations: EntityTable<Mutation, "seq">;
+  meta: EntityTable<MetaEntry, "key">;
+};
 
 let instance: LocalDb | undefined;
 
@@ -36,6 +41,10 @@ export function createLocalDb(name = LOCAL_DB_NAME): LocalDb {
   const db = new Dexie(name) as LocalDb;
   // Once the application is in use, a new table or index needs a new version:
   // changing this one would leave the existing databases without it.
-  db.version(1).stores({ ...dexieStores(), meta: "key" });
+  db.version(1).stores({
+    ...dexieStores(),
+    mutations: MUTATION_STORE,
+    meta: "key",
+  });
   return db;
 }

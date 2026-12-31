@@ -134,3 +134,25 @@ export function dexieStores(): Record<TableName, string> {
     }),
   ) as Record<TableName, string>;
 }
+
+/** The columns settled with this one as a single value (`together`), itself included. */
+export function togetherWith(table: TableName, name: string): string[] {
+  const columns: Record<string, ColumnDef> = TABLES[table].columns;
+  const group = columns[name]?.together;
+  if (group === undefined) return [name];
+  return Object.keys(columns).filter(
+    (other) => columns[other]!.together === group,
+  );
+}
+
+/**
+ * The column that holds the time of the gesture for a "last-gesture-wins"
+ * column (itself, for the time), undefined for any other.
+ */
+export function gestureTimeOf(
+  table: TableName,
+  name: string,
+): string | undefined {
+  const columns: Record<string, ColumnDef> = TABLES[table].columns;
+  return columns[name]?.gestureTime;
+}

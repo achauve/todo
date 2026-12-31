@@ -19,7 +19,7 @@ describe("local database", () => {
   it("has the tables and the indexes of the catalogue", async () => {
     await db.open();
     expect(db.tables.map(({ name }) => name).sort()).toEqual(
-      [...TABLE_NAMES, "meta"].sort(),
+      [...TABLE_NAMES, "meta", "mutations"].sort(),
     );
     for (const table of TABLE_NAMES) {
       const { primKey, indexes } = db.table(table).schema;

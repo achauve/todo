@@ -42,7 +42,7 @@ L'état est dans la table locale `meta` (`src/lib/local-db/device.ts`).
 
 - Toute écriture locale appelle `refuseIfLocked` en premier, dans une transaction qui couvre `db.meta`.
 - Tout appel au serveur lit `signInId` avant de partir et confie un `401` à `applyRefusal`, qui verrouille ou vide l'appareil. Une réponse en retard à la session précédente est ignorée.
-- L'appareil se vide avant de prévenir le serveur. Sans réseau, la page de connexion redemande la fin de la session jusqu'à confirmation.
+- À la déconnexion, l'appareil envoie d'abord ses modifications en attente, pendant dix secondes au plus. Il se vide ensuite, avant de prévenir le serveur. Sans réseau, la page de connexion redemande la fin de la session jusqu'à confirmation.
 - Le verrou ferme l'application, il ne chiffre pas la base locale.
 
 Changer `AUTH_EMAIL` ou `AUTH_SECRET` termine toutes les sessions : chaque appareil redemande un code, sans rien perdre.
@@ -57,4 +57,4 @@ Aucun e-mail réel en développement ni en test : avec `AUTH_MAIL_TRANSPORT=capt
 - Pas de lien dans l'e-mail, seulement le code : sur iPhone, un lien s'ouvre dans Safari, pas dans l'application installée.
 - Pas d'identité de test acceptée par la garde : les tests des routes passent la leur en option.
 - Un seul état de l'appareil dans `meta`, au lieu de quatre entrées.
-- Pas encore repris : contrôle des variables au démarrage et accès de base restreint (#8), envoi des modifications en attente avant de se déconnecter (#11).
+- Pas encore repris : contrôle des variables au démarrage et accès de base restreint (#8).
