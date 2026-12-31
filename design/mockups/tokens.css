@@ -1,0 +1,138 @@
+/*
+ * Design tokens : source de vérité.
+ *
+ * Les noms suivent la convention shadcn/ui (--background, --primary, --sidebar…).
+ * Ce fichier se colle tel quel dans `app/globals.css`, suivi du bloc
+ * `@theme inline` donné dans design/README.md.
+ *
+ * Thème clair sur :root, thème sombre sur .dark (convention next-themes).
+ * .light force le thème clair dans une zone (page des fondations).
+ *
+ * Les tokens propres à l'application : --pro, --perso, --late, --warning.
+ */
+
+:root,
+.light {
+  color-scheme: light;
+
+  /* Surfaces : blanc franc, aucun fond teinté */
+  --background: #ffffff;
+  --foreground: #16181b;
+  --card: #ffffff;
+  --card-foreground: #16181b;
+  --popover: #ffffff;
+  --popover-foreground: #16181b;
+
+  /* L'action principale est à l'encre. La couleur est réservée au sens. */
+  --primary: #16181b;
+  --primary-foreground: #ffffff;
+
+  --secondary: #eceef0;
+  --secondary-foreground: #16181b;
+  --muted: #f3f4f5;
+  --muted-foreground: #5a6068;
+  --accent: #eceef0; /* survol, élément courant */
+  --accent-foreground: #16181b;
+
+  --border: #dfe2e5; /* filets décoratifs */
+  --input: #757c85; /* contour d'une zone cliquable, au moins 3:1 */
+  --ring: #2448c4;
+
+  --destructive: #b3202a;
+  --destructive-foreground: #ffffff;
+
+  /* Barre latérale (noms shadcn/ui) */
+  --sidebar: #f3f4f5;
+  --sidebar-foreground: #16181b;
+  --sidebar-primary: #16181b;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e2e5e8;
+  --sidebar-accent-foreground: #16181b;
+  --sidebar-border: #dfe2e5;
+  --sidebar-ring: #2448c4;
+
+  /* Les deux espaces */
+  --pro: #2448c4;
+  --pro-foreground: #ffffff;
+  --pro-soft: #e4eafc;
+  --perso: #0a7359;
+  --perso-foreground: #ffffff;
+  --perso-soft: #dcf1ea;
+
+  /* En retard, échéance du jour ou dépassée */
+  --late: #ad3a08;
+  --late-foreground: #ffffff;
+  --late-soft: #fdeae0;
+
+  /* Hors ligne */
+  --warning: #7a5600;
+  --warning-foreground: #ffffff;
+  --warning-soft: #fbf0cf;
+
+  --overlay: rgb(22 24 27 / 0.4);
+  --elevation: 0 0 0 1px rgb(22 24 27 / 0.08), 0 12px 32px rgb(22 24 27 / 0.18);
+
+  /* shadcn/ui dérive sm, md, lg et xl de --radius */
+  --radius: 0.375rem;
+
+  --typeface-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --motion-fast: 100ms;
+  --motion-base: 180ms;
+  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #111315;
+  --foreground: #eceef0;
+  --card: #111315;
+  --card-foreground: #eceef0;
+  --popover: #1c1f22;
+  --popover-foreground: #eceef0;
+
+  --primary: #eceef0;
+  --primary-foreground: #111315;
+
+  --secondary: #2a2e32;
+  --secondary-foreground: #eceef0;
+  --muted: #1c1f22;
+  --muted-foreground: #a2a9b1;
+  --accent: #2a2e32;
+  --accent-foreground: #eceef0;
+
+  --border: #2b2f33;
+  --input: #747c85;
+  --ring: #93aeff;
+
+  --destructive: #ff8f8f;
+  --destructive-foreground: #2b0709;
+
+  --sidebar: #17191c;
+  --sidebar-foreground: #eceef0;
+  --sidebar-primary: #eceef0;
+  --sidebar-primary-foreground: #111315;
+  --sidebar-accent: #2a2e32;
+  --sidebar-accent-foreground: #eceef0;
+  --sidebar-border: #2b2f33;
+  --sidebar-ring: #93aeff;
+
+  --pro: #93aeff;
+  --pro-foreground: #0b1533;
+  --pro-soft: #1f2a4d;
+  --perso: #5fcfab;
+  --perso-foreground: #04251b;
+  --perso-soft: #12372c;
+
+  --late: #ff9d6e;
+  --late-foreground: #331204;
+  --late-soft: #41210f;
+
+  --warning: #e6bf57;
+  --warning-foreground: #2a1e00;
+  --warning-soft: #362b0e;
+
+  --overlay: rgb(0 0 0 / 0.6);
+  --elevation: 0 0 0 1px rgb(255 255 255 / 0.1), 0 12px 32px rgb(0 0 0 / 0.5);
+}
