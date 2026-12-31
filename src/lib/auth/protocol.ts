@@ -26,7 +26,8 @@ export const DISPLAY_MODES = {
 
 /** The sign-in page: the only one a locked device shows. */
 export const SIGN_IN_PAGE = "/connexion";
-export const ACCOUNT_PAGE = "/compte";
+/** Holds the account and its devices. */
+export const SETTINGS_PAGE = "/reglages";
 
 /** How long a code holds. */
 export const CODE_VALIDITY_MINUTES = 10;

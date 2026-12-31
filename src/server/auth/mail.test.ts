@@ -54,7 +54,7 @@ describe("notice of a new sign-in", () => {
         "Bonjour,",
         "Un appareil vient de se connecter à votre compte : Safari sur iPhone, le 27 décembre 2026 à 14:05 (heure de Paris).",
         "C'était vous ? Il n'y a rien à faire.",
-        "Sinon, ouvrez l'application, puis la page Compte, et déconnectez cet appareil.",
+        "Sinon, ouvrez l'application, puis la page Réglages, et déconnectez cet appareil.",
       ].join("\n\n"),
     });
   });

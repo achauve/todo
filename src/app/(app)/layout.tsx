@@ -1,3 +1,4 @@
+import { AppShell } from "@/components/app-shell/app-shell";
 import { SignInGate } from "@/features/auth/sign-in-gate";
 import { SyncStarter } from "@/lib/sync/hooks";
 
@@ -6,7 +7,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <SignInGate>
       <SyncStarter />
-      {children}
+      <AppShell>{children}</AppShell>
     </SignInGate>
   );
 }

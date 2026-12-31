@@ -14,7 +14,7 @@ import { createTodo } from "@/lib/local-db/gestures";
 import { sampleTodo } from "@/lib/model/samples";
 import { SYNC_PATHS } from "@/lib/sync/protocol";
 
-import { AccountScreen } from "./account-screen";
+import { AccountSection } from "./account-section";
 import { SignInGate } from "./sign-in-gate";
 import { mockRoutes } from "./testing";
 
@@ -38,7 +38,7 @@ const PHONE = device({});
 const show = () =>
   render(
     <SignInGate>
-      <AccountScreen />
+      <AccountSection />
     </SignInGate>,
   );
 

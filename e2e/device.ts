@@ -5,11 +5,21 @@ import type { DeviceState } from "../src/lib/local-db/device";
 /**
  * Opens the application at `path` on a device signed in, without signing in:
  * the state is written in the local database as the sign-in page writes it.
- * There is no session: the sync, which would be refused and lock the device,
- * does not reach the server.
+ * There is no session, and a refusal would lock the device: no page of this
+ * browser reaches the server, which leaves the device as offline. The page
+ * itself cuts its calls: once a service worker runs it, `page.route` no longer
+ * sees them all.
  */
 export async function openSignedIn(page: Page, path = "/"): Promise<void> {
-  await page.route("**/api/sync/*", (route) => route.abort());
+  await page.context().addInitScript(() => {
+    const send = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      return new URL(url, location.href).pathname.startsWith("/api/")
+        ? Promise.reject(new TypeError("Failed to fetch"))
+        : send(input, init);
+    };
+  });
   // The sign-in page creates the local database.
   await page.goto("/connexion");
   await expect(page.getByLabel("Adresse e-mail")).toBeVisible();

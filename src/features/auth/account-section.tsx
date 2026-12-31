@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -16,21 +15,21 @@ import { useDeviceState } from "@/lib/local-db/use-device-state";
 import { sendPendingChanges } from "@/lib/sync/instance";
 
 import { ConfirmButton } from "./confirm-button";
-import { BUTTON, PAGE } from "./styles";
+import { BUTTON } from "./styles";
 
 /**
  * The account: its address, its connected devices, signing out. Behind the
- * gate, which leaves for the sign-in page as soon as the device locks. Plain
- * on purpose: its design comes with the mockups of ticket #4.
+ * gate, which leaves for the sign-in page as soon as the device locks.
  */
-export function AccountScreen() {
+export function AccountSection() {
   const state = useDeviceState();
   const [isSigningOut, setIsSigningOut] = useState(false);
   if (state?.lock !== "open") return null;
   return (
-    <main className={PAGE}>
-      <Link href="/">Retour</Link>
-      <h1 className="text-2xl font-semibold">Compte</h1>
+    <section aria-labelledby="account" className="flex flex-col gap-4">
+      <h2 id="account" className="text-lg font-semibold">
+        Compte
+      </h2>
       <p className="wrap-anywhere">Vous êtes connecté avec {state.email}.</p>
       <ConnectedDevices signInId={state.signInId} />
       <ConfirmButton
@@ -46,7 +45,7 @@ export function AccountScreen() {
       <p role="status">
         {isSigningOut ? "Envoi des dernières modifications…" : null}
       </p>
-    </main>
+    </section>
   );
 }
 
@@ -107,9 +106,9 @@ function ConnectedDevices({ signInId }: { signInId: string }) {
       aria-labelledby="connected-devices"
       className="flex flex-col gap-3"
     >
-      <h2 id="connected-devices" className="text-lg font-semibold">
+      <h3 id="connected-devices" className="font-semibold">
         Appareils connectés
-      </h2>
+      </h3>
       <p role="status">
         {devices === "loading" ? "Chargement de vos appareils…" : message}
       </p>

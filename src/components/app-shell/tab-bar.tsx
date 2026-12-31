@@ -1,0 +1,82 @@
+"use client";
+
+import { Dialog } from "@base-ui/react/dialog";
+import { Ellipsis } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+
+import { isCurrent, MORE_SCREENS, TAB_SCREENS } from "./navigation";
+import { SyncRow } from "./sync-status";
+
+const TAB =
+  "flex h-13 flex-col items-center justify-center gap-px text-[0.6875rem]/3.5 font-medium text-muted-foreground aria-[current]:font-bold aria-[current]:text-foreground [&[aria-current]_svg]:stroke-[2.25]";
+
+/** The navigation on mobile, fixed at the bottom of the screen. */
+export function TabBar() {
+  const pathname = usePathname();
+  return (
+    <nav
+      aria-label="Écrans"
+      className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
+    >
+      {TAB_SCREENS.map((screen) => (
+        <Link
+          key={screen.href}
+          href={screen.href}
+          aria-current={isCurrent(screen, pathname) ? "page" : undefined}
+          className={TAB}
+        >
+          <screen.icon aria-hidden="true" className="size-5 stroke-[1.75]" />
+          {screen.shortLabel ?? screen.label}
+        </Link>
+      ))}
+      <MoreTab pathname={pathname} />
+    </nav>
+  );
+}
+
+/** « Plus »: the screens that have no tab, and the state of the sync. */
+function MoreTab({ pathname }: { pathname: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
+      <Dialog.Trigger
+        className={TAB}
+        aria-current={
+          MORE_SCREENS.some((screen) => isCurrent(screen, pathname)) ||
+          undefined
+        }
+      >
+        <Ellipsis aria-hidden="true" className="size-5 stroke-[1.75]" />
+        Plus
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-20 bg-overlay lg:hidden" />
+        <Dialog.Popup className="fixed inset-x-0 bottom-0 z-21 rounded-t-xl bg-popover pt-1 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-popover-foreground shadow-(--elevation) lg:hidden">
+          <Dialog.Title className="sr-only">Plus d’écrans</Dialog.Title>
+          <nav aria-label="Plus d’écrans">
+            {MORE_SCREENS.map((screen) => (
+              <Link
+                key={screen.href}
+                href={screen.href}
+                aria-current={isCurrent(screen, pathname) ? "page" : undefined}
+                onClick={() => setIsOpen(false)}
+                className="flex min-h-11 items-center gap-3 px-4 hover:bg-accent aria-[current=page]:bg-accent"
+              >
+                <screen.icon
+                  aria-hidden="true"
+                  className="size-5 flex-none stroke-[1.75] text-muted-foreground"
+                />
+                {screen.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="border-t border-border">
+            <SyncRow className="min-h-11 gap-3 rounded-none px-4 text-base [&>svg]:size-5" />
+          </div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
