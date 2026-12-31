@@ -8,7 +8,7 @@
  * l'autre. Node seul, aucune dépendance. Écrits à la main : tokens.css,
  * mockup.css, maquette.js.
  *
- * Une page par module : aujourdhui.mjs, listes.mjs, fondations.mjs. Ce qu'elles
+ * Une page par module : aujourdhui.mjs, listes.mjs, gestion.mjs, compte.mjs, fondations.mjs. Ce qu'elles
  * partagent est dans commun.mjs, la planche est ici.
  *
  * Toutes les données sont fictives. Date de référence : jeudi 14 janvier 2027.
@@ -17,12 +17,16 @@ import { CAPTURE_VIEWS, TODAY_VIEWS } from "./aujourdhui.mjs";
 import { write } from "./commun.mjs";
 import "./fondations.mjs";
 import { LIST_PAGES } from "./listes.mjs";
+import { MANAGE_PAGES } from "./gestion.mjs";
+import { ACCOUNT_PAGES } from "./compte.mjs";
 
 // La planche, dans l'ordre : [titre, fichier, écrans]. `skip` : écran absent de la planche.
 const SECTIONS = [
   ["Aujourd'hui", "aujourdhui.html", TODAY_VIEWS],
   ["Saisie rapide", "saisie.html", CAPTURE_VIEWS],
   ...LIST_PAGES,
+  ...MANAGE_PAGES,
+  ...ACCOUNT_PAGES,
 ].map(([title, file, views]) => [title, file, views.filter((v) => !v.skip)]);
 
 /* ----------------------------------------------------------------- Planche */
@@ -32,7 +36,7 @@ const frame = (file, v, size, t) => {
   const label = `${v.label}, ${size === "phone" ? "375" : "1280"} px, ${t === "dark" ? "sombre" : "clair"}`;
   return `<figure class="${size}"><figcaption><a href="${src}">${label}</a></figcaption><iframe src="${src}" title="${label}" loading="lazy"></iframe></figure>`;
 };
-const board = (file, views) => views.map((v) => `<h3 id="${file.split(".")[0]}-${v.key}">${v.label}</h3><div class="line">${["light", "dark"].map((t) => frame(file, v, "phone", t)).join("")}${v.mobileOnly ? "" : ["light", "dark"].map((t) => frame(file, v, "desktop", t)).join("")}</div>`).join("\n");
+const board = (file, views) => views.map((v) => `<h3 id="${file.split(".")[0]}-${v.key}">${v.label}</h3><div class="line">${v.desktopOnly ? "" : ["light", "dark"].map((t) => frame(file, v, "phone", t)).join("")}${v.mobileOnly ? "" : ["light", "dark"].map((t) => frame(file, v, "desktop", t)).join("")}</div>`).join("\n");
 const links = (file, views) => views.map((v) => `<a href="#${file.split(".")[0]}-${v.key}">${v.label}</a>`).join("");
 write("index.html", `<!doctype html>
 <html lang="fr">
