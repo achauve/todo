@@ -8,12 +8,19 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { UndoProvider } from "@/components/undo";
+import { sortConflict } from "@/lib/local-db/conflicts";
 import { getLocalDb } from "@/lib/local-db/db";
 import { openDevice } from "@/lib/local-db/device";
 import { sampleProject, sampleTodo } from "@/lib/model/samples";
 import type { Project, Todo } from "@/lib/model/schema";
 
 import { ConflictsScreen } from "./conflicts-screen";
+
+vi.mock("@/lib/local-db/conflicts", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("@/lib/local-db/conflicts")>();
+  return { ...original, sortConflict: vi.fn(original.sortConflict) };
+});
 
 const db = getLocalDb();
 const setAside = (conflictOf: string) =>
@@ -122,6 +129,27 @@ it("goes to the next conflict once one is sorted out, and undoes it", async () =
     await screen.findByRole("heading", { name: "Rien à trier" }),
   ).toBeVisible();
   expect(await screen.findByText("Les deux todos sont gardés")).toBeVisible();
+});
+
+it("moves the focus even if a sync changes the list before the choice is written", async () => {
+  // The latest first.
+  const deleted = (title: string, day: number) =>
+    sampleTodo({
+      title,
+      conflictKind: "delete",
+      conflictAt: new Date(2027, 0, day).toISOString(),
+    });
+  await show([deleted("Un", 12), deleted("Deux", 11)]);
+  const write = vi.mocked(sortConflict).getMockImplementation()!;
+  vi.mocked(sortConflict).mockImplementationOnce(async (...choice) => {
+    await db.todos.add(deleted("Trois", 10));
+    await conflict("Trois");
+    return write(...choice);
+  });
+  press(await conflict("Un"), "Supprimer le todo");
+  await waitFor(() =>
+    expect(screen.getByRole("heading", { name: "Deux" })).toHaveFocus(),
+  );
 });
 
 it("chooses between the names of a project", async () => {

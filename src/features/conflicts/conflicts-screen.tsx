@@ -33,6 +33,8 @@ import {
   type Field,
 } from "./conflict-text";
 
+const keyOf = (conflict: Conflict) => versionsOf(conflict)[0]!.row.id;
+
 type Choose = (conflict: Conflict, choice: Choice, text: string) => void;
 
 /** What two devices changed without knowing: the person keeps what they want. */
@@ -54,17 +56,19 @@ function ConflictList() {
   const conflicts = useLiveQuery(readConflicts);
   const { showUndo } = useUndo();
   const region = useRef<HTMLDivElement>(null);
-  /** The place of the conflict just sorted out: the next one takes it. */
-  const sortedIndex = useRef<number | null>(null);
+  /** The conflict just sorted out: the next one takes its place. */
+  const sorted = useRef<{ key: string; index: number } | null>(null);
 
   // The button pressed leaves with its conflict: the focus goes to the next.
   useEffect(() => {
-    if (sortedIndex.current === null) return;
+    if (sorted.current === null) return;
+    const { key, index } = sorted.current;
+    // A sync may change the list before the choice is written.
+    if (conflicts?.some((conflict) => keyOf(conflict) === key)) return;
     const headings = region.current?.querySelectorAll("h2") ?? [];
     const next =
-      headings[Math.min(sortedIndex.current, headings.length - 1)] ??
-      region.current;
-    sortedIndex.current = null;
+      headings[Math.min(index, headings.length - 1)] ?? region.current;
+    sorted.current = null;
     next?.focus();
   }, [conflicts]);
 
@@ -72,11 +76,14 @@ function ConflictList() {
 
   const choose: Choose = (conflict, choice, text) => {
     const db = getLocalDb();
-    sortedIndex.current = conflicts.indexOf(conflict);
+    sorted.current = {
+      key: keyOf(conflict),
+      index: conflicts.indexOf(conflict),
+    };
     sortConflict(db, conflict, choice).then(
       (undoing) => showUndo({ text, undo: () => undoChoice(db, undoing) }),
       (error: unknown) => {
-        sortedIndex.current = null;
+        sorted.current = null;
         console.error("The choice was not written", error);
       },
     );
@@ -96,7 +103,7 @@ function ConflictList() {
           </p>
           {conflicts.map((conflict) => (
             <ConflictSection
-              key={versionsOf(conflict)[0]!.row.id}
+              key={keyOf(conflict)}
               conflict={conflict}
               today={today}
               choose={choose}
