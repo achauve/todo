@@ -4,7 +4,7 @@
  * error carry the offending value, and a connection error carries the host;
  * the output of a command ends up in the public logs of the CI.
  */
-import { DatabaseUrlError } from "./connection";
+import { DatabaseUrlError, isConnectionLost } from "./connection";
 import { MigrationError, MigrationHistoryError } from "./migrate";
 
 const SAFE_FACTS = [
@@ -30,6 +30,11 @@ export function formatFailure(heading: string, error: unknown): string {
     heading,
     `  error: ${error instanceof Error ? error.name : typeof error}`,
   ];
+  if (isConnectionLost(error)) {
+    lines.push(
+      "  The connection to the database was cut. Run the command again: it goes on from the last migration recorded.",
+    );
+  }
   if (error instanceof Error) {
     const facts: Record<string, unknown> = { ...error };
     for (const name of SAFE_FACTS) {

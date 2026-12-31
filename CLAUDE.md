@@ -20,6 +20,7 @@ Node.js est figé dans `.nvmrc`, pnpm dans le champ `packageManager` de `package
 
 - `pnpm dev` : serveur de développement.
 - `pnpm build` / `pnpm start` : build de production / serveur du build.
+- `pnpm build:vercel` : build de Vercel ; en production, contrôle des variables avant, migrations après ([docs/deployment.md](docs/deployment.md)).
 - `pnpm lint` : ESLint ; un avertissement est un échec.
 - `pnpm typecheck` : `next typegen` puis `tsc --noEmit`.
 - `pnpm format` / `pnpm format:check` : Prettier (écriture / vérification).
@@ -48,6 +49,7 @@ src/components/app-shell/  Coque : navigation, en-tête d'écran, filtre d'espac
 src/components/pwa/  Installation et mises à jour
 src/components/ui/   Composants shadcn/ui, créés par `pnpm dlx shadcn@latest add <composant>`
 src/db/              Postgres, côté serveur uniquement : connexion, migrations SQL (`migrations/`), données de démonstration, commandes (`cli/`)
+src/deployment/      Contrôle des variables de production, en-têtes de sécurité
 src/lib/             Utilitaires partagés (`cn` dans utils.ts, nom de l'application dans app.ts)
 src/lib/auth/        Protocole de connexion partagé client/serveur, appels des routes par le navigateur
 src/lib/dates/       Calculs sur les jours et lecture des dates en français dans un titre
