@@ -1,0 +1,181 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+
+import { PwaContext, type Pwa } from "@/components/pwa/pwa-provider";
+import type { SyncState, SyncStatus } from "@/lib/sync/engine";
+
+import { AppShell } from "./app-shell";
+import { PageHeader } from "./page-header";
+
+const router = vi.hoisted(() => ({ pathname: "/" }));
+vi.mock("next/navigation", () => ({ usePathname: () => router.pathname }));
+
+/** A sync whose state the test chooses, and a queue of its own. */
+const sync = vi.hoisted(() => ({
+  status: "synced" as SyncStatus,
+  pending: 0,
+  listeners: new Set<() => void>(),
+}));
+vi.mock("@/lib/sync/hooks", async () => {
+  const { useSyncExternalStore } = await import("react");
+  return {
+    useSyncState: (): SyncState => ({
+      status: useSyncExternalStore(
+        (listener) => {
+          sync.listeners.add(listener);
+          return () => sync.listeners.delete(listener);
+        },
+        () => sync.status,
+      ),
+      lastSyncedAt: null,
+    }),
+  };
+});
+vi.mock("@/lib/local-db/mutations", async (original) => ({
+  ...(await original<typeof import("@/lib/local-db/mutations")>()),
+  countPendingGestures: async () => sync.pending,
+}));
+
+const change = (status: SyncStatus) =>
+  act(() => {
+    sync.status = status;
+    for (const listener of sync.listeners) listener();
+  });
+
+function show(pwa: Partial<Pwa> = {}) {
+  const value: Pwa = {
+    isUpdateReady: false,
+    isUpdating: false,
+    hasUpdateFailed: false,
+    applyUpdate: vi.fn(),
+    checkForUpdate: vi.fn(),
+    installMode: "none",
+    promptInstall: vi.fn(),
+    ...pwa,
+  };
+  render(
+    <PwaContext value={value}>
+      <AppShell>
+        <PageHeader title="Écran" />
+      </AppShell>
+    </PwaContext>,
+  );
+  return value;
+}
+
+/** jsdom applies no style sheet: both navigations are there. */
+const sidebar = () => screen.getByRole("complementary");
+const tabs = () => screen.getAllByRole("navigation", { name: "Écrans" })[1]!;
+
+/** Makes the window wide: jsdom has no `matchMedia`. */
+let widen: () => void;
+
+beforeEach(() => {
+  const media = Object.assign(new EventTarget(), { matches: false });
+  widen = () => {
+    media.matches = true;
+    media.dispatchEvent(new Event("change"));
+  };
+  vi.stubGlobal("matchMedia", () => media);
+  router.pathname = "/";
+  sync.status = "synced";
+  sync.pending = 0;
+  window.localStorage.clear();
+});
+
+it("marks the current screen in the sidebar and in the tabs", () => {
+  router.pathname = "/a-venir";
+  show();
+  for (const navigation of [sidebar(), tabs()]) {
+    const current = within(navigation)
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("aria-current") === "page");
+    expect(current.map((link) => link.textContent)).toEqual(["À venir"]);
+  }
+});
+
+it("reaches from « Plus » the screens that have no tab, and marks it", () => {
+  router.pathname = "/termines";
+  show();
+  const more = within(tabs()).getByRole("button", { name: "Plus" });
+  expect(more).toHaveAttribute("aria-current", "true");
+  fireEvent.click(more);
+  const menu = screen.getByRole("dialog", { name: "Plus d’écrans" });
+  expect(
+    within(menu)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href")),
+  ).toEqual(["/en-attente", "/termines", "/reglages"]);
+  expect(within(menu).getByText("À jour")).toBeVisible();
+});
+
+it("closes « Plus » when the window gets wide enough for the sidebar", async () => {
+  show();
+  fireEvent.click(within(tabs()).getByRole("button", { name: "Plus" }));
+  expect(screen.getByRole("dialog")).toBeVisible();
+  act(() => widen());
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+it("has the same filter at both places", () => {
+  show();
+  const [first, second] = screen.getAllByRole("button", { name: "Pro" });
+  fireEvent.click(first!);
+  expect(second).toHaveAttribute("aria-pressed", "true");
+});
+
+it("says that the device is offline, and how much waits", async () => {
+  sync.status = "offline";
+  sync.pending = 2;
+  show();
+  const banner = await within(screen.getByRole("main")).findByText(
+    "Hors ligne. 2 modifications à envoyer.",
+  );
+  expect(banner.closest('[role="status"]')).not.toBeNull();
+  expect(
+    within(sidebar()).getByText("Hors ligne, 2 à envoyer"),
+  ).toBeInTheDocument();
+});
+
+it("keeps saying it while the next sync tries", () => {
+  sync.status = "offline";
+  show();
+  change("syncing");
+  expect(within(sidebar()).getByText("Hors ligne")).toBeInTheDocument();
+  change("synced");
+  expect(within(sidebar()).queryByText("Hors ligne")).toBeNull();
+  expect(within(sidebar()).getByText("À jour")).toBeInTheDocument();
+});
+
+it("does not say « À jour » before a first sync ends", () => {
+  sync.status = "syncing";
+  show();
+  expect(within(sidebar()).getByText("Synchronisation…")).toBeInTheDocument();
+});
+
+it("is not up to date as long as a gesture waits", async () => {
+  sync.pending = 1;
+  show();
+  await waitFor(() =>
+    expect(within(sidebar()).queryByText("À jour")).toBeNull(),
+  );
+  expect(within(sidebar()).getByText("Synchronisation…")).toBeInTheDocument();
+});
+
+it("looks for a new version once the server refuses this one", () => {
+  const { checkForUpdate, applyUpdate } = show();
+  expect(checkForUpdate).not.toHaveBeenCalled();
+  change("outdated");
+  expect(checkForUpdate).toHaveBeenCalledTimes(1);
+  change("syncing");
+  expect(screen.getByText("Mise à jour requise.")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Mettre à jour" }));
+  expect(applyUpdate).toHaveBeenCalledTimes(1);
+});

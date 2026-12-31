@@ -16,6 +16,10 @@
 /build
 next-env.d.ts
 
+# service worker, written by the build
+/public/sw.js
+/public/sw.js.map
+
 # typescript
 *.tsbuildinfo
 
@@ -27,6 +31,9 @@ next-env.d.ts
 # local working files and database copies, which may hold personal data
 /data
 *.dump
+
+# sign-in emails captured in development and tests
+/.mail-outbox/
 
 # env files: only the example, with fake values, is committed
 .env*

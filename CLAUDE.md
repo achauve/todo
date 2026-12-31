@@ -25,7 +25,7 @@ Node.js est figé dans `.nvmrc`, pnpm dans le champ `packageManager` de `package
 - `pnpm format` / `pnpm format:check` : Prettier (écriture / vérification).
 - `pnpm test` : tests unitaires Vitest, une seule passe, sans base (`pnpm test:watch` pour le mode surveillance).
 - `pnpm test:db` : tests qui ont besoin de Postgres (`*.pgtest.ts`), chacun dans un schéma temporaire ; `DATABASE_URL` requis dans l'environnement du terminal.
-- `pnpm test:e2e` : build puis tests Playwright (`pnpm exec playwright install chromium webkit` une première fois). Le port 3000 doit être libre ; sinon `PORT=3100 pnpm test:e2e`.
+- `pnpm test:e2e` : build puis tests Playwright ; `DATABASE_URL` requis dans l'environnement du terminal, migrations appliquées (`pnpm exec playwright install chromium webkit` une première fois). Le port 3000 doit être libre ; sinon `PORT=3100 pnpm test:e2e`.
 - `pnpm db:migrate` / `pnpm db:seed` : migrations / données de démonstration sur la base `DATABASE_URL`, lue dans le terminal, sinon dans `.env.local`.
 
 La CI appelle ces scripts par leur nom : ne pas les renommer.
@@ -43,12 +43,20 @@ design/              Design system et maquettes (DESIGNER)
 docs/adr/            Décisions d'architecture
 e2e/                 Tests de bout en bout Playwright (*.spec.ts), sur Chromium et sur WebKit au gabarit d'un iPhone
 src/app/             Routes, layout racine (langue, thème, viewport), globals.css (jetons et thème Tailwind)
+src/features/        Écrans, un dossier par domaine
+src/components/app-shell/  Coque : navigation, en-tête d'écran, filtre d'espace, état de la synchro, état vide
+src/components/pwa/  Installation et mises à jour
 src/components/ui/   Composants shadcn/ui, créés par `pnpm dlx shadcn@latest add <composant>`
 src/db/              Postgres, côté serveur uniquement : connexion, migrations SQL (`migrations/`), données de démonstration, commandes (`cli/`)
 src/lib/             Utilitaires partagés (`cn` dans utils.ts, nom de l'application dans app.ts)
+src/lib/auth/        Protocole de connexion partagé client/serveur, appels des routes par le navigateur
 src/lib/dates/       Calculs sur les jours et lecture des dates en français dans un titre
-src/lib/local-db/    Base locale Dexie, côté navigateur uniquement
+src/lib/local-db/    Base locale Dexie et verrou de l'appareil, côté navigateur uniquement
+src/lib/sync/        Synchronisation côté navigateur : protocole, moteur, état
 src/lib/model/       Modèle partagé client/serveur : catalogue des tables, schémas Zod, identifiants, espace et projet d'un todo (`placeOf`)
+src/lib/pwa/         Service worker côté page, plateforme, stockage persistant
+src/service-worker/  Le service worker, écrit dans `public/sw.js` par `pnpm build`
+src/server/          Code des routes, côté serveur uniquement : connexion et garde (`auth/`), réponses HTTP, journaux
 src/test/            Initialisation de Vitest
 ```
 
@@ -57,12 +65,13 @@ src/test/            Initialisation de Vitest
 ## Règles de code
 
 - TypeScript `strict` ; importer avec l'alias `@/` d'un dossier à l'autre, en relatif (`./`, `../`) dans le même module (par exemple tout `src/db/`).
-- Styles avec les classes Tailwind et les jetons de `src/app/globals.css` (`bg-background`, `text-muted-foreground`…) ; composer les classes conditionnelles avec `cn`. Les jetons actuels sont les neutres de shadcn/ui, en attendant ceux de `design/`.
+- Styles avec les classes Tailwind et les jetons de `src/app/globals.css` (`bg-background`, `text-muted-foreground`…) ; composer les classes conditionnelles avec `cn`. Les jetons sont copiés de `design/mockups/tokens.css`, qui fait foi.
 - Le thème suit celui du système : la classe `.dark` est posée sur `<html>` par le script du layout racine.
 - Tests unitaires à côté du code testé (`*.test.ts`, `*.test.tsx`), avec Testing Library et des requêtes par rôle accessible.
 - Les tests Postgres ouvrent leur base avec `openTestDatabase` (`src/db/testing.ts`).
 - Une migration fusionnée n'est jamais modifiée : en ajouter une nouvelle dans `src/db/migrations/`, avec le numéro qui suit la dernière de `main`.
-- `src/db/` ne doit pas être importé depuis le code du navigateur.
+- `src/db/` et `src/server/` ne doivent pas être importés depuis le code du navigateur.
+- Connexion ([docs/auth.md](docs/auth.md)) : toute route qui lit ou écrit des données commence par `requireSession` ; toute écriture locale commence par `refuseIfLocked`, dans sa transaction. Aucun e-mail réel en développement ni en test.
 - Une commande de `src/db/cli/` qui échoue passe par `formatFailure` : ni valeur, ni adresse de base dans sa sortie, lisible dans les journaux publics de la CI.
 - Une version de dépendance publiée il y a moins de 3 jours est refusée à l'installation (`pnpm-workspace.yaml`).
 
@@ -75,3 +84,21 @@ Décrit dans `docs/adr/0001-data-model.md`.
 - Un jour sans heure est un `CivilDate` (`AAAA-MM-JJ`), jamais un `Date`.
 - Identifiants créés sur l'appareil (`newId`). Suppressions logiques uniquement (`deletedAt`). `createdAt`, `updatedAt` et `serverVersion` ne sont écrits que par le serveur.
 - Les écrans lisent et écrivent dans la base locale, jamais dans Postgres.
+
+## Synchronisation
+
+Décrite dans `docs/adr/0002-sync-conflicts.md`.
+
+- Un écran écrit avec les gestes de `src/lib/local-db/gestures.ts`, ou avec `write` (`write.ts`) pour un geste qui n'y est pas ; jamais avec `db.todos.put` ou équivalent, qui ne serait pas envoyé.
+- L'état de la synchro se lit avec `useSyncState` (`src/lib/sync/hooks.tsx`).
+- Une règle de conflit a son test dans `src/server/sync/conflicts.pgtest.ts`.
+- Toute évolution des lignes ou du protocole relève `SYNC_SCHEMA_VERSION` ; si l'ancien code ne sait pas la lire, `MIN_CLIENT_SCHEMA_VERSION` aussi.
+
+## Écrans et mode hors ligne
+
+- Un écran est une page statique de `src/app/(app)/`, qui commence par `PageHeader`. Ajouter son chemin à `scripts/screens.mjs`, sinon il ne s'ouvre pas hors ligne ; un test compare la liste aux pages. Une adresse avec paramètre (`/projets/[id]`) n'est pas prérendue : passer l'identifiant dans `?id=`.
+- Le menu est dans `src/components/app-shell/navigation.ts`.
+- Le filtre se lit avec `useSpaceFilter` et s'applique avec `isInFilter`, à l'espace donné par `placeOf`.
+- Une lecture de la base locale passe par `useLiveQuery` (`src/lib/local-db/use-live-query.ts`), avec une fonction stable d'un rendu à l'autre.
+- Le service worker n'existe que dans un build de production : `pnpm build && pnpm start`. Aucune réponse d'API n'est gardée par lui. Une nouvelle version attend « Mettre à jour » : la page ne se recharge jamais seule.
+- Icônes : `node scripts/generate-icons.mjs`, à relancer seulement si la marque change.

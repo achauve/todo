@@ -1,0 +1,19 @@
+import { expect, type Page } from "@playwright/test";
+
+/**
+ * Waits until the service worker of the page just opened has kept the whole
+ * application: from then on, no page needs the network.
+ *
+ * WebKit can activate the worker between the request of a page and the
+ * creation of its document: this page is then never controlled, and has to be
+ * loaded again.
+ */
+export async function waitForServiceWorker(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await expect
+    .poll(() => page.evaluate(() => navigator.serviceWorker.controller?.state))
+    .toBe("activated");
+}

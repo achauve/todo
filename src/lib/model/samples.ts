@@ -126,6 +126,8 @@ export const CASES: Case[] = [
   invalid("todos", "a title too long", { title: "x".repeat(301) }),
   invalid("todos", "a blank title", { title: "  " }),
   invalid("todos", "a null character in the title", { title: "a\0b" }),
+  valid("todos", "half an emoji in the title", { title: "Paul \ud83d" }),
+  valid("todos", "half an emoji in the note", { note: "\ude00 Paul" }),
   valid("todos", "a note on several lines", { note: "Voir :\nhttps://a.test" }),
   valid("todos", "the longest note", { note: "x".repeat(10_000) }),
   invalid("todos", "a note too long", { note: "x".repeat(10_001) }),

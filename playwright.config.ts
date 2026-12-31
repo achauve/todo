@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { signInEnv } from "./e2e/auth-env";
+
 const port = Number(process.env.PORT ?? 3000);
 const baseURL = `http://localhost:${port}`;
 const isCI = Boolean(process.env.CI);
@@ -30,6 +32,7 @@ export default defineConfig({
   webServer: {
     command: `pnpm build && pnpm start --port ${port}`,
     url: baseURL,
+    env: signInEnv(baseURL),
     // Never test what already answers on this port: it can be another
     // application, or another branch in its own worktree. Set PORT instead.
     reuseExistingServer: false,
