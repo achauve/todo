@@ -34,6 +34,7 @@ import {
   refusedSession,
   requireSession,
 } from "./session";
+import { consumeChallenge } from "./store";
 import { hashToken } from "./tokens";
 
 const ORIGIN = "http://localhost:3000";
@@ -220,6 +221,14 @@ describe("signing in with a code", () => {
     }
   });
 
+  // Behind the count of the tries, which two requests at once both pass.
+  it("uses a challenge up at its first use", async () => {
+    const { challengeId } = await askForCode();
+    const use = () => consumeChallenge(database.client, challengeId, clock);
+    expect(await use()).toBe(config.account.id);
+    expect(await use()).toBeNull();
+  });
+
   it("refuses a wrong code, and the right one after three tries", async () => {
     const { challengeId, code } = await askForCode();
     for (const attemptsLeft of [2, 1, 0]) {
@@ -258,6 +267,9 @@ describe("signing in with a code", () => {
     const body = await askForCode();
     config = configOf({ AUTH_EMAIL: "alex@example.test" });
     expect((await auth.verify(post(body))).status).toBe(410);
+    // Counted as any code that opens nothing.
+    expect((await rowsOf("auth_requests")).map(({ kind }) => kind)) //
+      .toContain("failure");
   });
 
   it("keeps the try spent, and the code usable, when the session cannot be written", async () => {

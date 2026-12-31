@@ -26,6 +26,7 @@ export const DISPLAY_MODES = {
 
 /** The sign-in page: the only one a locked device shows. */
 export const SIGN_IN_PAGE = "/connexion";
+export const ACCOUNT_PAGE = "/compte";
 
 /** How long a code holds. */
 export const CODE_VALIDITY_MINUTES = 10;
@@ -131,6 +132,8 @@ export type Disconnected = z.infer<typeof disconnectedSchema>;
 /** Signed in: the address of the account, as the application shows it. */
 export const signedInSchema = z.object({ email: z.string() });
 export type SignedIn = z.infer<typeof signedInSchema>;
+
+export const signedOutSchema = z.object({});
 
 export const authErrorSchema = z.object({
   error: z.string(),

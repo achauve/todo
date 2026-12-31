@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+import { openSignedIn } from "./device";
+
 test("opens the home page, in French", async ({ page }) => {
-  await page.goto("/");
+  await openSignedIn(page);
   await expect(page).toHaveTitle("Todo");
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(

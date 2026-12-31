@@ -9,7 +9,6 @@ import path from "node:path";
 
 import { APP_NAME } from "@/lib/app";
 import { deviceName } from "@/lib/auth/device-name";
-import { quoted } from "@/lib/quote";
 
 import type { MailTransportConfig } from "./config";
 import type { DeviceDescription } from "./device";
@@ -99,7 +98,7 @@ export function newSignInMessage(input: {
     "Bonjour,",
     `Un appareil vient de se connecter à votre compte : ${what}, ${when}.`,
     "C'était vous ? Il n'y a rien à faire.",
-    `Sinon, ouvrez l'application, puis la page Compte et l'écran ${quoted("Appareils connectés")}, et déconnectez cet appareil.`,
+    "Sinon, ouvrez l'application, puis la page Compte, et déconnectez cet appareil.",
   ];
   const lines = paragraphs.map(
     (text) =>
