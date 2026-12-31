@@ -80,9 +80,14 @@ export function formatDay(
 
 /**
  * A day gone by: « aujourd’hui », « hier », « mar. 12 » since the Monday of last
- * week, then « 29 déc. ». The year shows once it could be mistaken.
+ * week, then « 29 déc. ». The year shows once it could be mistaken, or from
+ * the first of January on with `hasYear`.
  */
-export function formatPastDay(date: CivilDate, today: CivilDate): string {
+export function formatPastDay(
+  date: CivilDate,
+  today: CivilDate,
+  { hasYear = false }: { hasYear?: boolean } = {},
+): string {
   if (date === today) return "aujourd’hui";
   if (date === addDays(today, -1)) return "hier";
   const [year, month, day] = date.split("-").map(Number) as [
@@ -98,7 +103,12 @@ export function formatPastDay(date: CivilDate, today: CivilDate): string {
   if (!isRecent || date.slice(0, 7) !== today.slice(0, 7)) {
     words.push(SHORT_MONTHS[month - 1]!);
   }
-  if (date <= addMonths(today, -12)) words.push(String(year));
+  if (
+    date <= addMonths(today, -12) ||
+    (hasYear && !isRecent && date.slice(0, 4) !== today.slice(0, 4))
+  ) {
+    words.push(String(year));
+  }
   return words.join(" ");
 }
 
