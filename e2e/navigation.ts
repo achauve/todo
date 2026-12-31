@@ -1,5 +1,8 @@
 import type { Page } from "@playwright/test";
 
+/** The link of a screen, with or without its count of todos. */
+const named = (label: string) => new RegExp(`^${label}( \\d+ todos?)?$`);
+
 /** Goes to a screen as a person does: sidebar, tabs, or the menu « Plus ». */
 export async function goTo(
   page: Page,
@@ -11,7 +14,7 @@ export async function goTo(
     await navigation.getByRole("button", { name: "Plus" }).click();
     await page
       .getByRole("dialog")
-      .getByRole("link", { name, exact: true })
+      .getByRole("link", { name: named(name) })
       .click();
     return;
   }
@@ -20,6 +23,6 @@ export async function goTo(
     .getByRole("navigation", {
       name: name === "Réglages" ? "Compte" : "Écrans",
     })
-    .getByRole("link", { name: label, exact: true })
+    .getByRole("link", { name: named(label) })
     .click();
 }

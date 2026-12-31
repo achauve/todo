@@ -63,3 +63,23 @@ export function groupDay(
 /** Those still to do: a ticked todo that keeps its place does not count. */
 export const countOpen = (todos: readonly PlacedTodo[]): number =>
   todos.filter(({ todo }) => todo.status !== "done").length;
+
+/** The nearest day after `today` that has a todo, and the first one noted. */
+export function firstUpcoming(
+  todos: readonly PlacedTodo[],
+  today: CivilDate,
+): { date: CivilDate; item: PlacedTodo } | undefined {
+  return todos
+    .flatMap((item) =>
+      [item.todo.plannedOn, item.todo.dueOn]
+        .filter((date) => date !== null)
+        .filter((date) => date > today)
+        .map((date) => ({ date, item })),
+    )
+    .sort(
+      (a, b) =>
+        compare(a.date, b.date) ||
+        compare(a.item.todo.notedAt, b.item.todo.notedAt) ||
+        compare(a.item.todo.id, b.item.todo.id),
+    )[0];
+}
