@@ -1,6 +1,6 @@
 # Design
 
-Design system et maquettes : Aujourd'hui et saisie rapide (ticket #2), Boîte de réception, À venir, En attente, Terminés et recherche (ticket #3). Les maquettes sont du HTML et du CSS statiques : ni build, ni réseau.
+Design system et maquettes : Aujourd'hui et saisie rapide (ticket #2), Boîte de réception, À venir, En attente, Terminés et recherche (ticket #3), détail, Projets, conflits, connexion, réglages et raccourcis (ticket #4). Les maquettes sont du HTML et du CSS statiques : ni build, ni réseau.
 
 ## Ouvrir les maquettes
 
@@ -15,6 +15,12 @@ Double-cliquez sur [`mockups/index.html`](mockups/index.html) : tous les écrans
 | [`mockups/en-attente.html`](mockups/en-attente.html) | En attente : ancienneté, reprendre |
 | [`mockups/termines.html`](mockups/termines.html) | Terminés : historique, remettre à faire |
 | [`mockups/recherche.html`](mockups/recherche.html) | Recherche dans les titres et les notes |
+| [`mockups/detail.html`](mockups/detail.html) | Détail d'un todo : état, dates, espace, projet, note, suppression |
+| [`mockups/projets.html`](mockups/projets.html) | Projets : liste, création, modification, archivage, suppression |
+| [`mockups/conflits.html`](mockups/conflits.html) | Conflits de synchronisation à trier |
+| [`mockups/connexion.html`](mockups/connexion.html) | Connexion par code, session expirée, appareil déconnecté |
+| [`mockups/reglages.html`](mockups/reglages.html) | Réglages : compte et appareils connectés |
+| [`mockups/raccourcis.html`](mockups/raccourcis.html) | Aide des raccourcis clavier (desktop) |
 | [`mockups/fondations.html`](mockups/fondations.html) | Couleurs, typographie, espacements, composants et états |
 | [`mockups/tokens.css`](mockups/tokens.css) | **Source de vérité des tokens**, aux noms shadcn/ui |
 | `mockups/mockup.css` | Styles des composants |
@@ -23,7 +29,7 @@ Double-cliquez sur [`mockups/index.html`](mockups/index.html) : tous les écrans
 
 Dans une page ouverte seule, le bouton « Maquette » change l'écran, le thème et l'état de synchronisation. L'URL fait la même chose : `aujourdhui.html?vue=report&theme=dark&etat=hors-ligne`. Les principaux boutons répondent au clic ; dans les menus de report, seul « Demain » répond.
 
-Pour modifier une page, éditez son module dans `tools/` (`aujourdhui.mjs`, `listes.mjs`, `fondations.mjs`, ou `commun.mjs` pour la coque et les composants), puis lancez :
+Pour modifier une page, éditez son module dans `tools/` (`aujourdhui.mjs`, `listes.mjs`, `gestion.mjs`, `compte.mjs`, `fondations.mjs`, ou `commun.mjs` pour la coque et les composants), puis lancez :
 
 ```bash
 node design/tools/build.mjs
@@ -91,6 +97,48 @@ Les todos sont fictifs. La date de référence est le jeudi 14 janvier 2027.
 - Le filtre s'applique, et le bas de la liste dit combien de résultats il masque.
 - Sans résultat, un bouton ajoute le texte cherché comme todo.
 - « Fermer » ou Échap revient à l'écran précédent.
+
+### Détail d'un todo
+
+- Toucher le titre d'un todo ouvre son détail : plein écran sur mobile, à droite de la liste sur desktop. Le retour garde la position dans la liste.
+- Tout s'enregistre au fur et à mesure, sans bouton. Un titre vidé reprend sa valeur précédente.
+- « En attente » se choisit ici, ou avec `W` sur desktop. « Fait » coche le todo et ferme le détail.
+- Changer l'espace d'un todo rangé dans un projet le sort du projet. Le message le dit et propose « Annuler ».
+- Toucher la note l'ouvre en écriture. Toucher un lien l'ouvre dans un nouvel onglet. Seules les adresses `http` et `https` deviennent des liens.
+- Supprimer est immédiat, sans confirmation, avec « Annuler » pendant 6 secondes.
+
+### Projets
+
+- Un projet a un nom et un espace. Deux projets d'un même espace ne peuvent pas porter le même nom.
+- Changer l'espace d'un projet emmène ses todos.
+- Archiver un projet qui a encore des todos à faire ou en attente dit combien et demande confirmation. Ces todos restent visibles partout. Sinon, l'archivage est immédiat.
+- Un projet archivé quitte la barre latérale et les choix de projet. Il se désarchive depuis le bas de l'écran Projets.
+- Supprimer un projet demande confirmation. Ses todos restent, sans projet, dans le même espace.
+
+### Conflits
+
+- Le compteur s'affiche quand il y a un conflit : bandeau en haut des écrans sur mobile, entrée dans la barre latérale sur desktop. Il n'empêche rien.
+- Chaque conflit montre les deux versions, avec leurs différences sur fond gris. On garde l'une, l'autre ou les deux.
+- La version mise de côté n'est que dans cet écran : ni dans les listes, ni dans les autres compteurs.
+- Garder les deux todos fait de la version mise de côté un todo ordinaire.
+- Un todo supprimé d'un côté et modifié de l'autre est conservé : on le garde ou on le supprime.
+- L'état d'un todo n'est jamais en conflit : le dernier geste gagne.
+- Chaque choix s'annule pendant 6 secondes.
+
+### Connexion et réglages
+
+- Les textes sont ceux de `docs/auth.md` et de l'écran minimal. La page ne dit jamais si une adresse a un compte.
+- Le code part tout seul au sixième chiffre. Après une erreur, le champ garde le code, sélectionné.
+- Session expirée : l'adresse est déjà remplie, et les données restent sur l'appareil.
+- Se déconnecter dit que les todos sont effacés de l'appareil. S'il reste des modifications à envoyer, le titre de la confirmation en donne le nombre.
+- La liste des appareils vient du serveur : hors ligne, elle est indisponible.
+- Le thème suit celui du système. Il n'y a pas de réglage.
+
+### Raccourcis clavier
+
+- `?` ouvre l'aide sur desktop. La liste est dans [`mockups/raccourcis.html`](mockups/raccourcis.html).
+- Ce sont des lettres seules, sans Cmd ni Ctrl, pour ne pas remplacer ceux du navigateur. Elles sont inactives pendant la saisie.
+- Pas de chiffres : sur un clavier français, ils demandent Maj.
 
 ### Reporter
 

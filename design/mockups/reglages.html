@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="fr" data-etat="a-jour" data-vues="compte:Réglages|deconnexion:Se déconnecter|deconnexion-perte:Se déconnecter, 2 modifications à envoyer|appareil:Déconnecter un appareil|tous:Déconnecter tous les autres|fait:Appareil déconnecté|seul:Un seul appareil|chargement:Chargement|indisponible:Liste indisponible">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Réglages et appareils</title>
+<!-- Généré par design/tools/build.mjs : ne pas modifier à la main. -->
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="mockup.css">
+<script src="maquette.js"></script>
+</head>
+<body>
+<svg hidden><symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol><symbol id="i-calendar-days" viewBox="0 0 24 24"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></symbol><symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-undo-2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></symbol><symbol id="i-calendar-arrow-down" viewBox="0 0 24 24"><path d="m15 18 3 3v-6"/><path d="M16 2v3"/><path d="m18 21 3-3"/><path d="M21 12.343V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7.37"/><path d="M3 9h18"/><path d="M8 2v3"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></symbol><symbol id="i-cloud-check" viewBox="0 0 24 24"><path d="m17 15-5.5 5.5L9 18"/><path d="M5.516 16.07A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 3.501 7.327"/></symbol><symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="M10.94 5.274A7 7 0 0 1 15.71 10h1.79a4.5 4.5 0 0 1 4.222 6.057"/><path d="M18.796 18.81A4.5 4.5 0 0 1 17.5 19H9A7 7 0 0 1 5.79 5.78"/><path d="m2 2 20 20"/></symbol><symbol id="i-sticky-note" viewBox="0 0 24 24"><path d="M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z"/><path d="M15 3v5a1 1 0 0 0 1 1h5"/></symbol><symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol><symbol id="i-calendar-x-2" viewBox="0 0 24 24"><path d="M16 2v3"/><path d="m17 16 5 5"/><path d="m17 21 5-5"/><path d="M21 12V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><path d="M3 9h18"/><path d="M8 2v3"/></symbol><symbol id="i-calendar-plus" viewBox="0 0 24 24"><path d="M16 18h6"/><path d="M16 2v3"/><path d="M19 15v6"/><path d="M21 11.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.3"/><path d="M3 9h18"/><path d="M8 2v3"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-archive" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol><symbol id="i-smartphone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/></symbol><symbol id="i-laptop" viewBox="0 0 24 24"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"/><path d="M20.054 15.987H3.946"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol><symbol id="i-triangle-exclamation-point" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol></svg>
+<div data-ecran="compte"  data-nouveau="saisie.html?vue=vide" >
+  <div class="app" >
+  <div class="side">
+    <div class="brand"><i><span class="shape shape--pro" aria-hidden="true"></span><span class="shape shape--perso shape--on" aria-hidden="true"></span></i>Todo</div>
+    <button type="button" class="btn btn--primary" data-aller="saisie.html?vue=vide"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo<kbd>N</kbd></button>
+    <div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="true" data-aller="aujourdhui.html?vue=liste">Tout</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    </div>
+    <nav class="nav" aria-label="Écrans">
+      <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span>Aujourd’hui</span><b>11</b></a>
+<a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span>Boîte de réception</span><b>4</b></a>
+<a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg><span>À venir</span></a>
+<a href="#"  data-aller="en-attente.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hourglass"/></svg><span>En attente</span><b>3</b></a>
+<a href="#"  data-aller="termines.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-check"/></svg><span>Terminés</span></a>
+    </nav>
+    <nav class="nav" aria-label="Projets"><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span>Projets</span></a>
+      <a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Budget 2027</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Refonte du site</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Recrutement</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Administratif</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Travaux cuisine</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Vacances</span></a>
+    </nav>
+    <div class="side__foot">
+      <p class="sync sync--ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-check"/></svg>À jour</p>
+      <p class="sync sync--off"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne, 2 à envoyer</p>
+      <nav class="nav" aria-label="Compte"><a href="#" aria-current="page" data-aller="reglages.html?vue=compte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg><span>Réglages</span></a></nav>
+    </div>
+  </div>
+  <main class="main">
+    <header class="top"><h1>Réglages</h1>
+      <button type="button" class="iconbtn only-mobile" aria-label="Rechercher" data-aller="recherche.html?vue=ouverte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg></button>
+      <button type="button" class="search only-desktop" data-aller="recherche.html?vue=ouverte"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg><span>Rechercher</span><kbd>/</kbd></button>
+    </header>
+    <p class="offline only-mobile"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne. 2 modifications à envoyer.</p>
+    <div class="settings">
+    <section><h2>Compte</h2>
+      <div class="setting"><div><b>camille@example.com</b><p>Connecté sur cet appareil</p></div><button type="button" class="btn btn--outline" data-aller="deconnexion">Se déconnecter</button></div>
+    </section>
+    <section><h2>Appareils connectés</h2><ul><li class="device"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-smartphone"/></svg><div><b>Application sur iPhone</b><p>Cet appareil. Connecté le 4 janvier</p></div></li>
+<li class="device"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-laptop"/></svg><div><b>Safari sur Mac</b><p>Utilisé aujourd’hui à 9:12. Connecté le 5 janvier</p></div><button type="button" class="btn btn--outline" aria-label="Déconnecter Safari sur Mac" data-aller="appareil">Déconnecter</button></li>
+<li class="device"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-laptop"/></svg><div><b>Chrome sur Windows</b><p>Utilisé le 18 décembre à 17:40. Connecté le 2 novembre 2026</p></div><button type="button" class="btn btn--outline" aria-label="Déconnecter Chrome sur Windows" data-aller="appareil">Déconnecter</button></li></ul><button type="button" class="btn btn--ghost btn--start" data-aller="tous">Déconnecter tous les autres appareils</button></section>
+    <section class="only-desktop"><h2>Clavier</h2>
+      <div class="setting"><div><b>Raccourcis</b><p>La touche <kbd>?</kbd> les affiche depuis n’importe quel écran.</p></div><button type="button" class="btn btn--outline" data-aller="raccourcis.html?vue=aide">Voir les raccourcis</button></div>
+    </section>
+  </div>
+  </main>
+  <div class="dock only-mobile">
+    <button type="button" class="addbar" data-aller="saisie.html?vue=vide"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo</button>
+    <nav class="tabs" aria-label="Écrans">
+      <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg>Aujourd’hui<b>11<span class="sr"> todos</span></b></a><a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg>Boîte<b>4<span class="sr"> todos</span></b></a><a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg>À venir</a><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg>Projets</a><a href="#" aria-current="page" data-aller="aujourdhui.html?vue=plus"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ellipsis"/></svg>Plus</a>
+    </nav>
+  </div>
+  </div>
+</div>
+<div data-ecran="deconnexion" hidden data-nouveau="saisie.html?vue=vide" data-echap="compte">
+  <div class="app" inert>
+  <div class="side">
+    <div class="brand"><i><span class="shape shape--pro" aria-hidden="true"></span><span class="shape shape--perso shape--on" aria-hidden="true"></span></i>Todo</div>
+    <button type="button" class="btn btn--primary" data-aller="saisie.html?vue=vide"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo<kbd>N</kbd></button>
+    <div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="true" data-aller="aujourdhui.html?vue=liste">Tout</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    </div>
+    <nav class="nav" aria-label="Écrans">
+      <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span>Aujourd’hui</span><b>11</b></a>
+<a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span>Boîte de réception</span><b>4</b></a>
+<a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg><span>À venir</span></a>
+<a href="#"  data-aller="en-attente.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hourglass"/></svg><span>En attente</span><b>3</b></a>
+<a href="#"  data-aller="termines.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-check"/></svg><span>Terminés</span></a>
+    </nav>
+    <nav class="nav" aria-label="Projets"><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span>Projets</span></a>
+      <a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Budget 2027</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Refonte du site</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Recrutement</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Administratif</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Travaux cuisine</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Vacances</span></a>
+    </nav>
+    <div class="side__foot">
+      <p class="sync sync--ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-check"/></svg>À jour</p>
+      <p class="sync sync--off"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne, 2 à envoyer</p>
+      <nav class="nav" aria-label="Compte"><a href="#" aria-current="page" data-aller="reglages.html?vue=compte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg><span>Réglages</span></a></nav>
+    </div>
+  </div>
+  <main class="main">
+    <header class="top"><h1>Réglages</h1>
+      <button type="button" class="iconbtn only-mobile" aria-label="Rechercher" data-aller="recherche.html?vue=ouverte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg></button>
+      <button type="button" class="search only-desktop" data-aller="recherche.html?vue=ouverte"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg><span>Rechercher</span><kbd>/</kbd></button>
+    </header>
+    <p class="offline only-mobile"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne. 2 modifications à envoyer.</p>
+    <div class="settings">
+    <section><h2>Compte</h2>
+      <div class="setting"><div><b>camille@example.com</b><p>Connecté sur cet appareil</p></div><button type="button" class="btn btn--outline" data-aller="deconnexion">Se déconnecter</button></div>
+    </section>
+    <section><h2>Appareils connectés</h2><ul><li class="device"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-smartphone"/></svg><div><b>Application sur iPhone</b><p>Cet appareil. Connecté le 4 janvier</p></div></li>
+<li class="device"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-laptop"/></svg><div><b>Safari sur Mac</b><p>Utilisé aujourd’hui à 9:12. Connecté le 5 janvier</p></div><button type="button" class="btn btn--outline" aria-label="Déconnecter Safari sur Mac" data-aller="appareil">Déconnecter</button></li>
+<li class="device"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-laptop"/></svg><div><b>Chrome sur Windows</b><p>Utilisé le 18 décembre à 17:40. Connecté le 2 novembre 2026</p></div><button type="button" class="btn btn--outline" aria-label="Déconnecter Chrome sur Windows" data-aller="appareil">Déconnecter</button></li></ul><button type="button" class="btn btn--ghost btn--start" data-aller="tous">Déconnecter tous les autres appareils</button></section>
+    <section class="only-desktop"><h2>Clavier</h2>
+      <div class="setting"><div><b>Raccourcis</b><p>La touche <kbd>?</kbd> les affiche depuis n’importe quel écran.</p></div><button type="button" class="btn btn--outline" data-aller="raccourcis.html?vue=aide">Voir les raccourcis</button></div>
+    </section>
+  </div>
+  </main>
+  <div class="dock only-mobile">
+    <button type="button" class="addbar" data-aller="saisie.html?vue=vide"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo</button>
+    <nav class="tabs" aria-label="Écrans">
+      <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg>Aujourd’hui<b>11<span class="sr"> todos</span></b></a><a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg>Boîte<b>4<span class="sr"> todos</span></b></a><a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg>À venir</a><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg>Projets</a><a href="#" aria-current="page" data-aller="aujourdhui.html?vue=plus"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ellipsis"/></svg>Plus</a>
+    </nav>
+  </div>
+  </div>
+  <button type="button" class="scrim " aria-label="Fermer" data-aller="compte"></button>
+  <div class="sheet dialog" role="alertdialog" aria-modal="true" aria-label="Se déconnecter ?">
+    <h2>Se déconnecter ?</h2><p>Les todos seront effacés de cet appareil. Ils restent sur le serveur et reviendront à la prochaine connexion.</p>
+    <div class="dialog__acts"><button type="button" class="btn btn--outline" data-aller="compte">Annuler</button><button type="button" class="btn btn--danger" data-aller="connexion.html?vue=deconnecte">Se déconnecter</button></div>
+  </div>
+</div>
+<div data-ecran="deconnexion-perte" hidden data-nouveau="saisie.html?vue=vide" data-echap="compte">
+  <div class="app" inert>
+  <div class="side">
+    <div class="brand"><i><span class="shape shape--pro" aria-hidden="true"></span><span class="shape shape--perso shape--on" aria-hidden="true"></span></i>Todo</div>
+    <button type="button" class="btn btn--primary" data-aller="saisie.html?vue=vide"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo<kbd>N</kbd></button>
+    <div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="true" data-aller="aujourdhui.html?vue=liste">Tout</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    </div>
+    <nav class="nav" aria-label="Écrans">
+      <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span>Aujourd’hui</span><b>11</b></a>
+<a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span>Boîte de réception</span><b>4</b></a>
+<a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg><span>À venir</span></a>
+<a href="#"  data-aller="en-attente.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hourglass"/></svg><span>En attente</span><b>3</b></a>
+<a href="#"  data-aller="termines.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-check"/></svg><span>Terminés</span></a>
+    </nav>
+    <nav class="nav" aria-label="Projets"><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span>Projets</span></a>
+      <a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Budget 2027</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Refonte du site</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Recrutement</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Administratif</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Travaux cuisine</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Vacances</span></a>
+    </nav>
+    <div class="side__foot">
+      <p class="sync sync--ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-check"/></svg>À jour</p>
+      <p class="sync sync--off"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne, 2 à envoyer</p>
+      <nav class="nav" aria-label="Compte"><a href="#" aria-current="page" data-aller="reglages.html?vue=compte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg><span>Réglages</span></a></nav>
+    </div>
+  </div>
+  <main class="main">
+    <header class="top"><h1>Réglages</h1>
+      <button type="button" class="iconbtn only-mobile" aria-label="Rechercher" data-aller="recherche.html?vue=ouverte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg></button>
+      <button type="button" class="search only-desktop" data-aller="recherche.html?vue=ouverte"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg><span>Rechercher</span><kbd>/</kbd></button>
+    </header>
+    <p class="offline only-mobile"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne. 2 modifications à envoyer.</p>
+    <div class="settings">
+    <section><h2>Compte</h2>
+      <div class="setting"><div><b>camille@example.com</b><p>Connecté sur cet appareil</p></div><button type="button" class="btn btn--outline" data-aller="deconnexion">Se déconnecter</button></div>
+    </section>
+    <section><h2>Appareils connectés</h2><ul><li class="device"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-smartphone"/></svg><div><b>Application sur iPhone</b><p>Cet appareil. Connecté le 4 janvier</p></div></li>
+<li class="device"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-laptop"/></svg><div><b>Safari sur Mac</b><p>Utilisé aujourd’hui à 9:12. Connecté le 5 janvier</p></div><button type="button" class="btn btn--outline" aria-label="Déconnecter Safari sur Mac" data-aller="appareil">Déconnecter</button></li>
+<li class="device"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-laptop"/></svg><div><b>Chrome sur Windows</b><p>Utilisé le 18 décembre à 17:40. Connecté le 2 novembre 2026</p></div><button type="button" class="btn btn--outline" aria-label="Déconnecter Chrome sur Windows" data-aller="appareil">Déconnecter</button></li></ul><button type="button" class="btn btn--ghost btn--start" data-aller="tous">Déconnecter tous les autres appareils</button></section>
+    <section class="only-desktop"><h2>Clavier</h2>
+      <div class="setting"><div><b>Raccourcis</b><p>La touche <kbd>?</kbd> les affiche depuis n’importe quel écran.</p></div><button type="button" class="btn btn--outline" data-aller="raccourcis.html?vue=aide">Voir les raccourcis</button></div>
+    </section>
+  </div>
+  </main>
+  <div class="dock only-mobile">
+    <button type="button" class="addbar" data-aller="saisie.html?vue=vide"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo</button>
+    <nav class="tabs" aria-label="Écrans">
+      <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg>Aujourd’hui<b>11<span class="sr"> todos</span></b></a><a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg>Boîte<b>4<span class="sr"> todos</span></b></a><a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg>À venir</a><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg>Projets</a><a href="#" aria-current="page" data-aller="aujourdhui.html?vue=plus"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ellipsis"/></svg>Plus</a>
+    </nav>
+  </div>
+  </div>
+  <button type="button" class="scrim " aria-label="Fermer" data-aller="compte"></button>
+  <div class="sheet dialog" role="alertdialog" aria-modal="true" aria-label="Se déconnecter et perdre 2 modifications ?">
+    <h2>Se déconnecter et perdre 2 modifications ?</h2><p>Elles n’ont pas encore été envoyées, car cet appareil est hors ligne. Pour les garder, attendez le retour du réseau.</p>
+    <div class="dialog__acts"><button type="button" class="btn btn--outline" data-aller="compte">Annuler</button><button type="button" class="btn btn--danger" data-aller="connexion.html?vue=deconnecte">Se déconnecter</button></div>
+  </div>
+</div>
+<div data-ecran="appareil" hidden data-nouveau="saisie.html?vue=vide" data-echap="compte">
+  <div class="app" inert>
+  <div class="side">
+    <div class="brand"><i><span class="shape shape--pro" aria-hidden="true"></span><span class="shape shape--perso shape--on" aria-hidden="true"></span></i>Todo</div>
+    <button type="button" class="btn btn--primary" data-aller="saisie.html?vue=vide"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo<kbd>N</kbd></button>
+    <div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="true" data-aller="aujourdhui.html?vue=liste">Tout</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    </div>
+    <nav class="nav" aria-label="Écrans">
+      <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span>Aujourd’hui</span><b>11</b></a>
+<a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span>Boîte de réception</span><b>4</b></a>
+<a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg><span>À venir</span></a>
+<a href="#"  data-aller="en-attente.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hourglass"/></svg><span>En attente</span><b>3</b></a>
+<a href="#"  data-aller="termines.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-check"/></svg><span>Terminés</span></a>
+    </nav>
+    <nav class="nav" aria-label="Projets"><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span>Projets</span></a>
+      <a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Budget 2027</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Refonte du site</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Recrutement</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Administratif</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Travaux cuisine</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Vacances</span></a>
+    </nav>
+    <div class="side__foot">
+      <p class="sync sync--ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-check"/></svg>À jour</p>
+      <p class="sync sync--off"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne, 2 à envoyer</p>
+      <nav class="nav" aria-label="Compte"><a href="#" aria-current="page" data-aller="reglages.html?vue=compte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg><span>Réglages</span></a></nav>
+    </div>
+  </div>
+  <main class="main">
+    <header class="top"><h1>Réglages</h1>
+      <button type="button" class="iconbtn only-mobile" aria-label="Rechercher" data-aller="recherche.html?vue=ouverte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg></button>
+      <button type="button" class="search only-desktop" data-aller="recherche.html?vue=ouverte"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg><span>Rechercher</span><kbd>/</kbd></button>
+    </header>
+    <p class="offline only-mobile"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne. 2 modifications à envoyer.</p>
+    <div class="settings">
+    <section><h2>Compte</h2>
+      <div class="setting"><div><b>camille@example.com</b><p>Connecté sur cet appareil</p></div><button type="button" class="btn btn--outline" data-aller="deconnexion">Se déconnecter</button></div>
+    </section>
+    <section><h2>Appareils connectés</h2><ul><li class="device"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-smartphone"/></svg><div><b>Application sur iPhone</b><p>Cet appareil. Connecté le 4 janvier</p></div></li>
+<li class="device"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-laptop"/></svg><div><b>Safari sur Mac</b><p>Utilisé aujourd’hui à 9:12. Connecté le 5 janvier</p></div><button type="button" class="btn btn--outline" aria-label="Déconnecter Safari sur Mac" data-aller="appareil">Déconnecter</button></li>
+<li class="device"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-laptop"/></svg><div><b>Chrome sur Windows</b><p>Utilisé le 18 décembre à 17:40. Connecté le 2 novembre 2026</p></div><button type="button" class="btn btn--outline" aria-label="Déconnecter Chrome sur Windows" data-aller="appareil">Déconnecter</button></li></ul><button type="button" class="btn btn--ghost btn--start" data-aller="tous">Déconnecter tous les autres appareils</button></section>
+    <section class="only-desktop"><h2>Clavier</h2>
+      <div class="setting"><div><b>Raccourcis</b><p>La touche <kbd>?</kbd> les affiche depuis n’importe quel écran.</p></div><button type="button" class="btn btn--outline" data-aller="raccourcis.html?vue=aide">Voir les raccourcis</button></div>
+    </section>
+  </div>
+  </main>
+  <div class="dock only-mobile">
+    <button type="button" class="addbar" data-aller="saisie.html?vue=vide"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo</button>
+    <nav class="tabs" aria-label="Écrans">
+      <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg>Aujourd’hui<b>11<span class="sr"> todos</span></b></a><a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg>Boîte<b>4<span class="sr"> todos</span></b></a><a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg>À venir</a><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg>Projets</a><a href="#" aria-current="page" data-aller="aujourdhui.html?vue=plus"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ellipsis"/></svg>Plus</a>
+    </nav>
+  </div>
+  </div>
+  <button type="button" class="scrim " aria-label="Fermer" data-aller="compte"></button>
+  <div class="sheet dialog" role="alertdialog" aria-modal="true" aria-label="Déconnecter Chrome sur Windows ?">
+    <h2>Déconnecter Chrome sur Windows ?</h2><p>Ses todos seront effacés à sa prochaine ouverture en ligne, avec ses modifications pas encore synchronisées.</p>
+    <div class="dialog__acts"><button type="button" class="btn btn--outline" data-aller="compte">Annuler</button><button type="button" class="btn btn--danger" data-aller="fait">Déconnecter</button></div>
+  </div>
+</div>
+<div data-ecran="tous" hidden data-nouveau="saisie.html?vue=vide" data-echap="compte">
+  <div class="app" inert>
+  <div class="side">
+    <div class="brand"><i><span class="shape shape--pro" aria-hidden="true"></span><span class="shape shape--perso shape--on" aria-hidden="true"></span></i>Todo</div>
+    <button type="button" class="btn btn--primary" data-aller="saisie.html?vue=vide"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo<kbd>N</kbd></button>
+    <div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="true" data-aller="aujourdhui.html?vue=liste">Tout</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    </div>
+    <nav class="nav" aria-label="Écrans">
+      <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span>Aujourd’hui</span><b>11</b></a>
+<a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span>Boîte de réception</span><b>4</b></a>
+<a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg><span>À venir</span></a>
+<a href="#"  data-aller="en-attente.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hourglass"/></svg><span>En attente</span><b>3</b></a>
+<a href="#"  data-aller="termines.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-check"/></svg><span>Terminés</span></a>
+    </nav>
+    <nav class="nav" aria-label="Projets"><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span>Projets</span></a>
+      <a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Budget 2027</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Refonte du site</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Recrutement</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Administratif</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Travaux cuisine</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Vacances</span></a>
+    </nav>
+    <div class="side__foot">
+      <p class="sync sync--ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-check"/></svg>À jour</p>
+      <p class="sync sync--off"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne, 2 à envoyer</p>
+      <nav class="nav" aria-label="Compte"><a href="#" aria-current="page" data-aller="reglages.html?vue=compte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg><span>Réglages</span></a></nav>
+    </div>
+  </div>
+  <main class="main">
+    <header class="top"><h1>Réglages</h1>
+      <button type="button" class="iconbtn only-mobile" aria-label="Rechercher" data-aller="recherche.html?vue=ouverte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg></button>
+      <button type="button" class="search only-desktop" data-aller="recherche.html?vue=ouverte"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg><span>Rechercher</span><kbd>/</kbd></button>
+    </header>
+    <p class="offline only-mobile"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne. 2 modifications à envoyer.</p>
+    <div class="settings">
+    <section><h2>Compte</h2>
+      <div class="setting"><div><b>camille@example.com</b><p>Connecté sur cet appareil</p></div><button type="button" class="btn btn--outline" data-aller="deconnexion">Se déconnecter</button></div>
+    </section>
+    <section><h2>Appareils connectés</h2><ul><li class="device"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-smartphone"/></svg><div><b>Application sur iPhone</b><p>Cet appareil. Connecté le 4 janvier</p></div></li>
+<li class="device"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-laptop"/></svg><div><b>Safari sur Mac</b><p>Utilisé aujourd’hui à 9:12. Connecté le 5 janvier</p></div><button type="button" class="btn btn--outline" aria-label="Déconnecter Safari sur Mac" data-aller="appareil">Déconnecter</button></li>
+<li class="device"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-laptop"/></svg><div><b>Chrome sur Windows</b><p>Utilisé le 18 décembre à 17:40. Connecté le 2 novembre 2026</p></div><button type="button" class="btn btn--outline" aria-label="Déconnecter Chrome sur Windows" data-aller="appareil">Déconnecter</button></li></ul><button type="button" class="btn btn--ghost btn--start" data-aller="tous">Déconnecter tous les autres appareils</button></section>
+    <section class="only-desktop"><h2>Clavier</h2>
+      <div class="setting"><div><b>Raccourcis</b><p>La touche <kbd>?</kbd> les affiche depuis n’importe quel écran.</p></div><button type="button" class="btn btn--outline" data-aller="raccourcis.html?vue=aide">Voir les raccourcis</button></div>
+    </section>
+  </div>
+  </main>
+  <div class="dock only-mobile">
+    <button type="button" class="addbar" data-aller="saisie.html?vue=vide"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo</button>
+    <nav class="tabs" aria-label="Écrans">
+      <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg>Aujourd’hui<b>11<span class="sr"> todos</span></b></a><a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg>Boîte<b>4<span class="sr"> todos</span></b></a><a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg>À venir</a><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg>Projets</a><a href="#" aria-current="page" data-aller="aujourdhui.html?vue=plus"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ellipsis"/></svg>Plus</a>
+    </nav>
+  </div>
+  </div>
+  <button type="button" class="scrim " aria-label="Fermer" data-aller="compte"></button>
+  <div class="sheet dialog" role="alertdialog" aria-modal="true" aria-label="Déconnecter les 2 autres appareils ?">
+    <h2>Déconnecter les 2 autres appareils ?</h2><p>Leurs todos seront effacés à leur prochaine ouverture en ligne, avec leurs modifications pas encore synchronisées.</p>
+    <div class="dialog__acts"><button type="button" class="btn btn--outline" data-aller="compte">Annuler</button><button type="button" class="btn btn--danger" data-aller="seul">Tout déconnecter</button></div>
+  </div>
+</div>
+<div data-ecran="fait" hidden data-nouveau="saisie.html?vue=vide" >
+  <div class="app" >
+  <div class="side">
+    <div class="brand"><i><span class="shape shape--pro" aria-hidden="true"></span><span class="shape shape--perso shape--on" aria-hidden="true"></span></i>Todo</div>
+    <button type="button" class="btn btn--primary" data-aller="saisie.html?vue=vide"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo<kbd>N</kbd></button>
+    <div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="true" data-aller="aujourdhui.html?vue=liste">Tout</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    </div>
+    <nav class="nav" aria-label="Écrans">
+      <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span>Aujourd’hui</span><b>11</b></a>
+<a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span>Boîte de réception</span><b>4</b></a>
+<a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg><span>À venir</span></a>
+<a href="#"  data-aller="en-attente.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hourglass"/></svg><span>En attente</span><b>3</b></a>
+<a href="#"  data-aller="termines.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-check"/></svg><span>Terminés</span></a>
+    </nav>
+    <nav class="nav" aria-label="Projets"><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span>Projets</span></a>
+      <a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Budget 2027</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Refonte du site</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Recrutement</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Administratif</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Travaux cuisine</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Vacances</span></a>
+    </nav>
+    <div class="side__foot">
+      <p class="sync sync--ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-check"/></svg>À jour</p>
+      <p class="sync sync--off"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne, 2 à envoyer</p>
+      <nav class="nav" aria-label="Compte"><a href="#" aria-current="page" data-aller="reglages.html?vue=compte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg><span>Réglages</span></a></nav>
+    </div>
+  </div>
+  <main class="main">
+    <header class="top"><h1>Réglages</h1>
+      <button type="button" class="iconbtn only-mobile" aria-label="Rechercher" data-aller="recherche.html?vue=ouverte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg></button>
+      <button type="button" class="search only-desktop" data-aller="recherche.html?vue=ouverte"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg><span>Rechercher</span><kbd>/</kbd></button>
+    </header>
+    <p class="offline only-mobile"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne. 2 modifications à envoyer.</p>
+    <div class="settings">
+    <section><h2>Compte</h2>
+      <div class="setting"><div><b>camille@example.com</b><p>Connecté sur cet appareil</p></div><button type="button" class="btn btn--outline" data-aller="deconnexion">Se déconnecter</button></div>
+    </section>
+    <section><h2>Appareils connectés</h2><ul><li class="device"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-smartphone"/></svg><div><b>Application sur iPhone</b><p>Cet appareil. Connecté le 4 janvier</p></div></li>
+<li class="device"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-laptop"/></svg><div><b>Safari sur Mac</b><p>Utilisé aujourd’hui à 9:12. Connecté le 5 janvier</p></div><button type="button" class="btn btn--outline" aria-label="Déconnecter Safari sur Mac" data-aller="appareil">Déconnecter</button></li></ul></section>
+    <section class="only-desktop"><h2>Clavier</h2>
+      <div class="setting"><div><b>Raccourcis</b><p>La touche <kbd>?</kbd> les affiche depuis n’importe quel écran.</p></div><button type="button" class="btn btn--outline" data-aller="raccourcis.html?vue=aide">Voir les raccourcis</button></div>
+    </section>
+  </div>
+  </main>
+  <div class="dock only-mobile">
+    <button type="button" class="addbar" data-aller="saisie.html?vue=vide"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo</button>
+    <nav class="tabs" aria-label="Écrans">
+      <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg>Aujourd’hui<b>11<span class="sr"> todos</span></b></a><a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg>Boîte<b>4<span class="sr"> todos</span></b></a><a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg>À venir</a><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg>Projets</a><a href="#" aria-current="page" data-aller="aujourdhui.html?vue=plus"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ellipsis"/></svg>Plus</a>
+    </nav>
+  </div>
+  </div>
+  <div class="toast" role="status"><span>Chrome sur Windows est déconnecté</span></div>
+</div>
+<div data-ecran="seul" hidden data-nouveau="saisie.html?vue=vide" >
+  <div class="app" >
+  <div class="side">
+    <div class="brand"><i><span class="shape shape--pro" aria-hidden="true"></span><span class="shape shape--perso shape--on" aria-hidden="true"></span></i>Todo</div>
+    <button type="button" class="btn btn--primary" data-aller="saisie.html?vue=vide"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo<kbd>N</kbd></button>
+    <div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="true" data-aller="aujourdhui.html?vue=liste">Tout</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    </div>
+    <nav class="nav" aria-label="Écrans">
+      <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span>Aujourd’hui</span><b>11</b></a>
+<a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span>Boîte de réception</span><b>4</b></a>
+<a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg><span>À venir</span></a>
+<a href="#"  data-aller="en-attente.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hourglass"/></svg><span>En attente</span><b>3</b></a>
+<a href="#"  data-aller="termines.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-check"/></svg><span>Terminés</span></a>
+    </nav>
+    <nav class="nav" aria-label="Projets"><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span>Projets</span></a>
+      <a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Budget 2027</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Refonte du site</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Recrutement</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Administratif</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Travaux cuisine</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Vacances</span></a>
+    </nav>
+    <div class="side__foot">
+      <p class="sync sync--ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-check"/></svg>À jour</p>
+      <p class="sync sync--off"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne, 2 à envoyer</p>
+      <nav class="nav" aria-label="Compte"><a href="#" aria-current="page" data-aller="reglages.html?vue=compte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg><span>Réglages</span></a></nav>
+    </div>
+  </div>
+  <main class="main">
+    <header class="top"><h1>Réglages</h1>
+      <button type="button" class="iconbtn only-mobile" aria-label="Rechercher" data-aller="recherche.html?vue=ouverte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg></button>
+      <button type="button" class="search only-desktop" data-aller="recherche.html?vue=ouverte"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg><span>Rechercher</span><kbd>/</kbd></button>
+    </header>
+    <p class="offline only-mobile"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne. 2 modifications à envoyer.</p>
+    <div class="settings">
+    <section><h2>Compte</h2>
+      <div class="setting"><div><b>camille@example.com</b><p>Connecté sur cet appareil</p></div><button type="button" class="btn btn--outline" data-aller="deconnexion">Se déconnecter</button></div>
+    </section>
+    <section><h2>Appareils connectés</h2><ul><li class="device"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-smartphone"/></svg><div><b>Application sur iPhone</b><p>Cet appareil. Connecté le 4 janvier</p></div></li></ul><p class="settings__note">Aucun autre appareil n’est connecté.</p></section>
+    <section class="only-desktop"><h2>Clavier</h2>
+      <div class="setting"><div><b>Raccourcis</b><p>La touche <kbd>?</kbd> les affiche depuis n’importe quel écran.</p></div><button type="button" class="btn btn--outline" data-aller="raccourcis.html?vue=aide">Voir les raccourcis</button></div>
+    </section>
+  </div>
+  </main>
+  <div class="dock only-mobile">
+    <button type="button" class="addbar" data-aller="saisie.html?vue=vide"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo</button>
+    <nav class="tabs" aria-label="Écrans">
+      <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg>Aujourd’hui<b>11<span class="sr"> todos</span></b></a><a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg>Boîte<b>4<span class="sr"> todos</span></b></a><a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg>À venir</a><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg>Projets</a><a href="#" aria-current="page" data-aller="aujourdhui.html?vue=plus"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ellipsis"/></svg>Plus</a>
+    </nav>
+  </div>
+  </div>
+  <div class="toast" role="status"><span>Les autres appareils sont déconnectés</span></div>
+</div>
+<div data-ecran="chargement" hidden data-nouveau="saisie.html?vue=vide" >
+  <div class="app" >
+  <div class="side">
+    <div class="brand"><i><span class="shape shape--pro" aria-hidden="true"></span><span class="shape shape--perso shape--on" aria-hidden="true"></span></i>Todo</div>
+    <button type="button" class="btn btn--primary" data-aller="saisie.html?vue=vide"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo<kbd>N</kbd></button>
+    <div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="true" data-aller="aujourdhui.html?vue=liste">Tout</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    </div>
+    <nav class="nav" aria-label="Écrans">
+      <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span>Aujourd’hui</span><b>11</b></a>
+<a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span>Boîte de réception</span><b>4</b></a>
+<a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg><span>À venir</span></a>
+<a href="#"  data-aller="en-attente.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hourglass"/></svg><span>En attente</span><b>3</b></a>
+<a href="#"  data-aller="termines.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-check"/></svg><span>Terminés</span></a>
+    </nav>
+    <nav class="nav" aria-label="Projets"><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span>Projets</span></a>
+      <a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Budget 2027</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Refonte du site</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Recrutement</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Administratif</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Travaux cuisine</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Vacances</span></a>
+    </nav>
+    <div class="side__foot">
+      <p class="sync sync--ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-check"/></svg>À jour</p>
+      <p class="sync sync--off"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne, 2 à envoyer</p>
+      <nav class="nav" aria-label="Compte"><a href="#" aria-current="page" data-aller="reglages.html?vue=compte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg><span>Réglages</span></a></nav>
+    </div>
+  </div>
+  <main class="main">
+    <header class="top"><h1>Réglages</h1>
+      <button type="button" class="iconbtn only-mobile" aria-label="Rechercher" data-aller="recherche.html?vue=ouverte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg></button>
+      <button type="button" class="search only-desktop" data-aller="recherche.html?vue=ouverte"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg><span>Rechercher</span><kbd>/</kbd></button>
+    </header>
+    <p class="offline only-mobile"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne. 2 modifications à envoyer.</p>
+    <div class="settings">
+    <section><h2>Compte</h2>
+      <div class="setting"><div><b>camille@example.com</b><p>Connecté sur cet appareil</p></div><button type="button" class="btn btn--outline" data-aller="deconnexion">Se déconnecter</button></div>
+    </section>
+    <section><h2>Appareils connectés</h2><p class="settings__note" role="status">Chargement de vos appareils…</p></section>
+    <section class="only-desktop"><h2>Clavier</h2>
+      <div class="setting"><div><b>Raccourcis</b><p>La touche <kbd>?</kbd> les affiche depuis n’importe quel écran.</p></div><button type="button" class="btn btn--outline" data-aller="raccourcis.html?vue=aide">Voir les raccourcis</button></div>
+    </section>
+  </div>
+  </main>
+  <div class="dock only-mobile">
+    <button type="button" class="addbar" data-aller="saisie.html?vue=vide"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo</button>
+    <nav class="tabs" aria-label="Écrans">
+      <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg>Aujourd’hui<b>11<span class="sr"> todos</span></b></a><a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg>Boîte<b>4<span class="sr"> todos</span></b></a><a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg>À venir</a><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg>Projets</a><a href="#" aria-current="page" data-aller="aujourdhui.html?vue=plus"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ellipsis"/></svg>Plus</a>
+    </nav>
+  </div>
+  </div>
+</div>
+<div data-ecran="indisponible" hidden data-nouveau="saisie.html?vue=vide" >
+  <div class="app" >
+  <div class="side">
+    <div class="brand"><i><span class="shape shape--pro" aria-hidden="true"></span><span class="shape shape--perso shape--on" aria-hidden="true"></span></i>Todo</div>
+    <button type="button" class="btn btn--primary" data-aller="saisie.html?vue=vide"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo<kbd>N</kbd></button>
+    <div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="true" data-aller="aujourdhui.html?vue=liste">Tout</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    </div>
+    <nav class="nav" aria-label="Écrans">
+      <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span>Aujourd’hui</span><b>11</b></a>
+<a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span>Boîte de réception</span><b>4</b></a>
+<a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg><span>À venir</span></a>
+<a href="#"  data-aller="en-attente.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hourglass"/></svg><span>En attente</span><b>3</b></a>
+<a href="#"  data-aller="termines.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-check"/></svg><span>Terminés</span></a>
+    </nav>
+    <nav class="nav" aria-label="Projets"><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span>Projets</span></a>
+      <a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Budget 2027</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Refonte du site</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Recrutement</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Administratif</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Travaux cuisine</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Vacances</span></a>
+    </nav>
+    <div class="side__foot">
+      <p class="sync sync--ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-check"/></svg>À jour</p>
+      <p class="sync sync--off"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne, 2 à envoyer</p>
+      <nav class="nav" aria-label="Compte"><a href="#" aria-current="page" data-aller="reglages.html?vue=compte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg><span>Réglages</span></a></nav>
+    </div>
+  </div>
+  <main class="main">
+    <header class="top"><h1>Réglages</h1>
+      <button type="button" class="iconbtn only-mobile" aria-label="Rechercher" data-aller="recherche.html?vue=ouverte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg></button>
+      <button type="button" class="search only-desktop" data-aller="recherche.html?vue=ouverte"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg><span>Rechercher</span><kbd>/</kbd></button>
+    </header>
+    <p class="offline only-mobile"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne. 2 modifications à envoyer.</p>
+    <div class="settings">
+    <section><h2>Compte</h2>
+      <div class="setting"><div><b>camille@example.com</b><p>Connecté sur cet appareil</p></div><button type="button" class="btn btn--outline" data-aller="deconnexion">Se déconnecter</button></div>
+    </section>
+    <section><h2>Appareils connectés</h2><p class="settings__note" role="alert">Liste indisponible pour le moment. Vérifiez votre connexion, puis réessayez.</p><button type="button" class="btn btn--outline btn--start" data-aller="compte">Réessayer</button></section>
+    <section class="only-desktop"><h2>Clavier</h2>
+      <div class="setting"><div><b>Raccourcis</b><p>La touche <kbd>?</kbd> les affiche depuis n’importe quel écran.</p></div><button type="button" class="btn btn--outline" data-aller="raccourcis.html?vue=aide">Voir les raccourcis</button></div>
+    </section>
+  </div>
+  </main>
+  <div class="dock only-mobile">
+    <button type="button" class="addbar" data-aller="saisie.html?vue=vide"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo</button>
+    <nav class="tabs" aria-label="Écrans">
+      <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg>Aujourd’hui<b>11<span class="sr"> todos</span></b></a><a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg>Boîte<b>4<span class="sr"> todos</span></b></a><a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg>À venir</a><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg>Projets</a><a href="#" aria-current="page" data-aller="aujourdhui.html?vue=plus"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ellipsis"/></svg>Plus</a>
+    </nav>
+  </div>
+  </div>
+</div>
+</body>
+</html>
