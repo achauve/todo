@@ -1,0 +1,60 @@
+/**
+ * What the screens read, for `useLiveQuery`. Deleted rows are left out, and
+ * every todo comes with its place (`placeOf`): a screen never reads
+ * `todo.space` nor `todo.projectId`.
+ */
+import { localDay } from "@/lib/dates/use-today";
+import type { CivilDate } from "@/lib/model/civil-date";
+import { placeOf, type Place } from "@/lib/model/place";
+import type { Project, Todo } from "@/lib/model/schema";
+
+import type { LocalDb } from "./db";
+
+/** A todo and where it is. */
+export interface PlacedTodo extends Place {
+  todo: Todo;
+}
+
+/** Every project by identifier, deleted ones included: `placeOf` needs them. */
+export async function readProjects(
+  db: LocalDb,
+): Promise<ReadonlyMap<string, Project>> {
+  return new Map((await db.projects.toArray()).map((row) => [row.id, row]));
+}
+
+/** The todos that `read` gives, but the deleted ones, with their places. */
+export function readPlaced(
+  db: LocalDb,
+  read: () => Promise<Todo[]>,
+): Promise<PlacedTodo[]> {
+  // One transaction: a todo never comes without its project.
+  return db.transaction("r", db.todos, db.projects, async () => {
+    const todos = await read();
+    const projects = await readProjects(db);
+    return todos
+      .filter(({ deletedAt }) => deletedAt === null)
+      .map((todo) => ({ todo, ...placeOf(todo, projects) }));
+  });
+}
+
+/**
+ * What the screen of the day shows: the open todos planned or due by then,
+ * and those done during the day.
+ */
+export function readDay(db: LocalDb, day: CivilDate): Promise<PlacedTodo[]> {
+  return readPlaced(db, async () => {
+    const [planned, due, done] = await Promise.all([
+      db.todos.where("plannedOn").belowOrEqual(day).toArray(),
+      db.todos.where("dueOn").belowOrEqual(day).toArray(),
+      db.todos
+        .where("status")
+        .equals("done")
+        .filter(({ statusAt }) => localDay(new Date(statusAt)) === day)
+        .toArray(),
+    ]);
+    const open = [...planned, ...due].filter(({ status }) => status === "open");
+    return [
+      ...new Map([...open, ...done].map((row) => [row.id, row])).values(),
+    ];
+  });
+}
