@@ -148,3 +148,28 @@ export function restoreProject(
     options,
   );
 }
+
+/**
+ * Changes « Prévu le » of several todos in one gesture. Returns those that
+ * really changed, with the day they had: given back, they undo it.
+ */
+export function planTodos(
+  db: LocalDb,
+  plans: readonly Pick<Todo, "id" | "plannedOn">[],
+  options?: WriteOptions,
+): Promise<Pick<Todo, "id" | "plannedOn">[]> {
+  return write(
+    db,
+    async (tx) => {
+      const before: Pick<Todo, "id" | "plannedOn">[] = [];
+      for (const { id, plannedOn } of plans) {
+        const todo = await tx.get("todos", id);
+        if (await tx.update("todos", id, { plannedOn })) {
+          before.push({ id, plannedOn: todo!.plannedOn });
+        }
+      }
+      return before;
+    },
+    options,
+  );
+}

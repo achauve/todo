@@ -44,14 +44,15 @@ docs/adr/            Décisions d'architecture
 e2e/                 Tests de bout en bout Playwright (*.spec.ts), sur Chromium et sur WebKit au gabarit d'un iPhone
 src/app/             Routes, layout racine (langue, thème, viewport), globals.css (jetons et thème Tailwind)
 src/features/        Écrans, un dossier par domaine
+src/features/todos/  Ligne, groupes et liste de todos, communs à tous les écrans, avec leurs gestes
 src/components/app-shell/  Coque : navigation, en-tête d'écran, filtre d'espace, état de la synchro, état vide
 src/components/pwa/  Installation et mises à jour
 src/components/ui/   Composants shadcn/ui, créés par `pnpm dlx shadcn@latest add <composant>`
 src/db/              Postgres, côté serveur uniquement : connexion, migrations SQL (`migrations/`), données de démonstration, commandes (`cli/`)
 src/lib/             Utilitaires partagés (`cn` dans utils.ts, nom de l'application dans app.ts)
 src/lib/auth/        Protocole de connexion partagé client/serveur, appels des routes par le navigateur
-src/lib/dates/       Calculs sur les jours et lecture des dates en français dans un titre
-src/lib/local-db/    Base locale Dexie et verrou de l'appareil, côté navigateur uniquement
+src/lib/dates/       Jours : calculs, écriture en français (`format.ts`), jour courant (`useToday`), lecture dans un titre
+src/lib/local-db/    Base locale Dexie, gestes, lectures des écrans (`reads.ts`) et verrou de l'appareil, côté navigateur uniquement
 src/lib/sync/        Synchronisation côté navigateur : protocole, moteur, état
 src/lib/model/       Modèle partagé client/serveur : catalogue des tables, schémas Zod, identifiants, espace et projet d'un todo (`placeOf`)
 src/lib/pwa/         Service worker côté page, plateforme, stockage persistant
@@ -70,6 +71,7 @@ src/test/            Initialisation de Vitest
 - Tests unitaires à côté du code testé (`*.test.ts`, `*.test.tsx`), avec Testing Library et des requêtes par rôle accessible.
 - Les tests Postgres ouvrent leur base avec `openTestDatabase` (`src/db/testing.ts`).
 - Une migration fusionnée n'est jamais modifiée : en ajouter une nouvelle dans `src/db/migrations/`, avec le numéro qui suit la dernière de `main`.
+- Un écran de todos lit avec `src/lib/local-db/reads.ts` et affiche avec `TodoList`, `TodoGroup` et `TodoRow`. Un geste fait sur une ligne passe par `useTodoActions`, qui affiche « Annuler » (`useUndo`).
 - `src/db/` et `src/server/` ne doivent pas être importés depuis le code du navigateur.
 - Connexion ([docs/auth.md](docs/auth.md)) : toute route qui lit ou écrit des données commence par `requireSession` ; toute écriture locale commence par `refuseIfLocked`, dans sa transaction. Aucun e-mail réel en développement ni en test.
 - Une commande de `src/db/cli/` qui échoue passe par `formatFailure` : ni valeur, ni adresse de base dans sa sortie, lisible dans les journaux publics de la CI.
