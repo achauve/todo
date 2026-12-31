@@ -129,7 +129,6 @@ test("goes back only once, however fast it is closed", async ({
   page,
   isMobile,
 }) => {
-  test.skip(isMobile, "The second tap falls on the list, not on the detail.");
   await openWith(
     page,
     { todos: [sampleTodo({ title: "Relire", plannedOn: PLANNED_ON })] },
@@ -156,7 +155,12 @@ test("goes back only once, however fast it is closed", async ({
 
   // And it closes again after that.
   await row.click();
-  await detail.getByRole("button", { name: "Supprimer le todo" }).dblclick();
+  await detail
+    .getByRole("button", { name: "Supprimer le todo" })
+    .evaluate((button: HTMLElement) => {
+      button.click();
+      button.click();
+    });
   await expect(detail).toHaveCount(0);
   await expect(page.getByText(/^Supprimé/)).toBeVisible();
   await expect(heading).toBeVisible();
