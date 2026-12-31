@@ -98,7 +98,7 @@ export function newSignInMessage(input: {
     "Bonjour,",
     `Un appareil vient de se connecter à votre compte : ${what}, ${when}.`,
     "C'était vous ? Il n'y a rien à faire.",
-    "Sinon, ouvrez l'application, puis la page Compte, et déconnectez cet appareil.",
+    "Sinon, ouvrez l'application, puis la page Réglages, et déconnectez cet appareil.",
   ];
   const lines = paragraphs.map(
     (text) =>

@@ -1,14 +1,19 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 
-import { APP_NAME } from "@/lib/app";
-import { ACCOUNT_PAGE } from "@/lib/auth/protocol";
+import { EmptyState } from "@/components/app-shell/empty-state";
+import { PageHeader } from "@/components/app-shell/page-header";
 
-/** Empty home page, until the shell and the screens arrive. */
-export default function HomePage() {
+export const metadata: Metadata = { title: "Aujourd’hui" };
+
+/** Empty until ticket #16. */
+export default function TodayPage() {
   return (
-    <main className="mx-auto max-w-2xl px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)]">
-      <h1 className="text-2xl font-semibold">{APP_NAME}</h1>
-      <Link href={ACCOUNT_PAGE}>Compte</Link>
-    </main>
+    <>
+      <PageHeader title="Aujourd’hui" />
+      <EmptyState title="Cet écran arrive bientôt">
+        Il montrera les todos prévus aujourd’hui, les échéances du jour et les
+        retards.
+      </EmptyState>
+    </>
   );
 }

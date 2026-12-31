@@ -19,6 +19,8 @@ Un code à usage unique envoyé par e-mail, un seul compte, défini par l'enviro
 
 Toute adresse reçoit la même réponse, au même rythme : la page ne dit pas laquelle a un compte. L'e-mail part après la réponse. Un envoi raté n'est donc visible que dans les journaux ; « Renvoyer un code » le rattrape.
 
+Contrepartie du plafond par adresse : quelqu'un qui la connaît peut l'épuiser, et empêcher une nouvelle connexion pendant un jour. Les appareils déjà connectés ne sont pas touchés.
+
 Chaque nouvelle connexion est signalée par e-mail au compte.
 
 ## La garde
@@ -42,7 +44,7 @@ L'état est dans la table locale `meta` (`src/lib/local-db/device.ts`).
 
 - Toute écriture locale appelle `refuseIfLocked` en premier, dans une transaction qui couvre `db.meta`.
 - Tout appel au serveur lit `signInId` avant de partir et confie un `401` à `applyRefusal`, qui verrouille ou vide l'appareil. Une réponse en retard à la session précédente est ignorée.
-- À la déconnexion, l'appareil envoie d'abord ses modifications en attente, pendant dix secondes au plus. Il se vide ensuite, avant de prévenir le serveur. Sans réseau, la page de connexion redemande la fin de la session jusqu'à confirmation.
+- À la déconnexion, l'appareil envoie d'abord ses modifications en attente, pendant dix secondes au plus. S'il en reste, l'écran dit combien et redemande. Il se vide ensuite, avant de prévenir le serveur. Sans réseau, la page de connexion redemande la fin de la session jusqu'à confirmation.
 - Le verrou ferme l'application, il ne chiffre pas la base locale.
 
 Changer `AUTH_EMAIL` ou `AUTH_SECRET` termine toutes les sessions : chaque appareil redemande un code, sans rien perdre.

@@ -14,7 +14,7 @@ import { createTodo } from "@/lib/local-db/gestures";
 import { sampleTodo } from "@/lib/model/samples";
 import { SYNC_PATHS } from "@/lib/sync/protocol";
 
-import { AccountScreen } from "./account-screen";
+import { AccountSection } from "./account-section";
 import { SignInGate } from "./sign-in-gate";
 import { mockRoutes } from "./testing";
 
@@ -38,7 +38,7 @@ const PHONE = device({});
 const show = () =>
   render(
     <SignInGate>
-      <AccountScreen />
+      <AccountSection />
     </SignInGate>,
   );
 
@@ -132,6 +132,7 @@ it("signs out after asking, which empties the device", async () => {
   );
   fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
   expect(await db.todos.count()).toBe(1);
+  expect(screen.getByRole("button", { name: "Se déconnecter" })).toHaveFocus();
   fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }));
   fireEvent.click(
     screen.getByRole("button", { name: "Se déconnecter et effacer" }),
@@ -142,7 +143,7 @@ it("signs out after asking, which empties the device", async () => {
   expect(await db.todos.count()).toBe(0);
 });
 
-it("sends what still waits before it empties the device", async () => {
+it("sends what still waits, and asks again before losing what did not leave", async () => {
   mockRoutes({ devices: [{ body: { devices: [MAC] } }] });
   await createTodo(db, { title: "Un", place: { space: "pro" } });
   const routes = globalThis.fetch;
@@ -158,10 +159,28 @@ it("sends what still waits before it empties the device", async () => {
   fireEvent.click(
     screen.getByRole("button", { name: "Se déconnecter et effacer" }),
   );
+  const question = /^Une modification n’a pas pu être envoyée/;
+  expect(await screen.findByRole("group", { name: question })).toBeVisible();
+  expect(sent).toEqual([1]);
+  expect(screen.getByRole("button", { name: "Annuler" })).toHaveFocus();
+  expect((await readDeviceState(db)).lock).toBe("open");
+  expect(await db.mutations.count()).toBe(1);
+
+  fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+  const signOut = screen.getByRole("button", { name: "Se déconnecter" });
+  expect(signOut).toHaveFocus();
+  fireEvent.click(signOut);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Se déconnecter et effacer" }),
+  );
+  // Out of use while the changes leave, but still where the keyboard is.
+  const waiting = screen.getByRole("button", { name: "Se déconnecter" });
+  expect(waiting).toHaveFocus();
+  expect(waiting).toHaveAttribute("aria-disabled", "true");
+  await screen.findByRole("group", { name: question });
+  fireEvent.click(screen.getByRole("button", { name: "Effacer quand même" }));
   await waitFor(async () =>
     expect((await readDeviceState(db)).lock).toBe("signedOut"),
   );
-  // Without an answer, the device is emptied all the same.
-  expect(sent).toEqual([1]);
   expect(await db.mutations.count()).toBe(0);
 });

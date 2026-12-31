@@ -44,6 +44,8 @@ docs/adr/            Décisions d'architecture
 e2e/                 Tests de bout en bout Playwright (*.spec.ts), sur Chromium et sur WebKit au gabarit d'un iPhone
 src/app/             Routes, layout racine (langue, thème, viewport), globals.css (jetons et thème Tailwind)
 src/features/        Écrans, un dossier par domaine
+src/components/app-shell/  Coque : navigation, en-tête d'écran, filtre d'espace, état de la synchro, état vide
+src/components/pwa/  Installation et mises à jour
 src/components/ui/   Composants shadcn/ui, créés par `pnpm dlx shadcn@latest add <composant>`
 src/db/              Postgres, côté serveur uniquement : connexion, migrations SQL (`migrations/`), données de démonstration, commandes (`cli/`)
 src/lib/             Utilitaires partagés (`cn` dans utils.ts, nom de l'application dans app.ts)
@@ -52,6 +54,8 @@ src/lib/dates/       Calculs sur les jours et lecture des dates en français dan
 src/lib/local-db/    Base locale Dexie et verrou de l'appareil, côté navigateur uniquement
 src/lib/sync/        Synchronisation côté navigateur : protocole, moteur, état
 src/lib/model/       Modèle partagé client/serveur : catalogue des tables, schémas Zod, identifiants, espace et projet d'un todo (`placeOf`)
+src/lib/pwa/         Service worker côté page, plateforme, stockage persistant
+src/service-worker/  Le service worker, écrit dans `public/sw.js` par `pnpm build`
 src/server/          Code des routes, côté serveur uniquement : connexion et garde (`auth/`), réponses HTTP, journaux
 src/test/            Initialisation de Vitest
 ```
@@ -61,7 +65,7 @@ src/test/            Initialisation de Vitest
 ## Règles de code
 
 - TypeScript `strict` ; importer avec l'alias `@/` d'un dossier à l'autre, en relatif (`./`, `../`) dans le même module (par exemple tout `src/db/`).
-- Styles avec les classes Tailwind et les jetons de `src/app/globals.css` (`bg-background`, `text-muted-foreground`…) ; composer les classes conditionnelles avec `cn`. Les jetons actuels sont les neutres de shadcn/ui, en attendant ceux de `design/`.
+- Styles avec les classes Tailwind et les jetons de `src/app/globals.css` (`bg-background`, `text-muted-foreground`…) ; composer les classes conditionnelles avec `cn`. Les jetons sont copiés de `design/mockups/tokens.css`, qui fait foi.
 - Le thème suit celui du système : la classe `.dark` est posée sur `<html>` par le script du layout racine.
 - Tests unitaires à côté du code testé (`*.test.ts`, `*.test.tsx`), avec Testing Library et des requêtes par rôle accessible.
 - Les tests Postgres ouvrent leur base avec `openTestDatabase` (`src/db/testing.ts`).
@@ -89,3 +93,12 @@ Décrite dans `docs/adr/0002-sync-conflicts.md`.
 - L'état de la synchro se lit avec `useSyncState` (`src/lib/sync/hooks.tsx`).
 - Une règle de conflit a son test dans `src/server/sync/conflicts.pgtest.ts`.
 - Toute évolution des lignes ou du protocole relève `SYNC_SCHEMA_VERSION` ; si l'ancien code ne sait pas la lire, `MIN_CLIENT_SCHEMA_VERSION` aussi.
+
+## Écrans et mode hors ligne
+
+- Un écran est une page statique de `src/app/(app)/`, qui commence par `PageHeader`. Ajouter son chemin à `scripts/screens.mjs`, sinon il ne s'ouvre pas hors ligne ; un test compare la liste aux pages. Une adresse avec paramètre (`/projets/[id]`) n'est pas prérendue : passer l'identifiant dans `?id=`.
+- Le menu est dans `src/components/app-shell/navigation.ts`.
+- Le filtre se lit avec `useSpaceFilter` et s'applique avec `isInFilter`, à l'espace donné par `placeOf`.
+- Une lecture de la base locale passe par `useLiveQuery` (`src/lib/local-db/use-live-query.ts`), avec une fonction stable d'un rendu à l'autre.
+- Le service worker n'existe que dans un build de production : `pnpm build && pnpm start`. Aucune réponse d'API n'est gardée par lui. Une nouvelle version attend « Mettre à jour » : la page ne se recharge jamais seule.
+- Icônes : `node scripts/generate-icons.mjs`, à relancer seulement si la marque change.

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -12,41 +11,82 @@ import { deviceName } from "@/lib/auth/device-name";
 import type { Device, DisconnectRequest } from "@/lib/auth/protocol";
 import { getLocalDb } from "@/lib/local-db/db";
 import { applyRefusal, signOutDevice } from "@/lib/local-db/device";
+import { countPendingGestures } from "@/lib/local-db/mutations";
 import { useDeviceState } from "@/lib/local-db/use-device-state";
 import { sendPendingChanges } from "@/lib/sync/instance";
 
-import { ConfirmButton } from "./confirm-button";
-import { BUTTON, PAGE } from "./styles";
+import { ConfirmButton, Confirmation } from "./confirm-button";
+import { BUTTON } from "./styles";
 
 /**
  * The account: its address, its connected devices, signing out. Behind the
- * gate, which leaves for the sign-in page as soon as the device locks. Plain
- * on purpose: its design comes with the mockups of ticket #4.
+ * gate, which leaves for the sign-in page as soon as the device locks.
  */
-export function AccountScreen() {
+export function AccountSection() {
   const state = useDeviceState();
-  const [isSigningOut, setIsSigningOut] = useState(false);
   if (state?.lock !== "open") return null;
   return (
-    <main className={PAGE}>
-      <Link href="/">Retour</Link>
-      <h1 className="text-2xl font-semibold">Compte</h1>
+    <section aria-labelledby="account" className="flex flex-col gap-4">
+      <h2 id="account" className="text-lg font-semibold">
+        Compte
+      </h2>
       <p className="wrap-anywhere">Vous êtes connecté avec {state.email}.</p>
       <ConnectedDevices signInId={state.signInId} />
+      <SignOut />
+    </section>
+  );
+}
+
+/**
+ * Signing out empties the device: what still waits is sent first. When it
+ * cannot leave, the person decides whether to lose it.
+ */
+function SignOut() {
+  const [step, setStep] = useState<"idle" | "sending" | { unsent: number }>(
+    "idle",
+  );
+  const [isBack, setIsBack] = useState(false);
+
+  async function sendThenSignOut() {
+    setStep("sending");
+    const db = getLocalDb();
+    await sendPendingChanges();
+    const unsent = await countPendingGestures(db);
+    if (unsent > 0) setStep({ unsent });
+    else await signOutDevice(db);
+  }
+
+  if (typeof step === "object") {
+    return (
+      <Confirmation
+        question={
+          step.unsent === 1
+            ? "Une modification n’a pas pu être envoyée. Elle sera perdue si vous effacez cet appareil maintenant."
+            : `${step.unsent} modifications n’ont pas pu être envoyées. Elles seront perdues si vous effacez cet appareil maintenant.`
+        }
+        confirmLabel="Effacer quand même"
+        onCancel={() => {
+          setStep("idle");
+          setIsBack(true);
+        }}
+        onConfirm={() => void signOutDevice(getLocalDb())}
+      />
+    );
+  }
+  return (
+    <>
       <ConfirmButton
         label="Se déconnecter"
-        question="Se déconnecter efface les todos de cet appareil. Ils restent sur le serveur, sauf les modifications pas encore synchronisées, qui seront perdues."
+        question="Se déconnecter efface les todos de cet appareil. Ils restent sur le serveur."
         confirmLabel="Se déconnecter et effacer"
-        disabled={isSigningOut}
-        onConfirm={() => {
-          setIsSigningOut(true);
-          void sendPendingChanges().then(() => signOutDevice(getLocalDb()));
-        }}
+        disabled={step === "sending"}
+        focusOnMount={isBack}
+        onConfirm={() => void sendThenSignOut()}
       />
       <p role="status">
-        {isSigningOut ? "Envoi des dernières modifications…" : null}
+        {step === "sending" ? "Envoi des dernières modifications…" : null}
       </p>
-    </main>
+    </>
   );
 }
 
@@ -107,9 +147,9 @@ function ConnectedDevices({ signInId }: { signInId: string }) {
       aria-labelledby="connected-devices"
       className="flex flex-col gap-3"
     >
-      <h2 id="connected-devices" className="text-lg font-semibold">
+      <h3 id="connected-devices" className="font-semibold">
         Appareils connectés
-      </h2>
+      </h3>
       <p role="status">
         {devices === "loading" ? "Chargement de vos appareils…" : message}
       </p>
