@@ -28,6 +28,9 @@ next-env.d.ts
 /data
 *.dump
 
+# sign-in emails captured in development and tests
+/.mail-outbox/
+
 # env files: only the example, with fake values, is committed
 .env*
 !.env.example

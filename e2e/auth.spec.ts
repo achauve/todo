@@ -1,0 +1,105 @@
+import { expect } from "@playwright/test";
+
+import { E2E_ACCOUNT, askForCode, signIn, test } from "./auth";
+import { E2E_EMAIL } from "./auth-env";
+
+test("signs in with the code of the email, and stays signed in", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await expect(page).toHaveURL("/connexion");
+  const code = await askForCode(page);
+
+  await page
+    .getByLabel("Code de connexion")
+    .fill(code === "000000" ? "000001" : "000000");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+    "Code incorrect. Il vous reste 2 essais.",
+  );
+  await page.getByLabel("Code de connexion").fill(code);
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Todo");
+
+  const [cookie] = await context.cookies();
+  expect(cookie).toMatchObject({
+    name: "todo_session",
+    httpOnly: true,
+    sameSite: "Lax",
+  });
+
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Todo");
+  await page.goto("/connexion");
+  await expect(page).toHaveURL("/");
+});
+
+test("signs out: the device closes, and the session ends on the server", async ({
+  page,
+  context,
+  database,
+}) => {
+  await signIn(page, database);
+  await page.getByRole("link", { name: "Compte" }).click();
+  await expect(page.getByText(E2E_EMAIL)).toBeVisible();
+
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await page.getByRole("button", { name: "Se déconnecter et effacer" }).click();
+  await expect(page).toHaveURL("/connexion");
+  await expect(page.getByText("Vous êtes déconnecté.")).toBeVisible();
+  await expect.poll(() => context.cookies()).toEqual([]);
+  const { rows } = await database.query(
+    "select revoked_at from auth_sessions where account_id = $1",
+    [E2E_ACCOUNT],
+  );
+  expect(rows[0].revoked_at).not.toBeNull();
+
+  await page.goBack();
+  await expect(page).toHaveURL("/connexion");
+});
+
+test("disconnects another device, which empties itself", async ({
+  page,
+  browser,
+  database,
+}) => {
+  await signIn(page, database);
+  const other = await (await browser.newContext()).newPage();
+  await signIn(other, database);
+
+  await page.goto("/compte");
+  const list = page.getByRole("list", { name: "Appareils connectés" });
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  await list.getByRole("button", { name: /^Déconnecter / }).click();
+  await list.getByRole("button", { name: "Déconnecter", exact: true }).click();
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+
+  await other.goto("/compte");
+  await expect(other).toHaveURL("/connexion");
+  await expect(
+    other.getByText("Cet appareil a été déconnecté depuis un autre."),
+  ).toBeVisible();
+  await page.reload();
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await other.context().close();
+});
+
+test("locks once the session is over, and opens again with a code", async ({
+  page,
+  database,
+}) => {
+  await signIn(page, database);
+  await database.query(
+    "update auth_sessions set expires_at = now() where account_id = $1",
+    [E2E_ACCOUNT],
+  );
+  await page.goto("/compte");
+  await expect(page).toHaveURL("/connexion");
+  await expect(page.getByText("Votre session a expiré.")).toBeVisible();
+  await expect(page.getByLabel("Adresse e-mail")).toHaveValue(E2E_EMAIL);
+  await page.goto("/");
+  await expect(page).toHaveURL("/connexion");
+
+  await signIn(page, database);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Todo");
+});
