@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { UndoProvider } from "@/components/undo";
 import type { Device } from "@/lib/auth/protocol";
 import { getLocalDb } from "@/lib/local-db/db";
 import { openDevice, readDeviceState } from "@/lib/local-db/device";
@@ -38,7 +39,9 @@ const PHONE = device({});
 const show = () =>
   render(
     <SignInGate>
-      <AccountSection />
+      <UndoProvider>
+        <AccountSection />
+      </UndoProvider>
     </SignInGate>,
   );
 
@@ -60,7 +63,7 @@ it("shows the address and the connected devices", async () => {
   });
   const [current, other] = within(list).getAllByRole("listitem");
   expect(current).toHaveTextContent("Safari sur Mac");
-  expect(current).toHaveTextContent("cet appareil");
+  expect(current).toHaveTextContent("Cet appareil. Connecté le");
   expect(within(current!).queryByRole("button")).toBeNull();
   expect(other).toHaveTextContent("Application sur iPhone");
 });
@@ -81,9 +84,14 @@ it("disconnects another device after asking, then reads the list again", async (
   );
   expect(routes.sentTo("disconnect")).toEqual([]);
   fireEvent.click(screen.getByRole("button", { name: "Déconnecter" }));
-  expect(await screen.findByText(/Déconnexion faite/)).toBeVisible();
+  expect(
+    await screen.findByText("Application sur iPhone est déconnecté"),
+  ).toBeVisible();
   expect(routes.sentTo("disconnect")).toEqual([{ id: PHONE.id }]);
+  expect(await screen.findByText(/^Aucun autre appareil/)).toBeVisible();
   expect(screen.queryByText("Application sur iPhone")).toBeNull();
+  // It cannot be undone.
+  expect(screen.queryByRole("button", { name: "Annuler" })).toBeNull();
 });
 
 it("disconnects all the others at once", async () => {
@@ -124,26 +132,28 @@ it.each([
   expect(screen.queryByRole("heading", { name: "Compte" })).toBeNull();
 });
 
+const dialog = async (name: string) =>
+  within(await screen.findByRole("dialog", { name }));
+
 it("signs out after asking, which empties the device", async () => {
   mockRoutes({ devices: [{ body: { devices: [MAC] } }] });
   show();
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Se déconnecter" }),
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+  const signOut = await screen.findByRole("button", { name: "Se déconnecter" });
+  fireEvent.click(signOut);
+  let question = await dialog("Se déconnecter ?");
+  fireEvent.click(question.getByRole("button", { name: "Annuler" }));
   expect(await db.todos.count()).toBe(1);
-  expect(screen.getByRole("button", { name: "Se déconnecter" })).toHaveFocus();
-  fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }));
-  fireEvent.click(
-    screen.getByRole("button", { name: "Se déconnecter et effacer" }),
-  );
+  await waitFor(() => expect(signOut).toHaveFocus());
+  fireEvent.click(signOut);
+  question = await dialog("Se déconnecter ?");
+  fireEvent.click(question.getByRole("button", { name: "Se déconnecter" }));
   await waitFor(() =>
     expect(router.replace).toHaveBeenCalledWith("/connexion"),
   );
   expect(await db.todos.count()).toBe(0);
 });
 
-it("sends what still waits, and asks again before losing what did not leave", async () => {
+it("sends what still waits, and says what would be lost when it cannot", async () => {
   mockRoutes({ devices: [{ body: { devices: [MAC] } }] });
   await createTodo(db, { title: "Un", place: { space: "pro" } });
   const routes = globalThis.fetch;
@@ -156,29 +166,16 @@ it("sends what still waits, and asks again before losing what did not leave", as
   fireEvent.click(
     await screen.findByRole("button", { name: "Se déconnecter" }),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Se déconnecter et effacer" }),
-  );
-  const question = /^Une modification n’a pas pu être envoyée/;
-  expect(await screen.findByRole("group", { name: question })).toBeVisible();
+  let question = await dialog("Se déconnecter et perdre 1 modification ?");
   expect(sent).toEqual([1]);
-  expect(screen.getByRole("button", { name: "Annuler" })).toHaveFocus();
   expect((await readDeviceState(db)).lock).toBe("open");
-  expect(await db.mutations.count()).toBe(1);
 
-  fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
-  const signOut = screen.getByRole("button", { name: "Se déconnecter" });
-  expect(signOut).toHaveFocus();
-  fireEvent.click(signOut);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Se déconnecter et effacer" }),
-  );
-  // Out of use while the changes leave, but still where the keyboard is.
-  const waiting = screen.getByRole("button", { name: "Se déconnecter" });
-  expect(waiting).toHaveFocus();
-  expect(waiting).toHaveAttribute("aria-disabled", "true");
-  await screen.findByRole("group", { name: question });
-  fireEvent.click(screen.getByRole("button", { name: "Effacer quand même" }));
+  // Another tab writes while the question is asked: it is asked again.
+  await createTodo(db, { title: "Deux", place: { space: "pro" } });
+  fireEvent.click(question.getByRole("button", { name: "Se déconnecter" }));
+  question = await dialog("Se déconnecter et perdre 2 modifications ?");
+  expect(await db.mutations.count()).toBe(2);
+  fireEvent.click(question.getByRole("button", { name: "Se déconnecter" }));
   await waitFor(async () =>
     expect((await readDeviceState(db)).lock).toBe("signedOut"),
   );

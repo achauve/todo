@@ -50,7 +50,10 @@ test("signs out: the device closes, and the session ends on the server", async (
   await expect(page.getByText(E2E_EMAIL)).toBeVisible();
 
   await page.getByRole("button", { name: "Se déconnecter" }).click();
-  await page.getByRole("button", { name: "Se déconnecter et effacer" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Se déconnecter" })
+    .click();
   await expect(page).toHaveURL("/connexion");
   await expect(page.getByText("Vous êtes déconnecté.")).toBeVisible();
   await expect.poll(() => context.cookies()).toEqual([]);
@@ -72,7 +75,10 @@ test("signs in again with a sign-out still to confirm, and stays signed in", asy
   await page.route("**/api/auth/logout", (route) => route.abort());
   await page.goto("/reglages");
   await page.getByRole("button", { name: "Se déconnecter" }).click();
-  await page.getByRole("button", { name: "Se déconnecter et effacer" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Se déconnecter" })
+    .click();
   await expect(page).toHaveURL("/connexion");
   await expect(page.getByText("Vous êtes déconnecté.")).toBeVisible();
 
@@ -105,7 +111,10 @@ test("disconnects another device, which empties itself", async ({
   const list = page.getByRole("list", { name: "Appareils connectés" });
   await expect(list.getByRole("listitem")).toHaveCount(2);
   await list.getByRole("button", { name: /^Déconnecter / }).click();
-  await list.getByRole("button", { name: "Déconnecter", exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Déconnecter" })
+    .click();
   await expect(list.getByRole("listitem")).toHaveCount(1);
 
   await other.goto("/reglages");

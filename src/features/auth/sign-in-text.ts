@@ -1,5 +1,4 @@
 /** Texts of the sign-in page. None says whether an address has an account. */
-import { CODE_VALIDITY_MINUTES } from "@/lib/auth/protocol";
 
 export const INVALID_EMAIL =
   "Saisissez une adresse e-mail complète, par exemple prenom@exemple.fr.";
@@ -11,9 +10,6 @@ export const CODE_EXPIRED =
   "Ce code n'est plus valable. Demandez-en un nouveau.";
 export const DEVICE_UNAVAILABLE =
   "Cet appareil n'a pas pu enregistrer la connexion. Rechargez l'application, puis demandez un nouveau code.";
-
-export const codeSent = (email: string) =>
-  `Si un compte existe pour ${email}, un code à six chiffres vient de lui être envoyé. Il est valable ${CODE_VALIDITY_MINUTES}\u00a0minutes.`;
 
 export function invalidCode(attemptsLeft: number): string {
   if (attemptsLeft === 0) return CODE_EXPIRED;

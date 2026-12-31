@@ -103,7 +103,11 @@ describe("signing in", () => {
     await askForCode();
     await typeCode("123456");
     expect(await screen.findByRole("alert")).toHaveTextContent(text);
-    expect(screen.getByLabelText("Code de connexion")).toBeInvalid();
+    const field = screen.getByLabelText<HTMLInputElement>("Code de connexion");
+    expect(field).toBeInvalid();
+    // The next key replaces it.
+    expect(field).toHaveFocus();
+    expect(field.selectionEnd! - field.selectionStart!).toBe(6);
     expect((await readDeviceState(db)).lock).toBe("neverSignedIn");
   });
 
@@ -154,7 +158,9 @@ describe("on a device that is not open", () => {
       await screen.findByRole("button", { name: "Effacer cet appareil" }),
     );
     expect(await db.todos.count()).toBe(1);
-    expect(screen.getByRole("button", { name: "Annuler" })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Annuler" })).toHaveFocus(),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Effacer" }));
     expect(await screen.findByText(/Vous êtes déconnecté/)).toBeVisible();
     expect(await db.todos.count()).toBe(0);
