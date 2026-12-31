@@ -1,0 +1,40 @@
+# dependencies
+/node_modules
+.pnpm-debug.log*
+
+# testing
+/coverage
+/playwright-report/
+/playwright-results.json
+/test-results/
+/blob-report/
+/playwright/.cache/
+
+# next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+
+# typescript
+*.tsbuildinfo
+
+# claude code: worktrees and files that belong to one machine
+/.claude/worktrees/
+/.claude/settings.local.json
+/.claude/launch.json
+
+# local working files and database copies, which may hold personal data
+/data
+*.dump
+
+# env files: only the example, with fake values, is committed
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+# misc
+.DS_Store
+*.pem

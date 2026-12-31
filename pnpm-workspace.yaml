@@ -1,0 +1,12 @@
+# A version published less than 3 days ago is not installed (the unit is the
+# minute): most compromised releases are found and removed from the registry
+# within hours. It applies to transitive dependencies and to the lockfile too:
+# `pnpm install --frozen-lockfile` fails on a younger version.
+minimumReleaseAge: 4320
+
+# Install scripts that are deliberately not run: none is allowed (an install
+# fails when a dependency with a script is not listed here).
+allowBuilds:
+  esbuild: false
+  sharp: false
+  unrs-resolver: false
