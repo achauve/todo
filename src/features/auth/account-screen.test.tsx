@@ -10,7 +10,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Device } from "@/lib/auth/protocol";
 import { getLocalDb } from "@/lib/local-db/db";
 import { openDevice, readDeviceState } from "@/lib/local-db/device";
+import { createTodo } from "@/lib/local-db/gestures";
 import { sampleTodo } from "@/lib/model/samples";
+import { SYNC_PATHS } from "@/lib/sync/protocol";
 
 import { AccountScreen } from "./account-screen";
 import { SignInGate } from "./sign-in-gate";
@@ -138,4 +140,28 @@ it("signs out after asking, which empties the device", async () => {
     expect(router.replace).toHaveBeenCalledWith("/connexion"),
   );
   expect(await db.todos.count()).toBe(0);
+});
+
+it("sends what still waits before it empties the device", async () => {
+  mockRoutes({ devices: [{ body: { devices: [MAC] } }] });
+  await createTodo(db, { title: "Un", place: { space: "pro" } });
+  const routes = globalThis.fetch;
+  const sent: number[] = [];
+  vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
+    if (path === SYNC_PATHS.push) sent.push(await db.mutations.count());
+    return routes(path, init);
+  });
+  show();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Se déconnecter" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Se déconnecter et effacer" }),
+  );
+  await waitFor(async () =>
+    expect((await readDeviceState(db)).lock).toBe("signedOut"),
+  );
+  // Without an answer, the device is emptied all the same.
+  expect(sent).toEqual([1]);
+  expect(await db.mutations.count()).toBe(0);
 });

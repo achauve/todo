@@ -16,13 +16,15 @@ export const PROJECT_NAME_MAX_LENGTH = 120;
 export const TITLE_MAX_LENGTH = 300;
 export const NOTE_MAX_LENGTH = 10_000;
 
-const idSchema = z.uuid();
+export const idSchema = z.uuid();
 
 /** Instant, ISO 8601 with an offset. Its year has four digits in UTC. */
-const timestampSchema = z.iso.datetime({ offset: true }).refine((value) => {
-  const year = new Date(value).getUTCFullYear();
-  return year >= 1 && year <= 9999;
-}, "The year must be between 1 and 9999");
+export const timestampSchema = z.iso
+  .datetime({ offset: true })
+  .refine((value) => {
+    const year = new Date(value).getUTCFullYear();
+    return year >= 1 && year <= 9999;
+  }, "The year must be between 1 and 9999");
 
 /** Postgres stores no null character. */
 const storable = (value: string) => !value.includes("\0");
@@ -128,6 +130,11 @@ export type Todo = z.infer<typeof todoSchema>;
 /** Row type of each synchronised table. */
 export type Rows = {
   [Table in TableName]: z.infer<(typeof ROW_SCHEMAS)[Table]>;
+};
+
+/** Columns of a row that say something of it, without the sync columns. */
+export type Fields = {
+  [Table in TableName]: Omit<Rows[Table], keyof typeof syncShape>;
 };
 
 /** Sync columns of a row created on this device and not synchronised yet. */

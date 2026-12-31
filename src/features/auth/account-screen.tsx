@@ -13,6 +13,7 @@ import type { Device, DisconnectRequest } from "@/lib/auth/protocol";
 import { getLocalDb } from "@/lib/local-db/db";
 import { applyRefusal, signOutDevice } from "@/lib/local-db/device";
 import { useDeviceState } from "@/lib/local-db/use-device-state";
+import { sendPendingChanges } from "@/lib/sync/instance";
 
 import { ConfirmButton } from "./confirm-button";
 import { BUTTON, PAGE } from "./styles";
@@ -24,6 +25,7 @@ import { BUTTON, PAGE } from "./styles";
  */
 export function AccountScreen() {
   const state = useDeviceState();
+  const [isSigningOut, setIsSigningOut] = useState(false);
   if (state?.lock !== "open") return null;
   return (
     <main className={PAGE}>
@@ -35,8 +37,15 @@ export function AccountScreen() {
         label="Se déconnecter"
         question="Se déconnecter efface les todos de cet appareil. Ils restent sur le serveur, sauf les modifications pas encore synchronisées, qui seront perdues."
         confirmLabel="Se déconnecter et effacer"
-        onConfirm={() => void signOutDevice(getLocalDb())}
+        disabled={isSigningOut}
+        onConfirm={() => {
+          setIsSigningOut(true);
+          void sendPendingChanges().then(() => signOutDevice(getLocalDb()));
+        }}
       />
+      <p role="status">
+        {isSigningOut ? "Envoi des dernières modifications…" : null}
+      </p>
     </main>
   );
 }

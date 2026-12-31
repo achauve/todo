@@ -5,9 +5,11 @@ import type { DeviceState } from "../src/lib/local-db/device";
 /**
  * Opens the application at `path` on a device signed in, without signing in:
  * the state is written in the local database as the sign-in page writes it.
- * There is no session: what the server says to this device is a refusal.
+ * There is no session: the sync, which would be refused and lock the device,
+ * does not reach the server.
  */
 export async function openSignedIn(page: Page, path = "/"): Promise<void> {
+  await page.route("**/api/sync/*", (route) => route.abort());
   // The sign-in page creates the local database.
   await page.goto("/connexion");
   await expect(page.getByLabel("Adresse e-mail")).toBeVisible();
