@@ -20,13 +20,13 @@ Node.js est figé dans `.nvmrc`, pnpm dans le champ `packageManager` de `package
 
 - `pnpm dev` : serveur de développement.
 - `pnpm build` / `pnpm start` : build de production / serveur du build.
-- `pnpm lint` : ESLint.
+- `pnpm lint` : ESLint ; un avertissement est un échec.
 - `pnpm typecheck` : `next typegen` puis `tsc --noEmit`.
 - `pnpm format` / `pnpm format:check` : Prettier (écriture / vérification).
 - `pnpm test` : tests unitaires Vitest, une seule passe, sans base (`pnpm test:watch` pour le mode surveillance).
 - `pnpm test:db` : tests qui ont besoin de Postgres (`*.pgtest.ts`), chacun dans un schéma temporaire ; `DATABASE_URL` requis dans l'environnement du terminal.
 - `pnpm test:e2e` : build puis tests Playwright (`pnpm exec playwright install chromium webkit` une première fois). Le port 3000 doit être libre ; sinon `PORT=3100 pnpm test:e2e`.
-- `pnpm db:migrate` / `pnpm db:seed` : migrations / données de démonstration sur la base `DATABASE_URL` (lue aussi dans `.env.local`).
+- `pnpm db:migrate` / `pnpm db:seed` : migrations / données de démonstration sur la base `DATABASE_URL`, lue dans le terminal, sinon dans `.env.local`.
 
 La CI appelle ces scripts par leur nom : ne pas les renommer.
 
@@ -40,11 +40,14 @@ pnpm lint && pnpm typecheck && pnpm format:check && pnpm test && pnpm build
 
 ```text
 design/              Design system et maquettes (DESIGNER)
+docs/adr/            Décisions d'architecture
 e2e/                 Tests de bout en bout Playwright (*.spec.ts), sur Chromium et sur WebKit au gabarit d'un iPhone
 src/app/             Routes, layout racine (langue, thème, viewport), globals.css (jetons et thème Tailwind)
 src/components/ui/   Composants shadcn/ui, créés par `pnpm dlx shadcn@latest add <composant>`
 src/db/              Postgres, côté serveur uniquement : connexion, migrations SQL (`migrations/`), données de démonstration, commandes (`cli/`)
 src/lib/             Utilitaires partagés (`cn` dans utils.ts, nom de l'application dans app.ts)
+src/lib/local-db/    Base locale Dexie, côté navigateur uniquement
+src/lib/model/       Modèle partagé client/serveur : catalogue des tables, schémas Zod, identifiants, espace et projet d'un todo (`placeOf`)
 src/test/            Initialisation de Vitest
 ```
 
@@ -52,12 +55,22 @@ src/test/            Initialisation de Vitest
 
 ## Règles de code
 
-- TypeScript `strict` ; importer le code de `src/` avec l'alias `@/`.
+- TypeScript `strict` ; importer avec l'alias `@/` d'un dossier à l'autre, en relatif (`./`, `../`) dans le même module (par exemple tout `src/db/`).
 - Styles avec les classes Tailwind et les jetons de `src/app/globals.css` (`bg-background`, `text-muted-foreground`…) ; composer les classes conditionnelles avec `cn`. Les jetons actuels sont les neutres de shadcn/ui, en attendant ceux de `design/`.
 - Le thème suit celui du système : la classe `.dark` est posée sur `<html>` par le script du layout racine.
 - Tests unitaires à côté du code testé (`*.test.ts`, `*.test.tsx`), avec Testing Library et des requêtes par rôle accessible.
 - Les tests Postgres ouvrent leur base avec `openTestDatabase` (`src/db/testing.ts`).
-- Une migration fusionnée n'est jamais modifiée : en ajouter une nouvelle dans `src/db/migrations/`.
+- Une migration fusionnée n'est jamais modifiée : en ajouter une nouvelle dans `src/db/migrations/`, avec le numéro qui suit la dernière de `main`.
 - `src/db/` ne doit pas être importé depuis le code du navigateur.
 - Une commande de `src/db/cli/` qui échoue passe par `formatFailure` : ni valeur, ni adresse de base dans sa sortie, lisible dans les journaux publics de la CI.
 - Une version de dépendance publiée il y a moins de 3 jours est refusée à l'installation (`pnpm-workspace.yaml`).
+
+## Modèle de données
+
+Décrit dans `docs/adr/0001-data-model.md`.
+
+- `src/lib/model/tables.ts` est le catalogue des tables synchronisées. Changer une table se fait dans le catalogue, dans les schémas Zod (`schema.ts`) et dans une migration ; les tests vérifient les trois. Un nouveau cas valide ou refusé s'ajoute à `samples.ts` : il passe par Zod et par Postgres.
+- L'espace et le projet d'un todo se lisent avec `placeOf`, jamais dans `todo.space` ni dans `todo.projectId` seuls : dans un projet, l'espace est celui du projet, et un todo dont le projet est supprimé garde son `projectId` mais n'a plus de projet. Filtrer sur `projectId === null` le ferait disparaître de la boîte de réception.
+- Un jour sans heure est un `CivilDate` (`AAAA-MM-JJ`), jamais un `Date`.
+- Identifiants créés sur l'appareil (`newId`). Suppressions logiques uniquement (`deletedAt`). `createdAt`, `updatedAt` et `serverVersion` ne sont écrits que par le serveur.
+- Les écrans lisent et écrivent dans la base locale, jamais dans Postgres.

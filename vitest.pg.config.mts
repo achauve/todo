@@ -9,6 +9,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    globalSetup: ["./src/test/pg-setup.ts"],
     include: ["src/**/*.pgtest.ts"],
     // Each file works in its own schema, but migrations take a global lock.
     fileParallelism: false,
