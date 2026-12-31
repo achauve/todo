@@ -49,7 +49,8 @@ function DoneList() {
     todos ?? [],
     countAll,
   );
-  const { first, hasMore, showMore } = useFirstOnes(sortDone(shown));
+  const sorted = sortDone(shown);
+  const { first, hasMore, showMore } = useFirstOnes(sorted);
   // Nothing for the moment it takes to read: no empty state that blinks.
   if (todos === undefined) return null;
 
@@ -69,16 +70,17 @@ function DoneList() {
   return (
     <div ref={list}>
       <TodoList headings={["Projet", "Fait", ""]}>
-        {groupDone(first, today).map(({ key, isDay, title, items }) => (
+        {groupDone(sorted, today, first.length).map((group) => (
           <TodoGroup
-            key={key}
-            title={title}
+            key={group.key}
+            title={group.title}
+            count={group.count}
             isSticky
             isHistory
-            items={items}
+            items={group.items}
             today={today}
             actions={actions}
-            mark={isDay ? undefined : doneMark}
+            mark={group.isDay ? undefined : doneMark}
           />
         ))}
       </TodoList>
