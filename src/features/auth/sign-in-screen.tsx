@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
@@ -315,8 +316,9 @@ function CodeStep({
   const wait = useSecondsUntil(challenge.resendAt);
   /** Whether the last thing asked was to check the code. */
   const isChecked = useRef(false);
-  // Refused, the code stays, and the next key replaces it.
-  useEffect(() => {
+  // Refused, the code stays, and the next key replaces it: a layout effect, so
+  // that no key comes between the message and the selection.
+  useLayoutEffect(() => {
     if (error === null || isBusy || !isChecked.current) return;
     field.current?.focus();
     field.current?.select();
