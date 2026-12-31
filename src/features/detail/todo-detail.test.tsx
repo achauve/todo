@@ -1,5 +1,6 @@
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -218,4 +219,22 @@ it("shows nothing for a todo that is not there", () => {
   openTodo("11111111-1111-4111-8111-111111111111");
   const { container } = render(<TodoDetail />);
   expect(container).toBeEmptyDOMElement();
+});
+
+it("sends what was just typed before the deletion, never after", async () => {
+  const todo = await show();
+  const title = screen.getByRole("textbox", { name: "Titre" });
+  act(() => title.focus());
+  fireEvent.change(title, { target: { value: "Relire le bail" } });
+  // As on an iPhone, the button does not take the focus.
+  fireEvent.click(screen.getByRole("button", { name: "Supprimer le todo" }));
+  await waitFor(async () =>
+    expect((await stored(todo))?.deletedAt).not.toBeNull(),
+  );
+  cleanup();
+  await expect
+    .poll(async () =>
+      (await db.mutations.orderBy("seq").toArray()).map(({ type }) => type),
+    )
+    .toEqual(["update", "delete"]);
 });

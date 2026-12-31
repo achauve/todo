@@ -130,6 +130,15 @@ const FOOT: Record<TodoStatus, string | null> = {
   done: "Fait",
 };
 
+/**
+ * Saves what is being typed. Safari leaves the focus in the field when a button
+ * is pressed: written after the deletion, the text would be a conflict.
+ */
+function leaveField(): void {
+  const { activeElement } = document;
+  if (activeElement?.matches("textarea")) (activeElement as HTMLElement).blur();
+}
+
 function Panel({ item }: { item: PlacedTodo }) {
   const { todo, space, project } = item;
   const { id } = todo;
@@ -164,6 +173,7 @@ function Panel({ item }: { item: PlacedTodo }) {
   }, []);
 
   const setStatus = (status: TodoStatus) => {
+    leaveField();
     actions.setStatus(todo, status);
     if (status === "done") closeTodo();
   };
@@ -203,6 +213,7 @@ function Panel({ item }: { item: PlacedTodo }) {
           type="button"
           aria-label="Supprimer le todo"
           onClick={() => {
+            leaveField();
             actions.remove(todo);
             closeTodo();
           }}
