@@ -152,6 +152,19 @@ test("the first installation is not an update, whatever the order of its events"
   handle.dispose();
 });
 
+test("the first worker does not reload the page when its event comes late", async () => {
+  const worker = new FakeWorker();
+  container.controller = worker;
+  const { handle, reload } = start();
+  await flush();
+
+  container.takeControl(worker);
+  expect(reload).not.toHaveBeenCalled();
+  container.takeControl(new FakeWorker());
+  expect(reload).toHaveBeenCalledTimes(1);
+  handle.dispose();
+});
+
 test("a worker that controls the page is not a version waiting", async () => {
   const worker = new FakeWorker();
   container.registration.waiting = worker;
