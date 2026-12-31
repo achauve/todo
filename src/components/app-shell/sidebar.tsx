@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { AddButton } from "@/features/capture/add-button";
 import { APP_NAME } from "@/lib/app";
 
 import {
@@ -26,6 +27,7 @@ export function Sidebar() {
         </span>
         {APP_NAME}
       </p>
+      <AddButton place="sidebar" />
       <SpaceFilter className="bg-sidebar-accent" />
       <nav aria-label="Écrans">
         {SIDEBAR_SCREENS.map((screen) => (

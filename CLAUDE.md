@@ -52,7 +52,7 @@ src/db/              Postgres, côté serveur uniquement : connexion, migrations
 src/deployment/      Contrôle des variables de production, en-têtes de sécurité
 src/lib/             Utilitaires partagés (`cn` dans utils.ts, nom de l'application dans app.ts)
 src/lib/auth/        Protocole de connexion partagé client/serveur, appels des routes par le navigateur
-src/lib/dates/       Calculs sur les jours et lecture des dates en français dans un titre
+src/lib/dates/       Jour courant (`useToday`), calculs, écriture des dates (`formatDay`) et lecture dans un titre
 src/lib/local-db/    Base locale Dexie et verrou de l'appareil, côté navigateur uniquement
 src/lib/sync/        Synchronisation côté navigateur : protocole, moteur, état
 src/lib/model/       Modèle partagé client/serveur : catalogue des tables, schémas Zod, identifiants, espace et projet d'un todo (`placeOf`)
@@ -103,4 +103,5 @@ Décrite dans `docs/adr/0002-sync-conflicts.md`.
 - Le filtre se lit avec `useSpaceFilter` et s'applique avec `isInFilter`, à l'espace donné par `placeOf`.
 - Une lecture de la base locale passe par `useLiveQuery` (`src/lib/local-db/use-live-query.ts`), avec une fonction stable d'un rendu à l'autre.
 - Le service worker n'existe que dans un build de production : `pnpm build && pnpm start`. Aucune réponse d'API n'est gardée par lui. Une nouvelle version attend « Mettre à jour » : la page ne se recharge jamais seule.
+- Saisie rapide (`src/features/capture/`) : le brouillon et les todos pas encore écrits passent d'abord par `localStorage` (`src/lib/local-db/capture-store.ts`), car IndexedDB écrit trop tard pour une page fermée juste après Entrée. Vider l'appareil les efface aussi.
 - Icônes : `node scripts/generate-icons.mjs`, à relancer seulement si la marque change.
