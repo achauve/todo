@@ -88,16 +88,30 @@ export function ProjectScreen({ id }: { id: string }) {
         hasFilter={false}
         action={<ProjectMenu project={project} todos={todos} />}
       />
-      <ProjectTodos todos={todos} />
+      <ProjectTodos project={project} todos={todos} />
     </>
   );
 }
 
-function ProjectTodos({ todos }: { todos: readonly PlacedTodo[] }) {
+function ProjectTodos({
+  project,
+  todos,
+}: {
+  project: Project;
+  todos: readonly PlacedTodo[];
+}) {
   const today = useToday();
   const { heldIds } = useUndo();
   const actions = useTodoActions(today);
   const openCapture = useOpenCapture();
+  if (todos.length === 0 && project.archived) {
+    // Quick capture puts nothing in an archived project.
+    return (
+      <EmptyState title="Aucun todo dans ce projet">
+        Il est archivé : désarchivez-le pour y ajouter des todos.
+      </EmptyState>
+    );
+  }
   if (todos.length === 0) {
     return (
       <EmptyState

@@ -41,9 +41,18 @@ export function openTodo(id: string): void {
   }
 }
 
+let isGoingBack = false;
+
 export function closeTodo(): void {
-  if (isOverList()) window.history.back();
-  else window.history.replaceState(null, "", addressWith(null));
+  // « back » takes a moment: a second press would leave the list too.
+  if (isGoingBack) return;
+  if (isOverList()) {
+    isGoingBack = true;
+    window.addEventListener("popstate", () => (isGoingBack = false), {
+      once: true,
+    });
+    window.history.back();
+  } else window.history.replaceState(null, "", addressWith(null));
 }
 
 /** The title of a row, where the focus comes back from the detail. */

@@ -212,6 +212,15 @@ it("groups its todos by state, and takes up again the ones on hold", async () =>
   expect(await group("À faire 3")).toBeVisible();
 });
 
+it("offers to add a todo to an empty project, unless it is archived", async () => {
+  const archived = { ...SITE, archived: true };
+  await show([archived], [], archived);
+  expect(await screen.findByText(/^Il est archivé/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Ajouter un todo" })).toBeNull();
+  await chooseAction("Désarchiver");
+  expect(await button("Ajouter un todo")).toBeVisible();
+});
+
 it("says when the project is not there any more", async () => {
   await show([], [], SITE);
   expect(
