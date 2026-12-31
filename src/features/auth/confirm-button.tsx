@@ -19,14 +19,6 @@ export function ConfirmButton({
   onConfirm: () => void;
 }) {
   const [isAsking, setIsAsking] = useState(false);
-  const cancel = useRef<HTMLButtonElement>(null);
-  const questionId = useId();
-
-  // The focus goes to the choice that loses nothing.
-  useEffect(() => {
-    if (isAsking) cancel.current?.focus();
-  }, [isAsking]);
-
   if (!isAsking) {
     return (
       <button
@@ -40,6 +32,37 @@ export function ConfirmButton({
     );
   }
   return (
+    <Confirmation
+      question={question}
+      confirmLabel={confirmLabel}
+      onCancel={() => setIsAsking(false)}
+      onConfirm={() => {
+        setIsAsking(false);
+        onConfirm();
+      }}
+    />
+  );
+}
+
+/** The question itself, for what asks without a button first. */
+export function Confirmation({
+  question,
+  confirmLabel,
+  onCancel,
+  onConfirm,
+}: {
+  question: string;
+  confirmLabel: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const cancel = useRef<HTMLButtonElement>(null);
+  const questionId = useId();
+
+  // The focus goes to the choice that loses nothing.
+  useEffect(() => cancel.current?.focus(), []);
+
+  return (
     <div
       role="group"
       aria-labelledby={questionId}
@@ -52,18 +75,11 @@ export function ConfirmButton({
           type="button"
           className={BUTTON}
           aria-describedby={questionId}
-          onClick={() => setIsAsking(false)}
+          onClick={onCancel}
         >
           Annuler
         </button>
-        <button
-          type="button"
-          className={BUTTON}
-          onClick={() => {
-            setIsAsking(false);
-            onConfirm();
-          }}
-        >
+        <button type="button" className={BUTTON} onClick={onConfirm}>
           {confirmLabel}
         </button>
       </div>
