@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { sampleTodo } from "../src/lib/model/samples";
+
 import { openSignedIn } from "./device";
 import { goTo } from "./navigation";
+import { openWith } from "./todos";
 
 interface StoredTodo {
   title: string;
@@ -140,4 +143,46 @@ test("fits the iPhone, with targets a finger can hit", async ({
       expect(box.x + box.width).toBeLessThanOrEqual(375);
     }
   }
+});
+
+test("adds to the list of the day, over its message and not over its menu", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date(2027, 0, 14, 10) });
+  await openWith(page, {
+    todos: ["Un", "Deux"].map((name) =>
+      sampleTodo({ title: name, plannedOn: "2027-01-14" }),
+    ),
+  });
+  await page.getByRole("button", { name: "Reporter : Un" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("n");
+  await expect(title(page)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+
+  await page.getByRole("checkbox", { name: "Un (Pro)" }).click();
+  const message = page.getByText("Fait : Un");
+  await expect(message).toBeVisible();
+  await open(page);
+  // The panel is in front of what it covers.
+  const covers = await message.evaluate((element) => {
+    const { left, top, width, height } = element.getBoundingClientRect();
+    const panel = document.querySelector('[role="dialog"]')!;
+    const box = panel.getBoundingClientRect();
+    const [x, y] = [left + width / 2, top + height / 2];
+    const isUnder =
+      x > box.left && x < box.right && y > box.top && y < box.bottom;
+    return !isUnder || panel.contains(document.elementFromPoint(x, y));
+  });
+  expect(covers).toBe(true);
+  await page.keyboard.type("Trois");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("region", { name: /^Aujourd’hui/ }).getByRole("checkbox"),
+  ).toHaveCount(3);
+  await expect(
+    page.getByRole("checkbox", { name: "Trois (Pro)" }),
+  ).toBeVisible();
 });
