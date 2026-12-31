@@ -1,13 +1,17 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { UpdateNotice } from "@/components/pwa/update-notice";
 
-import { SEARCH_PAGE } from "./navigation";
+import { cn } from "@/lib/utils";
+import type { Project } from "@/lib/model/schema";
+
+import { PROJECTS, SEARCH_PAGE } from "./navigation";
 import { SpaceFilter } from "./space-filter";
+import { SpaceShape } from "./space-shape";
 import { SyncBanner, useShownSync } from "./sync-status";
 
 /**
@@ -19,6 +23,8 @@ export function PageHeader({
   detail,
   hasSearch = true,
   hasFilter = true,
+  project,
+  action,
 }: {
   title: string;
   /** Next to the title: the day, a number of todos. */
@@ -26,12 +32,38 @@ export function PageHeader({
   hasSearch?: boolean;
   /** Off where nothing depends on the space. */
   hasFilter?: boolean;
+  /** For the screen of one project: its shape, and the way back to all. */
+  project?: Project;
+  /** At the end of the line. */
+  action?: ReactNode;
 }) {
   const { status } = useShownSync();
   return (
     <>
-      <header className="flex min-h-11 items-center pt-[calc(0.375rem+env(safe-area-inset-top))] pr-1 pl-4 lg:h-14 lg:p-0">
-        <h1 className="flex min-h-11 flex-1 items-center text-2xl font-bold tracking-tight lg:text-xl">
+      <header
+        className={cn(
+          "flex min-h-11 items-center pt-[calc(0.375rem+env(safe-area-inset-top))] pr-1 pl-4 lg:min-h-14 lg:p-0",
+          project && "pl-1",
+        )}
+      >
+        {project === undefined ? null : (
+          <Link
+            href={PROJECTS.href}
+            aria-label="Retour aux projets"
+            className="grid size-11 flex-none place-items-center rounded-md text-muted-foreground hover:bg-accent lg:hidden"
+          >
+            <ArrowLeft aria-hidden="true" className="size-5 stroke-[1.75]" />
+          </Link>
+        )}
+        <h1
+          className={cn(
+            "flex min-h-11 min-w-0 flex-1 items-center text-2xl font-bold tracking-tight wrap-anywhere lg:text-xl",
+            project && "text-xl/6.5",
+          )}
+        >
+          {project === undefined ? null : (
+            <SpaceShape space={project.space} isFilled className="mx-2" />
+          )}
           <span>
             {title}
             {detail === undefined ? null : (
@@ -56,6 +88,7 @@ export function PageHeader({
             <span className="max-lg:sr-only">Rechercher</span>
           </Link>
         ) : null}
+        {action}
       </header>
       <SyncBanner />
       <UpdateNotice isRequired={status === "outdated"} />

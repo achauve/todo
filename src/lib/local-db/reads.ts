@@ -95,3 +95,43 @@ export async function readInbox(
     ({ space, project }) => space !== null && project === null,
   );
 }
+
+/** One project, and its todos in every state; null when it is deleted. */
+export async function readProject(
+  db: LocalDb,
+  id: string,
+): Promise<{ project: Project; todos: PlacedTodo[] } | null> {
+  return db.transaction("r", db.todos, db.projects, async () => {
+    const project = await db.projects.get(id);
+    if (project === undefined || project.deletedAt !== null) return null;
+    const todos = await readPlaced(db, () =>
+      db.todos.where("projectId").equals(id).toArray(),
+    );
+    return { project, todos };
+  });
+}
+
+export interface ListedProject {
+  project: Project;
+  /** Those to do, the ones on hold left out. */
+  openCount: number;
+}
+
+/** Every project by name, archived ones included. */
+export async function readProjectList(db: LocalDb): Promise<ListedProject[]> {
+  return db.transaction("r", db.todos, db.projects, async () => {
+    const projects = await db.projects.toArray();
+    const counts = new Map<string, number>();
+    await db.todos
+      .where("status")
+      .equals("open")
+      .each(({ projectId, deletedAt }) => {
+        if (projectId === null || deletedAt !== null) return;
+        counts.set(projectId, (counts.get(projectId) ?? 0) + 1);
+      });
+    return projects
+      .filter(({ deletedAt }) => deletedAt === null)
+      .sort((a, b) => a.name.localeCompare(b.name, "fr"))
+      .map((project) => ({ project, openCount: counts.get(project.id) ?? 0 }));
+  });
+}

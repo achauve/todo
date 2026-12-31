@@ -5,6 +5,7 @@ import {
   Check,
   Flag,
   Folder,
+  Hourglass,
   StickyNote,
   Sun,
   type LucideIcon,
@@ -15,7 +16,7 @@ import { formatDay } from "@/lib/dates/format";
 import type { PlacedTodo } from "@/lib/local-db/reads";
 import { ownSpaceFirst } from "@/lib/local-db/use-projects";
 import type { CivilDate } from "@/lib/model/civil-date";
-import type { Project, Space } from "@/lib/model/schema";
+import type { Project, Space, TodoStatus } from "@/lib/model/schema";
 import { cn } from "@/lib/utils";
 
 import { openTodo, useOpenTodoId } from "./open-todo";
@@ -36,21 +37,27 @@ const SPACE_NAMES: Record<Space, string> = { pro: "Pro", perso: "Perso" };
 function DoneCheckbox({
   title,
   space,
-  isDone,
+  status,
   onChange,
 }: {
   title: string;
   /** Null while its project has not reached this device. */
   space: Space | null;
-  isDone: boolean;
+  status: TodoStatus;
   onChange: (isDone: boolean) => void;
 }) {
+  const isDone = status === "done";
+  const Icon = status === "waiting" ? Hourglass : Check;
+  const said = [
+    space === null ? null : SPACE_NAMES[space],
+    status === "waiting" ? "en attente" : null,
+  ].filter((part) => part !== null);
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={isDone}
-      aria-label={space === null ? title : `${title} (${SPACE_NAMES[space]})`}
+      aria-label={said.length === 0 ? title : `${title} (${said.join(", ")})`}
       onClick={() => onChange(!isDone)}
       className={cn(
         "group/check grid size-11 flex-none place-items-center lg:h-9 lg:w-7 lg:justify-items-start",
@@ -69,15 +76,19 @@ function DoneCheckbox({
           space === "perso" && "group-hover/check:bg-perso-soft",
         )}
       >
-        <Check
+        <Icon
           aria-hidden="true"
           className={cn(
-            "invisible size-3.5 stroke-3 group-aria-checked/check:visible lg:size-3",
-            space === null
-              ? "text-background"
-              : space === "pro"
-                ? "text-pro-foreground"
-                : "text-perso-foreground",
+            "size-3.5 lg:size-3",
+            status === "waiting" ? "stroke-[2.5]" : "stroke-3",
+            status === "open" && "invisible",
+            status === "waiting"
+              ? "text-current"
+              : space === null
+                ? "text-background"
+                : space === "pro"
+                  ? "text-pro-foreground"
+                  : "text-perso-foreground",
           )}
         />
       </span>
@@ -145,16 +156,19 @@ const REPORT: RowMenu = { title: "Reporter" };
 
 /** The dates and the project: under the title, or in columns on desktop. */
 function Details({
-  item: { todo, project },
+  item: { todo, project: ownProject },
   today,
   impliedDay,
+  hasProject,
   mark,
 }: {
   item: PlacedTodo;
   today: CivilDate;
   impliedDay: CivilDate | undefined;
+  hasProject: boolean;
   mark: Mark | undefined;
 }) {
+  const project = hasProject ? ownProject : null;
   const isDone = todo.status === "done";
   const { dueOn } = todo;
   const plannedOn =
@@ -271,15 +285,22 @@ export function TodoRow({
   mark,
   quick,
   menu = REPORT,
+  hasProject = true,
+  isHistory = false,
   actions,
 }: {
   item: PlacedTodo;
   today: CivilDate;
   /** The day that goes without saying where the row is: not repeated. */
   impliedDay?: CivilDate;
-  mark?: (item: PlacedTodo) => Mark;
+  mark?: (item: PlacedTodo) => Mark | undefined;
   quick?: QuickAction;
-  menu?: RowMenu;
+  /** Null when the screen has none. */
+  menu?: RowMenu | null;
+  /** False where every todo is in the same project. */
+  hasProject?: boolean;
+  /** Among done todos only, the titles are not crossed out. */
+  isHistory?: boolean;
   actions: TodoActions;
 }) {
   const { todo, space } = item;
@@ -300,7 +321,7 @@ export function TodoRow({
       <DoneCheckbox
         title={todo.title}
         space={space}
-        isDone={isDone}
+        status={todo.status}
         onChange={(next) => actions.setDone(todo, next)}
       />
       <div className="min-h-11 min-w-0 flex-1 py-2.75 lg:contents">
@@ -312,7 +333,7 @@ export function TodoRow({
           className={cn(
             // The whole width opens, down to the details under the title.
             "-my-2.75 block w-full py-2.75 text-left wrap-anywhere lg:col-start-2 lg:row-start-1 lg:my-0 lg:py-2 lg:pr-4",
-            isDone && "text-muted-foreground line-through",
+            isDone && !isHistory && "text-muted-foreground line-through",
           )}
         >
           {todo.note === null ? (
@@ -325,6 +346,7 @@ export function TodoRow({
           item={item}
           today={today}
           impliedDay={impliedDay}
+          hasProject={hasProject}
           mark={mark?.(item)}
         />
       </div>
@@ -343,33 +365,35 @@ export function TodoRow({
               className={cn(
                 "rounded-md font-medium text-muted-foreground hover:bg-accent hover:text-foreground lg:min-h-7 lg:px-2 lg:text-[0.8125rem]",
                 quick.isAlways
-                  ? "max-lg:min-h-11 max-lg:px-3 max-lg:text-sm max-lg:font-semibold"
+                  ? "max-lg:min-h-11 max-lg:px-3 max-lg:text-sm max-lg:font-semibold max-lg:text-foreground"
                   : "max-lg:hidden",
               )}
             >
               {quick.label}
             </button>
           )}
-          <PostponeMenu
-            label={`${menu.title} : ${todo.title}`}
-            title={menu.title}
-            detail={todo.title}
-            today={today}
-            plannedOn={todo.plannedOn}
-            projectChoice={
-              menu.projects && {
-                projects: ownSpaceFirst(menu.projects, space),
-                onSelect: (project) => actions.moveToProject(item, project),
+          {menu === null ? null : (
+            <PostponeMenu
+              label={`${menu.title} : ${todo.title}`}
+              title={menu.title}
+              detail={todo.title}
+              today={today}
+              plannedOn={todo.plannedOn}
+              projectChoice={
+                menu.projects && {
+                  projects: ownSpaceFirst(menu.projects, space),
+                  onSelect: (project) => actions.moveToProject(item, project),
+                }
               }
-            }
-            onPostpone={postpone}
-            triggerClassName="grid size-11 flex-none place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground data-popup-open:bg-accent data-popup-open:text-foreground lg:h-7 lg:w-8"
-          >
-            <CalendarArrowDown
-              aria-hidden="true"
-              className="size-5 stroke-[1.75] lg:size-4.25"
-            />
-          </PostponeMenu>
+              onPostpone={postpone}
+              triggerClassName="grid size-11 flex-none place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground data-popup-open:bg-accent data-popup-open:text-foreground lg:h-7 lg:w-8"
+            >
+              <CalendarArrowDown
+                aria-hidden="true"
+                className="size-5 stroke-[1.75] lg:size-4.25"
+              />
+            </PostponeMenu>
+          )}
         </div>
       )}
     </SwipeToTomorrow>

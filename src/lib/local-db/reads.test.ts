@@ -5,7 +5,7 @@ import { sampleProject, sampleTodo } from "@/lib/model/samples";
 import type { Todo } from "@/lib/model/schema";
 
 import { createLocalDb, type LocalDb } from "./db";
-import { readDay, readInbox } from "./reads";
+import { readDay, readInbox, readProject, readProjectList } from "./reads";
 
 const DAY = "2027-01-14";
 const NOW = new Date(2027, 0, 14, 9).toISOString();
@@ -88,5 +88,37 @@ it("keeps in the inbox what has neither a date nor a project", async () => {
     "alone",
     "done today",
     "of a deleted project",
+  ]);
+});
+
+it("reads a project with its todos in every state, and counts the open ones", async () => {
+  const project = sampleProject({ name: "Travaux" });
+  const archived = sampleProject({ name: "Ancien", archived: true });
+  const gone = sampleProject({ name: "Supprimé", deletedAt: NOW });
+  await db.projects.bulkAdd([project, archived, gone]);
+  const inProject = { space: null, projectId: project.id };
+  await db.todos.bulkAdd([
+    sampleTodo({ title: "open", ...inProject }),
+    sampleTodo({ title: "waiting", status: "waiting", ...inProject }),
+    sampleTodo({ title: "done", status: "done", ...inProject }),
+    sampleTodo({ title: "deleted", deletedAt: NOW, ...inProject }),
+    sampleTodo({ title: "elsewhere" }),
+  ]);
+  const read = await readProject(db, project.id);
+  expect(read?.todos.map(({ todo }) => todo.title).sort()).toEqual([
+    "done",
+    "open",
+    "waiting",
+  ]);
+  expect(await readProject(db, gone.id)).toBeNull();
+  expect(await readProject(db, newId())).toBeNull();
+  expect(
+    (await readProjectList(db)).map(({ project: { name }, openCount }) => [
+      name,
+      openCount,
+    ]),
+  ).toEqual([
+    ["Ancien", 0],
+    ["Travaux", 1],
   ]);
 });
