@@ -165,6 +165,11 @@ describe("a sync that fails keeps the queue", () => {
       "error",
     ],
     [
+      "the server is older than the application",
+      () => json({ error: "server_too_old" }, 503),
+      "error",
+    ],
+    [
       "the application is too old",
       () => json({ error: "client_too_old" }, 426),
       "outdated",

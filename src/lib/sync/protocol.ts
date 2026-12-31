@@ -147,5 +147,7 @@ export const SYNC_ERRORS = {
   invalidRequest: "invalid_request",
   tooLarge: "too_large",
   clientTooOld: "client_too_old",
+  /** Passing: the device keeps its queue until the server is up to date. */
+  serverTooOld: "server_too_old",
   unavailable: "unavailable",
 } as const;

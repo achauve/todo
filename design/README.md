@@ -1,0 +1,173 @@
+# Design
+
+Design system, écran Aujourd'hui et saisie rapide (ticket #2). Les maquettes sont du HTML et du CSS statiques : ni build, ni réseau.
+
+## Ouvrir les maquettes
+
+Double-cliquez sur [`mockups/index.html`](mockups/index.html) : tous les écrans, à 375 px et 1280 px, en clair et en sombre.
+
+| Fichier | Contenu |
+| --- | --- |
+| [`mockups/aujourdhui.html`](mockups/aujourdhui.html) | Liste, filtre, report, cocher et annuler, états vides |
+| [`mockups/saisie.html`](mockups/saisie.html) | Saisie rapide : dates, projet, date reconnue dans le titre |
+| [`mockups/fondations.html`](mockups/fondations.html) | Couleurs, typographie, espacements, composants et états |
+| [`mockups/tokens.css`](mockups/tokens.css) | **Source de vérité des tokens**, aux noms shadcn/ui |
+| `mockups/mockup.css` | Styles des composants |
+| `mockups/maquette.js` | Outil de revue, à ne pas reprendre dans l'application |
+| `tools/` | Générateur des pages |
+
+Dans une page ouverte seule, le bouton « Maquette » change l'écran, le thème et l'état de synchronisation. L'URL fait la même chose : `aujourdhui.html?vue=report&theme=dark&etat=hors-ligne`. Les principaux boutons répondent au clic ; dans les menus de report, seul « Demain » répond.
+
+Pour modifier une page, éditez `tools/build.mjs` puis lancez :
+
+```bash
+node design/tools/build.mjs
+```
+
+Les todos sont fictifs. La date de référence est le jeudi 14 janvier 2027.
+
+## Choix visuels
+
+1. **La forme dit l'espace.** Case carrée et bleue pour Pro, ronde et verte pour Perso. On distingue les deux sans étiquette, et sans dépendre de la couleur.
+2. **Noir sur blanc.** L'action principale est à l'encre. La couleur sert seulement à dire Pro, Perso, en retard, hors ligne ou erreur.
+3. **Des filets, pas de cartes.** Une ligne fait 36 px sur desktop, 44 px sur mobile, 65 px avec des dates ou un projet.
+4. **La police du système.** Rien à charger, donc rien qui manque hors ligne.
+5. **L'ajout est toujours visible.** Barre au-dessus des onglets sur mobile, bouton en haut de la barre latérale sur desktop.
+
+## Règles d'interaction
+
+### Navigation et filtre
+
+- Mobile, jusqu'à 1023 px : cinq onglets (Aujourd'hui, Boîte, À venir, Projets, Plus). « Plus » contient En attente, Terminés et Réglages. La recherche est en haut à droite.
+- Desktop, à partir de 1024 px : tout est dans la barre latérale.
+- Le filtre s'applique à tous les écrans, aux compteurs et à la liste des projets. Il est mémorisé.
+- Quand il masque des todos, le bas de la liste dit combien.
+
+### Aujourd'hui
+
+- L'écran montre les todos prévus aujourd'hui ou avant, et ceux dont l'échéance est aujourd'hui ou dépassée. Les todos en attente n'y sont pas.
+- « En retard » regroupe les todos prévus avant aujourd'hui, du plus ancien au plus récent. Une échéance dépassée y place aussi le todo.
+- Le groupe du jour est trié par échéance la plus proche, puis par ordre d'ajout.
+- Sur mobile, le soleil indique « prévu le » et le drapeau l'échéance. Les lecteurs d'écran lisent les mots.
+
+### Reporter
+
+- En un geste : glisser la ligne vers la gauche la passe à demain. Sur desktop, un bouton « Demain » est présent sur chaque ligne en retard.
+- Le bouton calendrier de chaque ligne ouvre les autres dates. Il fait la même chose que le glissement, pour qui ne peut pas glisser.
+- « Tout reporter » applique une date à tout le groupe visible, donc filtré.
+- « Semaine prochaine » veut dire lundi prochain.
+- Reporter change « prévu le », jamais l'échéance.
+
+### Cocher et annuler
+
+- Un todo coché reste à sa place, barré, tant que le message « Annuler » est affiché (6 secondes). Il passe ensuite dans « Faits aujourd'hui ». La liste ne bouge donc pas sous le doigt.
+- Le délai s'arrête quand le message a le focus ou la souris. `Z` annule sur desktop.
+- Décocher un todo dans « Faits aujourd'hui » le remet dans la liste.
+
+### Saisie rapide
+
+- Elle s'ouvre par-dessus l'écran en cours, le curseur dans le titre. Seul le titre est obligatoire.
+- La date de départ dépend de l'écran : aujourd'hui depuis Aujourd'hui, aucune depuis la Boîte de réception. Toucher une date choisie la retire.
+- L'espace de départ est celui du filtre. Avec « Tout », c'est le dernier utilisé.
+- Choisir un projet règle l'espace. Changer d'espace retire un projet qui n'y appartient pas.
+- Une date reconnue est surlignée dans le titre et répétée en toutes lettres. Elle remplace la date de départ. À l'ajout, ses mots sont retirés du titre.
+- « Ignorer » garde les mots dans le titre et remet la date de départ. La même expression n'est plus proposée pour ce todo.
+- « avant vendredi » ou « pour vendredi » règle l'échéance.
+- Après l'ajout, le panneau reste ouvert et vide pour enchaîner. Le dernier ajout peut être annulé. Échap ou un appui à côté ferme le panneau.
+- Fermer avec un titre non ajouté garde le brouillon pour la prochaine ouverture.
+- Le clavier dessiné est celui du système : il montre seulement la place qu'il prend.
+
+### Accessibilité
+
+- Cibles d'au moins 44 px sur mobile, champs à 16 px ou plus pour éviter le zoom d'iOS.
+- Rien n'est réservé au survol. Le focus clavier est toujours visible.
+- Un panneau ouvert rend le fond inerte. À la fermeture, le focus revient au bouton d'origine.
+- Les messages temporaires sont annoncés (`role="status"`).
+- Les animations sont coupées avec `prefers-reduced-motion`.
+
+## Tokens dans l'application
+
+Copiez `tokens.css` dans `app/globals.css`, puis ajoutez :
+
+```css
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-pro: var(--pro);
+  --color-pro-foreground: var(--pro-foreground);
+  --color-pro-soft: var(--pro-soft);
+  --color-perso: var(--perso);
+  --color-perso-foreground: var(--perso-foreground);
+  --color-perso-soft: var(--perso-soft);
+  --color-late: var(--late);
+  --color-late-foreground: var(--late-foreground);
+  --color-late-soft: var(--late-soft);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-soft: var(--warning-soft);
+  --color-overlay: var(--overlay);
+  --font-sans: var(--typeface-sans);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) * 2);
+}
+```
+
+Les icônes viennent de Lucide, sous les mêmes noms que dans `tools/icons.mjs`.
+
+## Contrastes
+
+Seuils WCAG AA : 4,5 pour le texte, 3 pour les contours et les icônes. Le plus faible contraste de texte mesuré dans les pages est de 5,0.
+
+| Couple | Clair | Sombre |
+| --- | --- | --- |
+| `foreground` / `background` | 17,8 | 16,0 |
+| `muted-foreground` / `background` | 6,3 | 7,8 |
+| `muted-foreground` / `muted` | 5,8 | 7,0 |
+| `muted-foreground` / `accent` | 5,5 | 5,8 |
+| `muted-foreground` / `sidebar-accent` | 5,0 | 5,8 |
+| `primary-foreground` / `primary` | 17,8 | 16,0 |
+| `late` / `background` | 6,2 | 9,1 |
+| `late` / `muted` | 5,6 | 8,1 |
+| `pro` / `background` | 7,5 | 8,6 |
+| `perso` / `background` | 5,8 | 9,8 |
+| `pro-foreground` / `pro` | 7,5 | 8,3 |
+| `perso-foreground` / `perso` | 5,8 | 8,6 |
+| `destructive` / `background` | 6,7 | 8,5 |
+| `destructive-foreground` / `destructive` | 6,7 | 8,4 |
+| `foreground` / `warning-soft` | 15,6 | 12,0 |
+| `warning` / `warning-soft` | 5,8 | 7,9 |
+| `input` / `background` | 4,2 | 4,4 |
+| `input` / `secondary` | 3,6 | 3,2 |
+| `input` / `sidebar-accent` | 3,3 | 3,2 |
+| `input` / `popover` | 4,2 | 3,9 |
+
+`--border` est décoratif : il ne porte aucune information et n'atteint pas 3.

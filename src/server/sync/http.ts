@@ -8,6 +8,7 @@ import { inPoolTransaction, inTransaction } from "@/db/bounded";
 import {
   MIN_CLIENT_SCHEMA_VERSION,
   SYNC_ERRORS,
+  SYNC_SCHEMA_VERSION,
   pullRequestSchema,
   pushRequestSchema,
 } from "@/lib/sync/protocol";
@@ -69,6 +70,11 @@ async function handle<Body>(
     version.data.schemaVersion < MIN_CLIENT_SCHEMA_VERSION
   ) {
     return answer(426, { error: SYNC_ERRORS.clientTooOld });
+  }
+  // A page of the next version, after a rollback: what this server does not
+  // know would be refused for good, and the text lost on the device.
+  if (version.success && version.data.schemaVersion > SYNC_SCHEMA_VERSION) {
+    return answer(503, { error: SYNC_ERRORS.serverTooOld });
   }
   const body = schema.safeParse(payload);
   if (!body.success) return answer(400, { error: SYNC_ERRORS.invalidRequest });

@@ -29,9 +29,15 @@ export const timestampSchema = z.iso
 /** Postgres stores no null character. */
 const storable = (value: string) => !value.includes("\0");
 
+/**
+ * A text typed or pasted. One cut in the middle of an emoji ends with half a
+ * character, which Postgres refuses in JSON: it becomes "\ufffd".
+ */
+const textSchema = () => z.string().overwrite((value) => value.toWellFormed());
+
 /** One line typed by the person: trimmed, never empty. */
 const lineSchema = (maxLength: number) =>
-  z.string().trim().min(1).max(maxLength).refine(storable);
+  textSchema().trim().min(1).max(maxLength).refine(storable);
 
 /** Columns of every row, as a device sees them. */
 const syncShape = {
@@ -90,8 +96,8 @@ export const todoSchema = z
   .object({
     ...syncShape,
     title: lineSchema(TITLE_MAX_LENGTH),
-    /** Kept as typed. An empty note is null. */
-    note: z.string().min(1).max(NOTE_MAX_LENGTH).refine(storable).nullable(),
+    /** Not trimmed. An empty note is null. */
+    note: textSchema().min(1).max(NOTE_MAX_LENGTH).refine(storable).nullable(),
     /** Null in a project, which gives its own: read it with `placeOf`. */
     space: z.enum(SPACES).nullable(),
     projectId: idSchema.nullable(),

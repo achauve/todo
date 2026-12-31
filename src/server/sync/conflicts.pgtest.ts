@@ -255,6 +255,52 @@ describe("edit against delete", () => {
     });
   });
 
+  it.each([true, false])(
+    "leaves no mention once the deletion is taken back (sent together: %s)",
+    async (isTogether) => {
+      const id = await sharedTodo();
+      phone.edit(id, { title: "Appeler Paul demain" });
+      await phone.sync();
+      mac.remove(id);
+      if (!isTogether) await mac.push({ loseAnswer: true });
+      mac.edit(id, { deletedAt: null });
+      await mac.sync();
+      const { row, copies } = await versionsOf(id);
+      expect(row).toMatchObject({
+        title: "Appeler Paul demain",
+        deletedAt: null,
+        ...NO_CONFLICT,
+      });
+      expect(copies).toEqual([]);
+    },
+  );
+
+  it("keeps the mention of a deletion another device made", async () => {
+    const id = await sharedTodo();
+    phone.edit(id, { title: "Appeler Paul demain" });
+    mac.remove(id);
+    await mac.sync();
+    await phone.sync();
+    mac.edit(id, { deletedAt: null });
+    await mac.sync();
+    expect((await versionsOf(id)).row).toMatchObject({
+      title: "Appeler Paul demain",
+      conflictKind: "delete",
+    });
+  });
+
+  it("makes both versions stay when one was changed, then deleted", async () => {
+    const id = await sharedTodo();
+    phone.edit(id, { title: "Un" });
+    mac.edit(id, { title: "Deux" });
+    mac.remove(id);
+    await phone.sync();
+    await mac.sync();
+    const { row, copies } = await versionsOf(id);
+    expect(row).toMatchObject({ title: "Un", deletedAt: null });
+    expect(copies).toMatchObject([{ title: "Deux", deletedAt: null }]);
+  });
+
   it("makes no copy of what is typed next in the todo kept", async () => {
     const id = await sharedTodo();
     phone.edit(id, { title: "Téléphone" });

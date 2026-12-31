@@ -93,6 +93,12 @@ describe("the sync routes", () => {
     ["what is not JSON", "{", 400, {}],
     ["a push without a device", { ...emptyPush, deviceId: "42" }, 400, {}],
     ["an older application", { schemaVersion: 0 }, 426, {}],
+    [
+      "a newer application",
+      { ...emptyPush, schemaVersion: SYNC_SCHEMA_VERSION + 1 },
+      503,
+      {},
+    ],
     ["too large a body", "x".repeat(MAX_BODY_BYTES.push + 1), 413, {}],
     [
       "too many mutations",
