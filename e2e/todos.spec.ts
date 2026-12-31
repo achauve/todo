@@ -89,6 +89,36 @@ test("postpones from the menu, the keyboard staying in the list", async ({
   ).toBeVisible();
 });
 
+test("keeps the keys N and Z for the screen in front", async ({ page }) => {
+  await openWith(page, {
+    todos: [
+      sampleTodo({ title: "Appeler Paul", plannedOn: TODAY }),
+      sampleTodo({ title: "Payer Léa", plannedOn: TODAY }),
+    ],
+  });
+  await page.getByRole("button", { name: "Reporter : Appeler Paul" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("n");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+
+  await page.getByRole("checkbox", { name: "Payer Léa (Pro)" }).click();
+  await page.keyboard.press("n");
+  const panel = page.getByRole("dialog", { name: "Ajouter un todo" });
+  await panel.getByRole("button", { name: "Demain" }).focus();
+  await page.keyboard.press("z");
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(
+    page.getByRole("checkbox", { name: "Payer Léa (Pro)" }),
+  ).toBeChecked();
+  await page.keyboard.press("z");
+  await expect(
+    page.getByRole("checkbox", { name: "Payer Léa (Pro)" }),
+  ).not.toBeChecked();
+});
+
 test("postpones to a day chosen in the calendar", async ({ page }) => {
   await openWith(page, {
     todos: [sampleTodo({ title: "Appeler Paul", plannedOn: TODAY })],

@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { formatShortDay } from "@/lib/dates/format";
+import { formatDay } from "@/lib/dates/format";
 import type { PlacedTodo } from "@/lib/local-db/reads";
 import type { CivilDate } from "@/lib/model/civil-date";
 import type { Space } from "@/lib/model/schema";
@@ -136,7 +136,7 @@ function Details({
         >
           <Sun aria-hidden="true" className={cn(META_ICON, "lg:hidden")} />
           <span className="sr-only">Prévu</span>{" "}
-          {formatShortDay(plannedOn, today)}
+          {formatDay(plannedOn, today, "compact")}
         </span>
       )}
       {dueOn === null ? null : (
@@ -149,7 +149,7 @@ function Details({
         >
           <Flag aria-hidden="true" className={META_ICON} />
           <span className="sr-only">Échéance</span>{" "}
-          {dueOn === today ? "aujourd’hui" : formatShortDay(dueOn, today)}
+          {dueOn === today ? "aujourd’hui" : formatDay(dueOn, today, "compact")}
         </span>
       )}
       {project === null ? null : (

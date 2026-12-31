@@ -15,7 +15,7 @@ import {
   TodoList,
 } from "@/features/todos/todo-list";
 import { useTodoActions } from "@/features/todos/use-todo-actions";
-import { formatLongDay } from "@/lib/dates/format";
+import { formatDay } from "@/lib/dates/format";
 import { useToday } from "@/lib/dates/use-today";
 import type { LocalDb } from "@/lib/local-db/db";
 import { readDay } from "@/lib/local-db/reads";
@@ -28,11 +28,8 @@ export function TodayScreen() {
   const today = useToday();
   return (
     <>
-      <PageHeader
-        title="Aujourd’hui"
-        detail={today === undefined ? undefined : formatLongDay(today, today)}
-      />
-      {today === undefined ? null : <Day today={today} />}
+      <PageHeader title="Aujourd’hui" detail={formatDay(today, today)} />
+      <Day today={today} />
     </>
   );
 }

@@ -1,35 +1,32 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { localDay, useToday } from "./use-today";
-
-const Show = () => <p>{useToday()}</p>;
+import { localToday, useToday } from "./use-today";
 
 beforeEach(() => {
-  vi.useFakeTimers({ now: new Date(2027, 0, 14, 23, 59, 30) });
+  vi.useFakeTimers({ now: new Date(2026, 11, 31, 23, 59, 50) });
 });
-afterEach(() => vi.useRealTimers());
-
-it("goes to the next day at midnight, and the one after", () => {
-  render(<Show />);
-  expect(screen.getByText("2027-01-14")).toBeVisible();
-  act(() => vi.advanceTimersByTime(29_000));
-  expect(screen.getByText("2027-01-14")).toBeVisible();
-  act(() => vi.advanceTimersByTime(2_000));
-  expect(screen.getByText("2027-01-15")).toBeVisible();
-  act(() => vi.advanceTimersByTime(86_400_000));
-  expect(screen.getByText("2027-01-16")).toBeVisible();
+afterEach(() => {
+  vi.useRealTimers();
 });
 
-it("reads the day again when the application comes back", () => {
-  render(<Show />);
-  // The device slept: no timer ran.
-  vi.setSystemTime(new Date(2027, 0, 17, 8));
-  act(() => void document.dispatchEvent(new Event("visibilitychange")));
-  expect(screen.getByText("2027-01-17")).toBeVisible();
+it("is the day of the device, whatever the time zone", () => {
+  expect(localToday(new Date(2027, 0, 4, 0, 1))).toBe("2027-01-04");
+  expect(localToday(new Date(2027, 0, 4, 23, 59))).toBe("2027-01-04");
 });
 
-it("gives the day where the device is", () => {
-  expect(localDay(new Date(2027, 2, 1, 0, 5))).toBe("2027-03-01");
-  expect(localDay(new Date(2027, 2, 1, 23, 55))).toBe("2027-03-01");
+it("changes after midnight", () => {
+  const { result } = renderHook(() => useToday());
+  expect(result.current).toBe("2026-12-31");
+  act(() => vi.advanceTimersByTime(30_000));
+  expect(result.current).toBe("2027-01-01");
+});
+
+it("changes at once when the application comes back", () => {
+  const { result } = renderHook(() => useToday());
+  vi.setSystemTime(new Date(2027, 0, 4, 8));
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  expect(result.current).toBe("2027-01-04");
 });

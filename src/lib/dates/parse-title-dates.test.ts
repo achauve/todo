@@ -65,6 +65,37 @@ describe("next week", () => {
   ]);
 });
 
+describe("dès", () => {
+  planned([
+    ["Relancer Paul dès demain", "Relancer Paul", "2026-03-19"],
+    ["Relancer Paul dès lundi", "Relancer Paul", "2026-03-23"],
+    ["Dès demain, relancer Paul", "Relancer Paul", "2026-03-19"],
+    ["Relancer Paul de\u0300s demain", "Relancer Paul", "2026-03-19"],
+  ]);
+  nothing(["Ranger des demain"]);
+});
+
+describe("leaves alone what already took place", () => {
+  nothing([
+    "Corriger le bug signalé lundi",
+    "Rembourser le café payé mardi par Léa",
+    "Classer le devis signé le 12",
+    "Répondre aux mails reçus vendredi",
+  ]);
+
+  describe("but not what is still to come", () => {
+    planned([
+      [
+        "Vérifier le bug signalé demain",
+        "Vérifier le bug signalé",
+        "2026-03-19",
+      ],
+      ["Prendre un café lundi", "Prendre un café", "2026-03-23"],
+      ["Appeler Zoé lundi", "Appeler Zoé", "2026-03-23"],
+    ]);
+  });
+});
+
 describe("weekdays", () => {
   planned([
     ["appeler Paul lundi", "appeler Paul", "2026-03-23"],
@@ -213,7 +244,15 @@ describe("what is left in the title", () => {
       "Appeler Paul de 14h à 15h",
       "2026-03-23",
     ],
-    ["Appeler Paul demain matin", "Appeler Paul matin", "2026-03-19"],
+    ["Appeler Paul demain matin", "Appeler Paul le matin", "2026-03-19"],
+    ["Demain matin, appeler Paul", "Le matin, appeler Paul", "2026-03-19"],
+    [
+      "Appeler Paul demain Après-midi",
+      "Appeler Paul l’Après-midi",
+      "2026-03-19",
+    ],
+    ["Appeler Paul demain midi", "Appeler Paul à midi", "2026-03-19"],
+    ["Appeler Paul [demain]", "Appeler Paul", "2026-03-19"],
     // What is not a date does not hide the one that is.
     [
       "Relire le compte rendu du 12 demain",
@@ -242,7 +281,7 @@ describe("capitals and accents", () => {
     // Emoji and accents written as separate characters.
     const text = "🎂 Fête de Zoé après-demain midi".normalize("NFD");
     const { title, matches } = parseTitleDates(text, WEDNESDAY);
-    expect(title).toBe("🎂 Fête de Zoé midi".normalize("NFD"));
+    expect(title).toBe(`${"🎂 Fête de Zoé".normalize("NFD")} à midi`);
     expect(matches).toHaveLength(1);
     const [{ start, end }] = matches;
     expect(text.slice(start, end)).toBe("après-demain".normalize("NFD"));
@@ -297,6 +336,8 @@ describe("leaves alone what is not a plan", () => {
     "livrer dans 3 jours ouvrés",
     "table pour 12",
     "marche de mars",
+    "Finir dans 2 jours et demi",
+    "Rappeler Mme Dimanche",
   ]);
 });
 
@@ -311,6 +352,8 @@ describe("leaves alone a date that belongs to a sentence", () => {
     "Dire à Léa qu'aujourd'hui tout est fermé",
     "Dire à Léa qu'on part vendredi",
     "Demander quand demain on se retrouve",
+    "Demander où on dîne demain",
+    "Demander ou\u0300 on dîne demain",
     "Appeler le client qui vient lundi",
     "Dire à Paul : demain je suis absent",
     "Vérifier si le rapport part avant vendredi",

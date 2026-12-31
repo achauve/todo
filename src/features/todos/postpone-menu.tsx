@@ -12,8 +12,8 @@ import {
 } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
-import { Calendar } from "@/components/calendar";
-import { formatShortDay } from "@/lib/dates/format";
+import { DateCalendar } from "@/components/date-calendar";
+import { formatDay } from "@/lib/dates/format";
 import type { CivilDate } from "@/lib/model/civil-date";
 import { cn } from "@/lib/utils";
 
@@ -128,19 +128,19 @@ export function PostponeMenu({
                 <Option
                   icon={Sun}
                   label="Aujourd’hui"
-                  detail={formatShortDay(today, today)}
+                  detail={formatDay(today, today, "compact")}
                   onSelect={() => onPostpone(today)}
                 />
                 <Option
                   icon={CalendarArrowDown}
                   label="Demain"
-                  detail={formatShortDay(tomorrow, today)}
+                  detail={formatDay(tomorrow, today, "compact")}
                   onSelect={() => onPostpone(tomorrow)}
                 />
                 <Option
                   icon={CalendarDays}
                   label="Semaine prochaine"
-                  detail={formatShortDay(nextWeek, today)}
+                  detail={formatDay(nextWeek, today, "compact")}
                   onSelect={() => onPostpone(nextWeek)}
                 />
                 <Option
@@ -174,11 +174,11 @@ export function PostponeMenu({
             <Dialog.Title className="border-b border-border px-4 pt-3 pb-2.5">
               <Heading title={title} detail={detail} />
             </Dialog.Title>
-            <Calendar
+            <DateCalendar
               today={today}
               value={plannedOn}
-              min={today}
               autoFocus
+              className="px-3 py-1 lg:px-4 lg:py-1.5"
               onSelect={(date) => {
                 setIsPicking(false);
                 onPostpone(date);

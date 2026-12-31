@@ -3,7 +3,7 @@
  * every todo comes with its place (`placeOf`): a screen never reads
  * `todo.space` nor `todo.projectId`.
  */
-import { localDay } from "@/lib/dates/use-today";
+import { localToday } from "@/lib/dates/use-today";
 import type { CivilDate } from "@/lib/model/civil-date";
 import { placeOf, type Place } from "@/lib/model/place";
 import type { Project, Todo } from "@/lib/model/schema";
@@ -49,7 +49,7 @@ export function readDay(db: LocalDb, day: CivilDate): Promise<PlacedTodo[]> {
       db.todos
         .where("status")
         .equals("done")
-        .filter(({ statusAt }) => localDay(new Date(statusAt)) === day)
+        .filter(({ statusAt }) => localToday(new Date(statusAt)) === day)
         .toArray(),
     ]);
     const open = [...planned, ...due].filter(({ status }) => status === "open");

@@ -87,6 +87,10 @@ export function UndoProvider({ children }: { children: ReactNode }) {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key.toLowerCase() !== "z" || event.repeat) return;
       if (event.defaultPrevented || isTyping(event.target)) return;
+      // Behind a panel, nobody sees what the key would undo.
+      if (document.querySelector('[role="dialog"], [role="menu"]') !== null) {
+        return;
+      }
       undo();
     };
     document.addEventListener("keydown", onKeyDown);
@@ -107,7 +111,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
             onPointerLeave={() => setIsHovered(false)}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
-            className="fixed inset-x-3 bottom-[calc(7.25rem+env(safe-area-inset-bottom))] z-30 flex min-h-11 items-center rounded-md bg-primary pl-3.5 text-[0.9375rem] text-primary-foreground shadow-(--elevation) lg:right-auto lg:bottom-6 lg:left-64 lg:min-h-10 lg:w-104 lg:text-sm"
+            className="fixed inset-x-3 bottom-[calc(7.25rem+env(safe-area-inset-bottom))] z-15 flex min-h-11 items-center rounded-md bg-primary pl-3.5 text-[0.9375rem] text-primary-foreground shadow-(--elevation) lg:right-auto lg:bottom-6 lg:left-64 lg:min-h-10 lg:w-104 lg:text-sm"
           >
             <span className="min-w-0 flex-1 py-1.5 wrap-anywhere">
               {message.text}

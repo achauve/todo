@@ -12,7 +12,7 @@ import { UndoProvider } from "@/components/undo";
 import { getLocalDb } from "@/lib/local-db/db";
 import { openDevice } from "@/lib/local-db/device";
 import { addDays } from "@/lib/dates/civil-date";
-import { localDay } from "@/lib/dates/use-today";
+import { localToday } from "@/lib/dates/use-today";
 import { sampleProject, sampleTodo } from "@/lib/model/samples";
 import type { Todo } from "@/lib/model/schema";
 import { setSpaceFilter } from "@/lib/space-filter";
@@ -22,7 +22,7 @@ import { TodayScreen } from "./today-screen";
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
 const db = getLocalDb();
-const TODAY = localDay(new Date());
+const TODAY = localToday();
 const YESTERDAY = addDays(TODAY, -1);
 const TOMORROW = addDays(TODAY, 1);
 

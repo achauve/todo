@@ -1,20 +1,29 @@
 import { expect, it } from "vitest";
 
-import { formatLongDay, formatMonth, formatShortDay } from "./format";
+import { formatDay, formatMonth, relativeDay } from "./format";
 
-const TODAY = "2027-01-14";
+const THURSDAY = "2027-01-14";
 
 it.each([
-  ["2027-01-15", "ven. 15", "vendredi 15 janvier"],
-  ["2027-01-01", "ven. 1er", "vendredi 1er janvier"],
-  ["2027-02-05", "ven. 5 févr.", "vendredi 5 février"],
-  ["2026-12-31", "jeu. 31 déc. 2026", "jeudi 31 décembre 2026"],
-  ["2028-01-15", "sam. 15 janv. 2028", "samedi 15 janvier 2028"],
-])("writes %s", (date, short, long) => {
-  expect(formatShortDay(date, TODAY)).toBe(short);
-  expect(formatLongDay(date, TODAY)).toBe(long);
+  ["2027-01-15", "vendredi 15 janvier", "ven. 15 janvier", "ven. 15"],
+  ["2027-02-01", "lundi 1er février", "lun. 1er février", "lun. 1er févr."],
+  [
+    "2028-01-14",
+    "vendredi 14 janvier 2028",
+    "ven. 14 janvier 2028",
+    "ven. 14 janv. 2028",
+  ],
+])("writes %s, with its year when it is not this one", (date, ...expected) => {
+  expect([
+    formatDay(date, THURSDAY),
+    formatDay(date, THURSDAY, "medium"),
+    formatDay(date, THURSDAY, "compact"),
+  ]).toEqual(expected);
 });
 
-it("writes a month", () => {
-  expect(formatMonth("2027-02-05")).toBe("février 2027");
+it("names today and tomorrow, and no other day", () => {
+  expect(relativeDay("2027-01-14", THURSDAY)).toBe("aujourd’hui");
+  expect(relativeDay("2027-01-15", THURSDAY)).toBe("demain");
+  expect(relativeDay("2027-01-13", THURSDAY)).toBeNull();
+  expect(formatMonth("2027-08")).toBe("août 2027");
 });

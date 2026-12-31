@@ -1,47 +1,86 @@
-/** Civil dates in French, as the screens write them. */
+/** How the days are written, in French. */
 import type { CivilDate } from "@/lib/model/civil-date";
 
-const formatter = (options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("fr-FR", { ...options, timeZone: "UTC" });
+import { addDays, weekdayOf } from "./civil-date";
 
-const FORMATS = {
-  short: {
-    weekday: formatter({ weekday: "short" }),
-    month: formatter({ month: "short" }),
-  },
-  long: {
-    weekday: formatter({ weekday: "long" }),
-    month: formatter({ month: "long" }),
-  },
-};
-const MONTH = formatter({ month: "long", year: "numeric" });
+const WEEKDAYS = [
+  "lundi",
+  "mardi",
+  "mercredi",
+  "jeudi",
+  "vendredi",
+  "samedi",
+  "dimanche",
+];
+const MONTHS = [
+  "janvier",
+  "février",
+  "mars",
+  "avril",
+  "mai",
+  "juin",
+  "juillet",
+  "août",
+  "septembre",
+  "octobre",
+  "novembre",
+  "décembre",
+];
+const SHORT_MONTHS = [
+  "janv.",
+  "févr.",
+  "mars",
+  "avr.",
+  "mai",
+  "juin",
+  "juil.",
+  "août",
+  "sept.",
+  "oct.",
+  "nov.",
+  "déc.",
+];
 
-const toDate = (date: CivilDate) => new Date(`${date}T00:00:00.000Z`);
+/**
+ * - "full": « vendredi 15 janvier »;
+ * - "medium": « ven. 15 janvier »;
+ * - "compact": « ven. 15 » in the current month, « ven. 5 févr. » in another.
+ */
+export type DayStyle = "full" | "medium" | "compact";
 
-function dayNumber(date: CivilDate): string {
-  const day = Number(date.slice(8));
-  return day === 1 ? "1er" : String(day);
+/** A day in words, with its year when it is not the current one. */
+export function formatDay(
+  date: CivilDate,
+  today: CivilDate,
+  style: DayStyle = "full",
+): string {
+  const [year, month, day] = date.split("-").map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  const isCompact = style === "compact";
+  const weekday = WEEKDAYS[weekdayOf(date) - 1]!;
+  const words = [
+    style === "full" ? weekday : `${weekday.slice(0, 3)}.`,
+    day === 1 ? "1er" : String(day),
+  ];
+  if (!isCompact || date.slice(0, 7) !== today.slice(0, 7)) {
+    words.push((isCompact ? SHORT_MONTHS : MONTHS)[month - 1]!);
+  }
+  if (date.slice(0, 4) !== today.slice(0, 4)) words.push(String(year));
+  return words.join(" ");
 }
 
-/** The year is said only when it is not the current one. */
-const yearSuffix = (date: CivilDate, today: CivilDate) =>
-  date.slice(0, 4) === today.slice(0, 4) ? "" : ` ${Number(date.slice(0, 4))}`;
-
-/** « ven. 15 », « ven. 5 févr. » in another month, with the year in another. */
-export function formatShortDay(date: CivilDate, today: CivilDate): string {
-  const { weekday, month } = FORMATS.short;
-  const day = `${weekday.format(toDate(date))} ${dayNumber(date)}`;
-  if (date.slice(0, 7) === today.slice(0, 7)) return day;
-  return `${day} ${month.format(toDate(date))}${yearSuffix(date, today)}`;
+/** « janvier 2027 ». */
+export function formatMonth(month: string): string {
+  const [year, number] = month.split("-").map(Number) as [number, number];
+  return `${MONTHS[number - 1]} ${year}`;
 }
 
-/** « vendredi 15 janvier », with the year when it is not the current one. */
-export function formatLongDay(date: CivilDate, today: CivilDate): string {
-  const { weekday, month } = FORMATS.long;
-  const value = toDate(date);
-  return `${weekday.format(value)} ${dayNumber(date)} ${month.format(value)}${yearSuffix(date, today)}`;
+/** « aujourd’hui », « demain », or null for any other day. */
+export function relativeDay(date: CivilDate, today: CivilDate): string | null {
+  if (date === today) return "aujourd’hui";
+  if (date === addDays(today, 1)) return "demain";
+  return null;
 }
-
-/** « janvier 2027 », for the month of a date. */
-export const formatMonth = (date: CivilDate): string =>
-  MONTH.format(toDate(date));

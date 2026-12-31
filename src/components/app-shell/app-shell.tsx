@@ -13,7 +13,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <SyncStatusProvider>
       <div className="flex min-h-dvh flex-col lg:flex-row lg:items-start">
         <Sidebar />
-        <main className="min-w-0 flex-1 pr-[env(safe-area-inset-right)] pb-[calc(5rem+env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] lg:max-w-280 lg:px-6 lg:pb-16">
+        <main className="min-w-0 flex-1 pr-[env(safe-area-inset-right)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] lg:max-w-280 lg:px-6 lg:pb-16">
           {children}
         </main>
         <TabBar />

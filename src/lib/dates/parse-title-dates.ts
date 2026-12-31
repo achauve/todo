@@ -23,14 +23,17 @@
  *   both.
  * - "Dans 15 jours" is taken literally, not as two weeks. "Dans un mois" stops
  *   at the last day of a shorter month.
- * - Times are not read and stay in the title: "demain à 14h", "demain matin".
+ * - Times are not read and stay in the title: "demain à 14h". A part of the day
+ *   gets the article it needs: "dîner samedi soir" is called "dîner le soir".
  *
  * When in doubt, nothing is recognised:
  * - what a noun owns or a habit ("réunion du 12", "le pain de demain",
  *   "fermé le lundi", "Vendredi de Tournier"), and what is between quotes;
  * - what belongs to a sentence inside the title: after "que", "qui", "si",
- *   "quand"… ("prévenir que je suis absent demain"), or before its subject or
+ *   "quand", "où"… ("prévenir que je suis absent demain"), or before its subject or
  *   verb ("demain je suis absent", "le 25 mars est férié");
+ * - what already took place: "le bug signalé lundi", "le devis signé le 12",
+ *   for the usual participles only, "demain" being always to come;
  * - a part of next week, or all of it ("fin semaine prochaine");
  * - ranges and choices ("du 12 au 15 mars", "3 et 5 avril", "lundi ou mardi"),
  *   and two dates of the same kind;
@@ -137,7 +140,7 @@ function rule(pattern: string, resolve: Rule["resolve"]): Rule {
   return {
     // Whole words only: not in "après-demain", "demain.com" or "12/03/".
     pattern: new RegExp(
-      String.raw`(?<![\p{L}\p{N}'_/@#.&+-])${DUE}?(?:${pattern})(?: +au plus tard)?(?![\p{L}\p{N}'_/@#&+%-]|[.,:][\p{L}\p{N}])`,
+      String.raw`(?<![\p{L}\p{N}'_/@#.&+-])(?:${DUE}|dès +)?(?:${pattern})(?: +au plus tard)?(?![\p{L}\p{N}'_/@#&+%-]|[.,:][\p{L}\p{N}])`,
       "gu",
     ),
     resolve,
@@ -211,12 +214,19 @@ const AFTER_DAY_NUMBER =
 const NOT_A_COMING_WEEKDAY =
   /^ +(?:d'|(?:de(?! *\d)|du|des|dernier|passe|saint|gras|noir|en (?:huit|quinze))(?!\p{L}))/u;
 
+/** "Mme Dimanche", "fermé le lundi". */
+const NOT_A_WEEKDAY_AFTER = /(?<!\p{L})(?:le|mme|mlle|madame|m\.|mr) +$/u;
+
+/** "Signalé lundi", "reçu le 12": a day that is past, whatever comes next. */
+const TOOK_PLACE =
+  /(?<!\p{L})(?:achete|annonce|commande|demande|depose|discute|effectue|emis|envoye|evoque|livre|note|paye|publie|recu|regle|remonte|signale|signe|valide|vu)e?s? +$/u;
+
 const RULES: Rule[] = [
   rule(String.raw`aujourd[' ]?hui|auj\.?|ajd`, (_, { today }) => today),
   rule("demain", (_, { today }) => addDays(today, 1)),
   rule("apres[ -]demain", (_, { today }) => addDays(today, 2)),
   rule(
-    String.raw`(?:dans +|(?<=d'ici +(?:a +)?))(?<count>\d{1,3}|${Object.keys(NUMBERS).join("|")}) *(?<unit>jours?|j|semaines?|sem\.?|mois)(?! +ouvr)`,
+    String.raw`(?:dans +|(?<=d'ici +(?:a +)?))(?<count>\d{1,3}|${Object.keys(NUMBERS).join("|")}) *(?<unit>jours?|j|semaines?|sem\.?|mois)(?! +(?:ouvr|et +demi))`,
     ({ count = "", unit = "" }, { today }) => {
       const amount = NUMBERS[count] ?? Number(count);
       if (amount === 0) return null;
@@ -237,7 +247,9 @@ const RULES: Rule[] = [
   rule(
     String.raw`(?:ce +)?(?<weekday>${WEEKDAY}|(?:lun|ven|dim)\.)`,
     ({ weekday = "" }, { today, before, after }) =>
-      /(?<!\p{L})le +$/u.test(before) || NOT_A_COMING_WEEKDAY.test(after)
+      NOT_A_WEEKDAY_AFTER.test(before) ||
+      TOOK_PLACE.test(before) ||
+      NOT_A_COMING_WEEKDAY.test(after)
         ? null
         : nextWeekday(today, weekdayNumber(weekday)),
   ),
@@ -249,8 +261,8 @@ const RULES: Rule[] = [
   rule(
     // "Lundi 14 h" is a time.
     String.raw`(?:le +|(?:le +)?${WEEKDAY_OR_SHORT} +)${DAY}(?! *h(?:eures?)?(?!\p{L}))`,
-    ({ weekday, day = "" }, { today, after }) =>
-      AFTER_DAY_NUMBER.test(after)
+    ({ weekday, day = "" }, { today, before, after }) =>
+      AFTER_DAY_NUMBER.test(after) && !TOOK_PLACE.test(before)
         ? agreeing(nextDayOfMonth(today, dayNumber(day)), weekday)
         : null,
   ),
@@ -287,7 +299,7 @@ const BLOCKED_BY =
 
 /** A conjunction or a question word, up to the end of its clause. */
 const IN_A_CLAUSE =
-  /(?<!\p{L})(?:(?:(?:lors|puis)?que(?! +possible)|qui|quand|si(?! +(?:besoin|possible|necessaire))|comment|pourquoi|combien),? |(?:lors|puis)?qu'|s'ils? )[^,;:!?()]*$/u;
+  /(?<!\p{L})(?:(?:(?:lors|puis)?que(?! +possible)|qui|quand|si(?! +(?:besoin|possible|necessaire))|comment|pourquoi|combien|où),? |(?:lors|puis)?qu'|s'ils? )[^,;:!?()]*$/u;
 
 /** "Demain je suis absent", "le 25 mars est férié". */
 const BEFORE_A_CLAUSE =
@@ -300,16 +312,25 @@ const BLOCKED_BY_NUMBER =
 const DUE_WORDS =
   /^(?:pour|avant|d'ici|au plus tard|echeance)(?!\p{L})|au plus tard$/u;
 
+/** Words that another one hides once the accents are gone: "des", "ou". */
+const KEEPS_ITS_ACCENT = /(?<!\p{L})(?:dès|où)(?!\p{L})/gu;
+
+/** What a part of the day needs once its day is gone. */
+const ARTICLES: [part: RegExp, article: string][] = [
+  [/^(?:matin|soir)(?!\p{L})/u, "le "],
+  [/^apres[ -]midi(?!\p{L})/u, "l’"],
+  [/^midi(?!\p{L})/u, "à "],
+];
+
 /** Between two dates: a range or a choice. */
 const LINKED = /^ *(?:et|ou|puis|au|a|[-–—→]) *$/;
 
 const QUOTED = /«[^»]*»|“[^”]*”|"[^"]*"/g;
 
 /**
- * Lower case, without accents, with plain spaces, apostrophes and
- * hyphens. `origin[i]`
- * is the position in the text of the folded character `i`: a letter and its
- * accent may be two characters in the text.
+ * Lower case, without accents, with plain spaces, apostrophes and hyphens.
+ * `origin[i]` is the position in the text of the folded character `i`: a letter
+ * and its accent may be two characters in the text.
  */
 function fold(text: string): { folded: string; origin: number[] } {
   let folded = "";
@@ -330,6 +351,17 @@ function fold(text: string): { folded: string; origin: number[] } {
     origin.push(index);
   }
   origin.push(text.length);
+  // One letter for one, so the positions stand.
+  const accented = origin
+    .slice(0, -1)
+    .map((start, index) => {
+      const letter = text.slice(start, origin[index + 1]).normalize("NFC");
+      return letter.length === 1 ? letter.toLowerCase() : folded[index];
+    })
+    .join("");
+  for (const { index, 0: word } of accented.matchAll(KEEPS_ITS_ACCENT)) {
+    folded = folded.slice(0, index) + word + folded.slice(index + word.length);
+  }
   return { folded, origin };
 }
 
@@ -382,14 +414,24 @@ function findCandidates(folded: string, today: CivilDate): Candidate[] {
   return candidates;
 }
 
+function withArticle(rest: string): string {
+  const { folded } = fold(rest);
+  const [, article] = ARTICLES.find(([part]) => part.test(folded)) ?? [];
+  return article === undefined ? rest : article + rest;
+}
+
 /** The text without these parts, and without the punctuation they leave. */
 function cleanTitle(text: string, matches: readonly DateMatch[]): string {
   let title = text;
   for (const { start, end } of matches.toReversed()) {
     const before = title.slice(0, start).trimEnd();
-    const after = title.slice(end);
-    const rest = after.trimStart();
-    if (before.endsWith("(") && rest.startsWith(")")) {
+    let after = title.slice(end);
+    const rest = withArticle(after.trimStart());
+    if (/^\s/.test(after)) after = ` ${rest}`;
+    if (
+      (/\($/.test(before) && rest.startsWith(")")) ||
+      (/\[$/.test(before) && rest.startsWith("]"))
+    ) {
       title = before.slice(0, -1).trimEnd() + after.slice(1);
     } else if (before === "") {
       // "Demain, appeler Paul": the capital of the sentence moves on.

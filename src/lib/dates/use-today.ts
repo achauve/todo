@@ -4,52 +4,43 @@ import { useSyncExternalStore } from "react";
 
 import type { CivilDate } from "@/lib/model/civil-date";
 
-/** The day of an instant, where the device is. */
-export function localDay(instant: Date): CivilDate {
-  const pad = (value: number, length: number) =>
-    String(value).padStart(length, "0");
-  return [
-    pad(instant.getFullYear(), 4),
-    pad(instant.getMonth() + 1, 2),
-    pad(instant.getDate(), 2),
-  ].join("-");
+/** The current day on this device, in its time zone. */
+export function localToday(now = new Date()): CivilDate {
+  const [year, month, day] = [
+    now.getFullYear(),
+    now.getMonth() + 1,
+    now.getDate(),
+  ].map((part) => String(part).padStart(2, "0"));
+  return `${year}-${month}-${day}`;
 }
 
+const readToday = () => localToday();
+
+const CHECK_EVERY_MS = 30_000;
+
+/**
+ * A timer set for midnight would run late after a sleep of the computer, or in
+ * a page left in the background: the day is read again often, and each time
+ * the page comes back.
+ */
 function subscribe(onChange: () => void): () => void {
-  let timer: ReturnType<typeof setTimeout>;
-  const waitForMidnight = () => {
-    const now = new Date();
-    const midnight = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate() + 1,
-    );
-    clearTimeout(timer);
-    timer = setTimeout(follow, midnight.getTime() - now.getTime() + 50);
-  };
-  // Timers sleep with the device: the day is read again when it wakes up.
-  const follow = () => {
-    onChange();
-    waitForMidnight();
-  };
-  waitForMidnight();
-  document.addEventListener("visibilitychange", follow);
-  window.addEventListener("focus", follow);
+  const timer = setInterval(onChange, CHECK_EVERY_MS);
+  document.addEventListener("visibilitychange", onChange);
+  window.addEventListener("focus", onChange);
+  window.addEventListener("pageshow", onChange);
   return () => {
-    clearTimeout(timer);
-    document.removeEventListener("visibilitychange", follow);
-    window.removeEventListener("focus", follow);
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", onChange);
+    window.removeEventListener("focus", onChange);
+    window.removeEventListener("pageshow", onChange);
   };
 }
 
 /**
- * The current day, followed past midnight and when the application comes back
- * to the foreground. `undefined` in the prerender, which has no day.
+ * The current day, renewed after midnight and when the application comes back
+ * to the foreground. For what shows once the local database has answered: the
+ * prerender has no day of its own.
  */
-export function useToday(): CivilDate | undefined {
-  return useSyncExternalStore(
-    subscribe,
-    () => localDay(new Date()),
-    () => undefined,
-  );
+export function useToday(): CivilDate {
+  return useSyncExternalStore(subscribe, readToday, readToday);
 }

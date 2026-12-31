@@ -1,6 +1,6 @@
 /** « Reporter »: the dates offered, and how they are said. */
 import { addDays, weekdayOf } from "@/lib/dates/civil-date";
-import { formatShortDay } from "@/lib/dates/format";
+import { formatDay } from "@/lib/dates/format";
 import type { CivilDate } from "@/lib/model/civil-date";
 
 export const tomorrowOf = (today: CivilDate): CivilDate => addDays(today, 1);
@@ -19,7 +19,7 @@ export function postponedText(
   if (date === null) {
     return many ? `Date retirée de ${count} todos` : "Date retirée";
   }
-  const day = formatShortDay(date, today);
+  const day = formatDay(date, today, "compact");
   const target =
     date === today
       ? "à aujourd’hui"
