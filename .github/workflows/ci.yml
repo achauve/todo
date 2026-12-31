@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Least privilege: the workflow only needs to read the repository.
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the runs it makes obsolete.
+# A run on main is never cancelled once it has started.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Job names are meant to be required status checks on main: renaming a job
+# means updating the branch protection rules.
+#
+# `parallel` runs its steps at the same time and waits for all of them, so one
+# run reports every failure of the group. The outputs of these steps can only be
+# read after the group.
+jobs:
+  quality:
+    name: Quality checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The pnpm version comes from the "packageManager" field of package.json.
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # No DATABASE_URL here: these checks must not need a database.
+      - parallel:
+          - name: Lint
+            run: pnpm lint
+
+          - name: Typecheck
+            run: pnpm typecheck
+
+          - name: Check formatting
+            run: pnpm format:check
+
+          - name: Unit tests
+            run: pnpm test
+
+          - name: Start Postgres
+            id: postgres
+            run: .github/scripts/start-postgres.sh
+
+      # The build waits for the typecheck: both write to .next.
+      - parallel:
+          - name: Database tests
+            run: pnpm test:db
+            env:
+              DATABASE_URL: ${{ steps.postgres.outputs.url }}
+
+          # No DATABASE_URL here: the build must not need a database.
+          - name: Build
+            run: pnpm build
+
+  e2e:
+    name: E2E tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The pnpm version comes from the "packageManager" field of package.json.
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - parallel:
+          # Only the browsers of the Playwright projects: Chromium, and WebKit
+          # for the iPhone. The limit cuts a download that hangs.
+          - name: Install Playwright browsers
+            timeout-minutes: 5
+            run: pnpm exec playwright install --with-deps chromium webkit
+
+          - name: Start Postgres
+            id: postgres
+            run: .github/scripts/start-postgres.sh
+
+      - name: Apply migrations
+        run: pnpm db:migrate
+        env:
+          DATABASE_URL: ${{ steps.postgres.outputs.url }}
+
+      # Playwright builds and starts the application, which reads DATABASE_URL.
+      # The step is cut before the job, so that the report is still uploaded.
+      - name: E2E tests
+        timeout-minutes: 12
+        run: pnpm test:e2e
+        env:
+          DATABASE_URL: ${{ steps.postgres.outputs.url }}
+
+      - name: Upload Playwright report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7

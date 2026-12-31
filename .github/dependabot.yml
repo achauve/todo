@@ -1,0 +1,73 @@
+version: 2
+
+updates:
+  # npm dependencies (pnpm lockfile)
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Paris
+    commit-message:
+      prefix: chore
+      include: scope
+    # Leaves time for a compromised release to be found and removed. Security
+    # updates are not delayed: `cooldown` applies to version updates only.
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
+    # One weekly PR for minor and patch updates. Each major update gets its own
+    # PR, so that a breaking one never holds back the others.
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # typescript-eslint (pulled in by eslint-config-next) does not support
+      # TypeScript 7 yet. Remove this rule once it does:
+      # https://github.com/typescript-eslint/typescript-eslint/issues/10940
+      - dependency-name: typescript
+        versions:
+          - ">=7.0.0"
+
+  # Actions pinned by commit SHA in .github/workflows
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Paris
+    commit-message:
+      prefix: ci
+      include: scope
+    cooldown:
+      default-days: 3
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  # Postgres image of the CI jobs, pinned by digest in ci/postgres/Dockerfile.
+  # Keep that folder outside .github/: Dependabot cannot open a pull request for
+  # a Dockerfile found there.
+  - package-ecosystem: docker
+    directory: /ci/postgres
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Paris
+    commit-message:
+      prefix: ci
+      include: scope
+    cooldown:
+      default-days: 3
+    ignore:
+      # A new major version of Postgres is a migration to plan with the hosting,
+      # not a routine update.
+      - dependency-name: postgres
+        update-types:
+          - version-update:semver-major
