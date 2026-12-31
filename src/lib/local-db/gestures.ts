@@ -30,25 +30,32 @@ export interface NewTodo {
   dueOn?: CivilDate | null;
 }
 
-/** Notes a todo, open, and returns its identifier. */
+/**
+ * Notes a todo, open, and returns its identifier: a new one unless `id` is
+ * given.
+ */
 export function createTodo(
   db: LocalDb,
   { title, place, note = null, plannedOn = null, dueOn = null }: NewTodo,
-  options?: WriteOptions,
+  { id, ...options }: WriteOptions & { id?: string } = {},
 ): Promise<string> {
   return write(
     db,
     (tx) =>
-      tx.create("todos", {
-        title,
-        note: null,
-        ...noteColumn(note),
-        ...placeColumns(place),
-        plannedOn,
-        dueOn,
-        status: "open",
-        notedAt: tx.now,
-      }),
+      tx.create(
+        "todos",
+        {
+          title,
+          note: null,
+          ...noteColumn(note),
+          ...placeColumns(place),
+          plannedOn,
+          dueOn,
+          status: "open",
+          notedAt: tx.now,
+        },
+        id,
+      ),
     options,
   );
 }

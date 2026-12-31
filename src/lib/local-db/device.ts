@@ -10,6 +10,7 @@
  */
 import { newId } from "@/lib/model/ids";
 
+import { clearCapture } from "./capture-store";
 import type { LocalDb } from "./db";
 
 export type DeviceState =
@@ -70,6 +71,9 @@ export async function refuseIfLocked(db: LocalDb): Promise<void> {
 
 /** Signed in: the device opens. What a refused session left stays. */
 export async function openDevice(db: LocalDb, email: string): Promise<void> {
+  // A tab may have been typing while another one emptied the device.
+  const { lock } = await readDeviceState(db);
+  if (lock !== "sessionRefused" && lock !== "open") clearCapture();
   await writeDeviceState(db, { lock: "open", email, signInId: newId() });
 }
 
@@ -122,6 +126,7 @@ export function applyRefusal(
  */
 async function emptyDevice(db: LocalDb, fromElsewhere: boolean): Promise<void> {
   for (const table of db.tables) await table.clear();
+  clearCapture();
   await writeDeviceState(db, {
     lock: "signedOut",
     revocationPending: true,

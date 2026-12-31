@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 const WEEKDAYS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
 const MONTH_BUTTON =
-  "flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground disabled:invisible";
+  "flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground disabled:invisible lg:size-8";
 
 const firstOf = (date: CivilDate): CivilDate => `${date.slice(0, 7)}-01`;
 

@@ -64,10 +64,11 @@ export interface WriteContext {
     table: Table,
     id: string,
   ): Promise<Rows[Table] | undefined>;
-  /** Creates a row and returns its identifier. */
+  /** Creates a row and returns its identifier, a new one unless given. */
   create<Table extends TableName>(
     table: Table,
     row: NewRow<Table>,
+    id?: string,
   ): Promise<string>;
   /**
    * Changes a row. An undefined value is left out. Only what really changes is written and sent; returns
@@ -157,7 +158,7 @@ export function write<Result>(
     get: <Table extends TableName>(table: Table, id: string) =>
       db.table<Rows[Table], string>(table).get(id),
 
-    async create(table, values) {
+    async create(table, values, id = newId()) {
       const wanted: Record<string, unknown> = { ...values };
       for (const name of Object.keys(TABLES[table].columns)) {
         if (gestureTimeOf(table, name) === name) wanted[name] = now;
@@ -166,7 +167,7 @@ export function write<Result>(
       const row = ROW_SCHEMAS[table].parse({
         ...newRowDefaults(),
         ...wanted,
-        id: newId(),
+        id,
       }) as AnyRow;
       await rows(table).add(row);
       // The validated values, not the ones received: titles are trimmed.

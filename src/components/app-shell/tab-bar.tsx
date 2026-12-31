@@ -6,33 +6,35 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { AddButton } from "@/features/capture/add-button";
+
 import { isCurrent, MORE_SCREENS, TAB_SCREENS } from "./navigation";
 import { SyncRow } from "./sync-status";
 
 const TAB =
   "flex h-13 flex-col items-center justify-center gap-px text-[0.6875rem]/3.5 font-medium text-muted-foreground aria-[current]:font-bold aria-[current]:text-foreground [&[aria-current]_svg]:stroke-[2.25]";
 
-/** The navigation on mobile, fixed at the bottom of the screen. */
+/** On mobile, fixed at the bottom of the screen: the addition, then the tabs. */
 export function TabBar() {
   const pathname = usePathname();
   return (
-    <nav
-      aria-label="Écrans"
-      className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
-    >
-      {TAB_SCREENS.map((screen) => (
-        <Link
-          key={screen.href}
-          href={screen.href}
-          aria-current={isCurrent(screen, pathname) ? "page" : undefined}
-          className={TAB}
-        >
-          <screen.icon aria-hidden="true" className="size-5 stroke-[1.75]" />
-          {screen.shortLabel ?? screen.label}
-        </Link>
-      ))}
-      <MoreTab pathname={pathname} />
-    </nav>
+    <div className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <AddButton place="tabs" />
+      <nav aria-label="Écrans" className="grid grid-cols-5">
+        {TAB_SCREENS.map((screen) => (
+          <Link
+            key={screen.href}
+            href={screen.href}
+            aria-current={isCurrent(screen, pathname) ? "page" : undefined}
+            className={TAB}
+          >
+            <screen.icon aria-hidden="true" className="size-5 stroke-[1.75]" />
+            {screen.shortLabel ?? screen.label}
+          </Link>
+        ))}
+        <MoreTab pathname={pathname} />
+      </nav>
+    </div>
   );
 }
 
