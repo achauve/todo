@@ -10,9 +10,12 @@ import type { CivilDate } from "@/lib/model/civil-date";
 import type { Project, Todo } from "@/lib/model/schema";
 
 import { postponedText } from "./postpone";
+import { screenOf } from "./screen-of";
 
 export interface TodoActions {
   setDone: (todo: Todo, isDone: boolean) => void;
+  /** Back to do, for a waiting todo: says where to find it. */
+  resume: (item: PlacedTodo) => void;
   /** Changes « Prévu le », never the due date. `null` removes it. */
   postpone: (todos: readonly Todo[], date: CivilDate | null) => void;
   /** For a todo that has no project: it takes the space of this one. */
@@ -37,6 +40,17 @@ export function useTodoActions(today: CivilDate): TodoActions {
             text: `${isDone ? "Fait" : "À faire"} : ${todo.title}`,
             undo: () => setTodoStatus(db, todo.id, todo.status),
             heldId: isDone ? todo.id : undefined,
+          });
+        }),
+      resume: (item) =>
+        run(async () => {
+          const db = getLocalDb();
+          const { id, status } = item.todo;
+          if (!(await setTodoStatus(db, id, "open"))) return;
+          const screen = screenOf(item, today);
+          showUndo({
+            text: screen ? `Repris, à retrouver dans ${screen}` : "Repris",
+            undo: () => setTodoStatus(db, id, status),
           });
         }),
       postpone: (todos, date) =>

@@ -123,6 +123,9 @@ test("locks once the session is over, and opens again with a code", async ({
   database,
 }) => {
   await signIn(page, database);
+  // Its first sync may still run: once refused, it would go to the sign-in
+  // page by itself, in the middle of the navigation below.
+  await page.goto("about:blank");
   await database.query(
     "update auth_sessions set expires_at = now() where account_id = $1",
     [E2E_ACCOUNT],

@@ -5,6 +5,7 @@ import {
   Check,
   Flag,
   Folder,
+  Hourglass,
   StickyNote,
   Sun,
   type LucideIcon,
@@ -33,20 +34,28 @@ function DoneCheckbox({
   title,
   space,
   isDone,
+  isWaiting,
   onChange,
 }: {
   title: string;
   /** Null while its project has not reached this device. */
   space: Space | null;
   isDone: boolean;
+  isWaiting: boolean;
   onChange: (isDone: boolean) => void;
 }) {
+  const details = [
+    ...(space === null ? [] : [SPACE_NAMES[space]]),
+    ...(isWaiting ? ["en attente"] : []),
+  ];
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={isDone}
-      aria-label={space === null ? title : `${title} (${SPACE_NAMES[space]})`}
+      aria-label={
+        details.length === 0 ? title : `${title} (${details.join(", ")})`
+      }
       onClick={() => onChange(!isDone)}
       className={cn(
         "group/check grid size-11 flex-none place-items-center lg:h-9 lg:w-7 lg:justify-items-start",
@@ -65,17 +74,24 @@ function DoneCheckbox({
           space === "perso" && "group-hover/check:bg-perso-soft",
         )}
       >
-        <Check
-          aria-hidden="true"
-          className={cn(
-            "invisible size-3.5 stroke-3 group-aria-checked/check:visible lg:size-3",
-            space === null
-              ? "text-background"
-              : space === "pro"
-                ? "text-pro-foreground"
-                : "text-perso-foreground",
-          )}
-        />
+        {isWaiting ? (
+          <Hourglass
+            aria-hidden="true"
+            className="size-3.5 stroke-[2.5] lg:size-3"
+          />
+        ) : (
+          <Check
+            aria-hidden="true"
+            className={cn(
+              "invisible size-3.5 stroke-3 group-aria-checked/check:visible lg:size-3",
+              space === null
+                ? "text-background"
+                : space === "pro"
+                  ? "text-pro-foreground"
+                  : "text-perso-foreground",
+            )}
+          />
+        )}
       </span>
     </button>
   );
@@ -150,7 +166,8 @@ interface RowProps {
   month?: string;
   mark?: (item: PlacedTodo) => Mark;
   quick?: QuickAction;
-  menu?: RowMenu;
+  /** Null for a screen where the day of a todo does not count. */
+  menu?: RowMenu | null;
   actions: TodoActions;
 }
 
@@ -293,7 +310,7 @@ export function TodoRow({
   const toTomorrow = () => postpone(tomorrowOf(today));
   return (
     <SwipeToTomorrow
-      isEnabled={!isDone}
+      isEnabled={!isDone && menu !== null}
       onSwipe={toTomorrow}
       className={cn(
         COLUMNS,
@@ -304,6 +321,7 @@ export function TodoRow({
         title={todo.title}
         space={space}
         isDone={isDone}
+        isWaiting={todo.status === "waiting"}
         onChange={(next) => actions.setDone(todo, next)}
       />
       <div className="min-h-11 min-w-0 flex-1 py-2.75 lg:contents">
@@ -345,29 +363,31 @@ export function TodoRow({
               {quick.label}
             </button>
           )}
-          <PostponeMenu
-            label={`${menu.title} : ${todo.title}`}
-            title={menu.title}
-            detail={todo.title}
-            today={today}
-            plannedOn={todo.plannedOn}
-            projectChoice={
-              menu.projects && {
-                projects: menu.projects.toSorted(
-                  (a, b) =>
-                    Number(b.space === space) - Number(a.space === space),
-                ),
-                onSelect: (project) => actions.moveToProject(item, project),
+          {menu === null ? null : (
+            <PostponeMenu
+              label={`${menu.title} : ${todo.title}`}
+              title={menu.title}
+              detail={todo.title}
+              today={today}
+              plannedOn={todo.plannedOn}
+              projectChoice={
+                menu.projects && {
+                  projects: menu.projects.toSorted(
+                    (a, b) =>
+                      Number(b.space === space) - Number(a.space === space),
+                  ),
+                  onSelect: (project) => actions.moveToProject(item, project),
+                }
               }
-            }
-            onPostpone={postpone}
-            triggerClassName="grid size-11 flex-none place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground data-popup-open:bg-accent data-popup-open:text-foreground lg:h-7 lg:w-8"
-          >
-            <CalendarArrowDown
-              aria-hidden="true"
-              className="size-5 stroke-[1.75] lg:size-4.25"
-            />
-          </PostponeMenu>
+              onPostpone={postpone}
+              triggerClassName="grid size-11 flex-none place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground data-popup-open:bg-accent data-popup-open:text-foreground lg:h-7 lg:w-8"
+            >
+              <CalendarArrowDown
+                aria-hidden="true"
+                className="size-5 stroke-[1.75] lg:size-4.25"
+              />
+            </PostponeMenu>
+          )}
         </div>
       )}
     </SwipeToTomorrow>
