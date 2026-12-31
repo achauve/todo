@@ -96,10 +96,11 @@ export function formatPastDay(date: CivilDate, today: CivilDate): string {
   return words.join(" ");
 }
 
-/** « janvier 2027 ». */
-export function formatMonth(month: string): string {
+/** « janvier 2027 », or « janvier » alone when `today` is in the same year. */
+export function formatMonth(month: string, today?: CivilDate): string {
   const [year, number] = month.split("-").map(Number) as [number, number];
-  return `${MONTHS[number - 1]} ${year}`;
+  const name = MONTHS[number - 1]!;
+  return today?.startsWith(`${month.slice(0, 4)}-`) ? name : `${name} ${year}`;
 }
 
 /** « aujourd’hui », « demain », or null for any other day. */

@@ -11,8 +11,8 @@ export const nextWeekOf = (today: CivilDate): CivilDate =>
   addDays(today, 8 - weekdayOf(today));
 
 /**
- * What the message says once done, for the todos that really moved. The first
- * date of a todo is no postponement: it is « prévu ».
+ * What the message says once done, for the todos that really moved. A first
+ * date, or an earlier one, is no postponement: the todo is « prévu ».
  */
 export function postponedText(
   before: readonly Pick<Todo, "plannedOn">[],
@@ -25,7 +25,7 @@ export function postponedText(
     return many ? `Date retirée de ${count} todos` : "Date retirée";
   }
   const day = formatDay(date, today, "compact");
-  if (before.every(({ plannedOn }) => plannedOn === null)) {
+  if (before.every(({ plannedOn }) => plannedOn === null || plannedOn > date)) {
     const relative = relativeDay(date, today);
     const target =
       date === today || relative === null

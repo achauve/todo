@@ -26,6 +26,8 @@ it("names today and tomorrow, and no other day", () => {
   expect(relativeDay("2027-01-15", THURSDAY)).toBe("demain");
   expect(relativeDay("2027-01-13", THURSDAY)).toBeNull();
   expect(formatMonth("2027-08")).toBe("août 2027");
+  expect(formatMonth("2027-08", THURSDAY)).toBe("août");
+  expect(formatMonth("2028-08", THURSDAY)).toBe("août 2028");
 });
 
 it.each([
