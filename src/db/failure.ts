@@ -5,7 +5,7 @@
  * the output of a command ends up in the public logs of the CI.
  */
 import { DatabaseUrlError } from "./connection";
-import { MigrationError } from "./migrate";
+import { MigrationError, MigrationHistoryError } from "./migrate";
 
 const SAFE_FACTS = [
   "code",
@@ -16,7 +16,11 @@ const SAFE_FACTS = [
 ] as const;
 
 export function formatFailure(heading: string, error: unknown): string {
-  if (error instanceof DatabaseUrlError) {
+  // Messages written here, without any value of the database.
+  if (
+    error instanceof DatabaseUrlError ||
+    error instanceof MigrationHistoryError
+  ) {
     return `${heading}\n  ${error.message}`;
   }
   if (error instanceof MigrationError) {
