@@ -48,6 +48,7 @@ src/components/ui/   Composants shadcn/ui, créés par `pnpm dlx shadcn@latest a
 src/db/              Postgres, côté serveur uniquement : connexion, migrations SQL (`migrations/`), données de démonstration, commandes (`cli/`)
 src/lib/             Utilitaires partagés (`cn` dans utils.ts, nom de l'application dans app.ts)
 src/lib/auth/        Protocole de connexion partagé client/serveur, appels des routes par le navigateur
+src/lib/dates/       Calculs sur les jours et lecture des dates en français dans un titre
 src/lib/local-db/    Base locale Dexie et verrou de l'appareil, côté navigateur uniquement
 src/lib/model/       Modèle partagé client/serveur : catalogue des tables, schémas Zod, identifiants, espace et projet d'un todo (`placeOf`)
 src/server/          Code des routes, côté serveur uniquement : connexion et garde (`auth/`), réponses HTTP, journaux
