@@ -106,8 +106,10 @@ export function startServiceWorker({
 
   // Reload when a new version replaces the one that served this page, so the
   // page never keeps running the code of an older build. The first worker
-  // taking control of a page that had none is not an update.
-  let controlled = container.controller !== null;
+  // taking control of a page that had none is not an update. Its event can
+  // come late on WebKit, once `controller` already gives that worker here: the
+  // two workers are compared, or the page would reload by itself.
+  let controller = container.controller;
   let reloading = false;
   const reloadOnce = () => {
     if (!disposed && !reloading) {
@@ -116,10 +118,11 @@ export function startServiceWorker({
     }
   };
   const onControllerChange = () => {
-    if (controlled) {
+    const previous = controller;
+    controller = container.controller;
+    if (previous !== null && controller !== previous) {
       reloadOnce();
     }
-    controlled = true;
   };
 
   const checkNewRegistration = async () => {

@@ -10,3 +10,9 @@ allowBuilds:
   esbuild: false
   sharp: false
   unrs-resolver: false
+
+# @serwist/build, which lists the files of the service worker during the build,
+# asks for glob 14: two advisories are open on it, and no 14.x version is fixed.
+# Remove this once @serwist/build accepts a fixed glob by itself.
+overrides:
+  "@serwist/build>glob": ^15.0.14
