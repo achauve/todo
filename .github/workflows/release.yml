@@ -1,0 +1,44 @@
+name: Release
+
+# A version tag creates a GitHub release (docs/release.md). It deploys nothing:
+# Vercel already did when the commit reached main.
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  release:
+    name: Publish the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # create the release
+      checks: read # read the results of the CI
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      # The whole history: the notes start from the previous version.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      # The tag as it was pushed, with its message: the checkout may keep only
+      # the commit it points at.
+      - name: Fetch the tag and main
+        run: git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG" main:refs/remotes/origin/main
+
+      - name: Check the tag
+        run: .github/scripts/check-release.sh "$TAG"
+
+      - name: Write the notes
+        run: |
+          .github/scripts/release-notes.sh "$TAG" >"$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+
+      - name: Create the release
+        run: gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
