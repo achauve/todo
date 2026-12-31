@@ -4,7 +4,12 @@ import path from "node:path";
 
 import { afterEach, beforeEach, expect, it } from "vitest";
 
-import { MigrationError, listMigrations, migrate } from "./migrate";
+import {
+  MigrationError,
+  MigrationHistoryError,
+  listMigrations,
+  migrate,
+} from "./migrate";
 import { openTestDatabase, type TestDatabase } from "./testing";
 
 let database: TestDatabase;
@@ -62,4 +67,42 @@ it("undoes a migration that fails and keeps the ones before it", async () => {
   expect(await recorded()).toEqual(["0001_create.sql"]);
   const { rows } = await database.client.query("select id from example");
   expect(rows).toEqual([]);
+});
+
+it("refuses the database of another application and changes nothing in it", async () => {
+  await write("0001_create.sql", "create table example (id integer)");
+  await write("0002_more.sql", "create table more (id integer)");
+  await database.client.query(`
+    create table schema_migrations (
+      name text primary key,
+      applied_at timestamptz not null default now()
+    );
+    insert into schema_migrations (name)
+      values ('0001_create.sql'), ('0002_other_application.sql');
+  `);
+  const refused = migrate(database.client, dir);
+  await expect(refused).rejects.toThrow(MigrationHistoryError);
+  await expect(refused).rejects.toThrow("0002_other_application.sql");
+  expect(await recorded()).toEqual([
+    "0001_create.sql",
+    "0002_other_application.sql",
+  ]);
+  const { rows } = await database.client.query(
+    "select to_regclass('more') as more",
+  );
+  expect(rows).toEqual([{ more: null }]);
+});
+
+it("refuses a migration that comes before one already applied", async () => {
+  await write("0001_create.sql", "create table example (id integer)");
+  await write("0003_fill.sql", "insert into example values (3)");
+  await migrate(database.client, dir);
+
+  await write("0002_late.sql", "insert into example values (2)");
+  await write("0004_next.sql", "insert into example values (4)");
+  const refused = migrate(database.client, dir);
+  await expect(refused).rejects.toThrow(MigrationHistoryError);
+  await expect(refused).rejects.toThrow("0002_late.sql");
+  const { rows } = await database.client.query("select id from example");
+  expect(rows).toEqual([{ id: 3 }]);
 });

@@ -2,14 +2,14 @@
 
 Application de todos professionnels et personnels pour une seule personne, sur iPhone et Mac. Le besoin de la V1 est décrit dans le [ticket #1](https://github.com/achauve/todo/issues/1).
 
-Le projet en est à son socle : une page d'accueil vide, les outils et les tests.
+Le projet en est à ses fondations : une page d'accueil vide, le modèle de données ([ADR 0001](docs/adr/0001-data-model.md)), les outils et les tests.
 
 ## Pile technique
 
 - [Next.js](https://nextjs.org) 16 (App Router) et React 19
 - TypeScript en mode `strict`
 - Tailwind CSS 4 et [shadcn/ui](https://ui.shadcn.com)
-- Postgres
+- [Dexie](https://dexie.org) pour la base locale de l'appareil, Postgres côté serveur, Zod pour la validation
 - ESLint et Prettier
 - Vitest et Testing Library pour les tests unitaires, Playwright pour les tests de bout en bout
 
@@ -67,7 +67,9 @@ Seuls `db:migrate`, `db:seed` et `test:db` ont besoin d'un Postgres local (versi
 createdb todo
 ```
 
-Copier [`.env.example`](.env.example) dans `.env.local` et y adapter `DATABASE_URL` : `db:migrate` et `db:seed` lisent ce fichier. `test:db` lit `DATABASE_URL` dans l'environnement du terminal ; il travaille dans des schémas temporaires, supprimés à la fin.
+Copier [`.env.example`](.env.example) dans `.env.local` et y adapter `DATABASE_URL` : `db:migrate` et `db:seed` lisent ce fichier. **Une variable `DATABASE_URL` définie dans le terminal l'emporte sur `.env.local`** : vérifier qu'elle ne désigne pas une autre base. `db:migrate` refuse une base qui contient les migrations d'une autre application.
+
+`test:db` lit `DATABASE_URL` dans l'environnement du terminal seulement ; il travaille dans des schémas temporaires, supprimés à la fin.
 
 ## Contribuer
 
