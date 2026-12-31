@@ -59,4 +59,5 @@ Aucun e-mail réel en développement ni en test : avec `AUTH_MAIL_TRANSPORT=capt
 - Pas de lien dans l'e-mail, seulement le code : sur iPhone, un lien s'ouvre dans Safari, pas dans l'application installée.
 - Pas d'identité de test acceptée par la garde : les tests des routes passent la leur en option.
 - Un seul état de l'appareil dans `meta`, au lieu de quatre entrées.
-- Pas encore repris : contrôle des variables au démarrage et accès de base restreint (#8).
+- Les variables sont contrôlées au déploiement, pas au démarrage ([deployment.md](deployment.md)).
+- Pas encore repris : accès de base restreint (#25).
