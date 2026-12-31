@@ -42,13 +42,9 @@
  *   theirs ("la mer 25 mars");
  * - a title that would be left empty.
  */
-import {
-  addDays,
-  addMonths,
-  civilDate,
-  weekdayOf,
-  type CivilDate,
-} from "./civil-date";
+import type { CivilDate } from "@/lib/model/civil-date";
+
+import { addDays, addMonths, civilDate, weekdayOf } from "./civil-date";
 
 export type DateKind = "planned" | "due";
 

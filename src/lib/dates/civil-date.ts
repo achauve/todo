@@ -1,9 +1,8 @@
 /**
- * A calendar day without time or time zone, formatted "YYYY-MM-DD". Civil dates
- * sort like strings. The arithmetic below goes through UTC only, so it gives
- * the same result in every time zone and across clock changes.
+ * Computations on civil dates. The arithmetic goes through UTC only, so it
+ * gives the same result in every time zone and across clock changes.
  */
-export type CivilDate = string;
+import type { CivilDate } from "@/lib/model/civil-date";
 
 const DAY_MS = 86_400_000;
 
