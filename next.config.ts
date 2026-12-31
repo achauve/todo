@@ -1,6 +1,16 @@
 import type { NextConfig } from "next";
 
+import packageJson from "./package.json";
+
 const nextConfig: NextConfig = {
+  // Read by src/lib/version.ts. Vercel gives the commit.
+  env: {
+    NEXT_PUBLIC_APP_VERSION: packageJson.version,
+    NEXT_PUBLIC_APP_COMMIT: (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(
+      0,
+      7,
+    ),
+  },
   // The framework does not announce itself in a header.
   poweredByHeader: false,
   cacheComponents: true,
