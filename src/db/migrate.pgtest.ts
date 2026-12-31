@@ -4,6 +4,8 @@ import path from "node:path";
 
 import { afterEach, beforeEach, expect, it } from "vitest";
 
+import { connect } from "./connection";
+import { formatFailure } from "./failure";
 import {
   MigrationError,
   MigrationHistoryError,
@@ -105,4 +107,33 @@ it("refuses a migration that comes before one already applied", async () => {
   await expect(refused).rejects.toThrow("0002_late.sql");
   const { rows } = await database.client.query("select id from example");
   expect(rows).toEqual([{ id: 3 }]);
+});
+
+it("names the migration when the connection is cut, and goes on afterwards", async () => {
+  await write("0001_create.sql", "create table example (id integer)");
+  await write(
+    "0002_cut.sql",
+    `insert into example values (1);
+     select pg_terminate_backend(pg_backend_pid())`,
+  );
+  const { rows } = await database.client.query<{ name: string }>(
+    "select current_schema() as name",
+  );
+  const cut = await connect();
+  await cut.query(`set search_path to ${rows[0]!.name}`);
+
+  const error: unknown = await migrate(cut, dir).catch((caught) => caught);
+  await cut.end();
+
+  expect(error).toBeInstanceOf(MigrationError);
+  const message = formatFailure("Applying the migrations failed.", error);
+  expect(message).toContain("Migration 0002_cut.sql failed.");
+  expect(message).toContain("The connection to the database was cut.");
+  expect(await recorded()).toEqual(["0001_create.sql"]);
+
+  // The lock is free again, and the migration undone.
+  await write("0002_cut.sql", "insert into example values (2)");
+  expect(await migrate(database.client, dir)).toEqual(["0002_cut.sql"]);
+  const example = await database.client.query("select id from example");
+  expect(example.rows).toEqual([{ id: 2 }]);
 });

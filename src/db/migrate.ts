@@ -104,13 +104,18 @@ export async function migrate(
         ]);
         await client.query("commit");
       } catch (error) {
-        await client.query("rollback");
+        // Fails when the connection is gone, and Postgres has then undone the
+        // transaction itself: the first error is the one to tell.
+        await client.query("rollback").catch(() => {});
         throw new MigrationError(name, error);
       }
       newlyApplied.push(name);
     }
     return newlyApplied;
   } finally {
-    await client.query("select pg_advisory_unlock($1)", [MIGRATION_LOCK]);
+    // Without a connection, Postgres has already released the lock.
+    await client
+      .query("select pg_advisory_unlock($1)", [MIGRATION_LOCK])
+      .catch(() => {});
   }
 }
