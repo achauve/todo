@@ -136,6 +136,24 @@ describe("signing in", () => {
     fireEvent.click(screen.getByRole("button", { name: "Changer d'adresse" }));
     expect(screen.getByLabelText("Adresse e-mail")).toHaveValue(EMAIL);
   });
+
+  it("leaves the code being typed when another one cannot be sent", async () => {
+    const asked = requested();
+    mockRoutes({
+      request: [{ body: { ...asked.body, resendAfter: 0 } }, "offline"],
+    });
+    render(<SignInScreen />);
+    await askForCode();
+    await typeCode("123");
+    const field = screen.getByLabelText<HTMLInputElement>("Code de connexion");
+    field.setSelectionRange(3, 3);
+    fireEvent.click(screen.getByRole("button", { name: "Renvoyer un code" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Envoi impossible/,
+    );
+    expect(field).toHaveValue("123");
+    expect(field.selectionStart).toBe(3);
+  });
 });
 
 describe("on a device that is not open", () => {

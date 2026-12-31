@@ -55,12 +55,17 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllGlobals());
 
 it("shows the address and the connected devices", async () => {
-  mockRoutes({ devices: [{ body: { devices: [MAC, PHONE] } }] });
+  const night = new Date();
+  night.setDate(night.getDate() - 1);
+  night.setHours(0, 5, 0, 0);
+  const phone = { ...PHONE, lastSeenAt: night.toISOString() };
+  mockRoutes({ devices: [{ body: { devices: [MAC, phone] } }] });
   show();
   expect(await screen.findByText(/camille@example.test/)).toBeVisible();
   const list = await screen.findByRole("list", {
     name: "Appareils connectés",
   });
+  expect(within(list).getByText(/^Utilisé hier à 0:05/)).toBeVisible();
   const [current, other] = within(list).getAllByRole("listitem");
   expect(current).toHaveTextContent("Safari sur Mac");
   expect(current).toHaveTextContent("Cet appareil. Connecté le");

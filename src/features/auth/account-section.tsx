@@ -299,5 +299,5 @@ function writeMoment(moment: string, today: CivilDate): string {
       : day === addDays(today, -1)
         ? "hier"
         : `le ${formatDay(day, today, "date")}`;
-  return `${words} à ${TIME.format(new Date(moment)).replace(/^0/, "")}`;
+  return `${words} à ${TIME.format(new Date(moment)).replace(/^0(?=\d)/, "")}`;
 }

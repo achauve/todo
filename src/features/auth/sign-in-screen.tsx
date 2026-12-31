@@ -313,12 +313,18 @@ function CodeStep({
   const [code, setCode] = useState("");
   const field = useRef<HTMLInputElement>(null);
   const wait = useSecondsUntil(challenge.resendAt);
+  /** Whether the last thing asked was to check the code. */
+  const isChecked = useRef(false);
   // Refused, the code stays, and the next key replaces it.
   useEffect(() => {
-    if (error === null || isBusy) return;
+    if (error === null || isBusy || !isChecked.current) return;
     field.current?.focus();
     field.current?.select();
   }, [error, isBusy]);
+  const check = (typed: string) => {
+    isChecked.current = true;
+    onSubmit(typed);
+  };
   return (
     <SignInPage title="Consultez votre messagerie">
       <p role="status" className="wrap-anywhere">
@@ -332,7 +338,7 @@ function CodeStep({
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!isBusy && code.length === CODE_LENGTH) onSubmit(code);
+          if (!isBusy && code.length === CODE_LENGTH) check(code);
         }}
       >
         <div>
@@ -354,7 +360,7 @@ function CodeStep({
                 .slice(0, CODE_LENGTH);
               setCode(digits);
               if (digits.length === CODE_LENGTH && digits !== code && !isBusy) {
-                onSubmit(digits);
+                check(digits);
               }
             }}
             aria-invalid={error !== null}
@@ -377,7 +383,10 @@ function CodeStep({
         <Button
           variant="outline"
           disabled={isBusy || wait > 0}
-          onClick={onResend}
+          onClick={() => {
+            isChecked.current = false;
+            onResend();
+          }}
         >
           {wait > 0 ? `Renvoyer un code (dans ${wait} s)` : "Renvoyer un code"}
         </Button>
