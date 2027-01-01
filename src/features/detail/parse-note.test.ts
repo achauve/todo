@@ -45,6 +45,12 @@ it.each([
   "#courses",
   "un_nom_de_fichier",
   "2 * 3 * 4",
+  "2*3*4 cm",
+  "é*b*à",
+  "__init__.py",
+  "__a__ b",
+  "\\\\serveur\\partage",
+  "C:\\_dossier",
   "[a]: https",
 ])("keeps %j a text", (note) => {
   expect(shape(note)).toBe("paragraph");

@@ -8,11 +8,13 @@ const START =
   /^[ \t]*(?:>[ \t]?)*(?:[-*+][ \t]+(?:\[[ xX]\][ \t]+)?|#{1,6}[ \t]+)*/gm;
 const LINK =
   /!?\[([^\][\n]*)\]\((https?:\/\/[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)\)/gi;
+/** One `*` between two letters or digits is part of the text: « 2*3*4 cm ». */
+const PLAIN_STAR = /(?<=[\p{L}\p{N}])\*(?=[\p{L}\p{N}])/gu;
 /** Two signs around a text, as `**` or `` ` ``; `_` only around whole words. */
 const AROUND = [
   /(`+)(?!`)(.+?)(?<!`)\1(?!`)/g,
-  /(\*\*|~~)(?=\S)(.+?)(?<=\S)\1/g,
-  /(?<![\p{L}\p{N}_])(__)(?=\S)(.+?)(?<=\S)\1(?![\p{L}\p{N}_])/gu,
+  /(~~)(?=\S)(.+?)(?<=\S)\1/g,
+  /(\*\*)(?=\S)(.+?)(?<=\S)\1/g,
   /(\*)(?=[^\s*])(.+?)(?<=[^\s*])\1/g,
   /(?<![\p{L}\p{N}_])(_)(?=[^\s_])(.+?)(?<=[^\s_])\1(?![\p{L}\p{N}_])/gu,
 ];
@@ -24,7 +26,7 @@ const AROUND = [
  */
 export function noteText(note: string): string {
   const addresses: string[] = [];
-  // Kept aside: an address may hold the same signs.
+  // Kept aside: an address or a text may hold the same signs.
   const aside = (address: string) =>
     `\u0000${addresses.push(address) - 1}\u0000`;
   let text = note
@@ -33,7 +35,8 @@ export function noteText(note: string): string {
     .replace(LINK, (_, label: string, address: string) => label || address);
   text = splitLinks(text)
     .map((part) => (part.href === undefined ? part.text : aside(part.text)))
-    .join("");
+    .join("")
+    .replace(PLAIN_STAR, aside);
   for (const signs of AROUND) text = text.replace(signs, "$2");
   return text
     .replace(

@@ -1,7 +1,7 @@
 import type { Root } from "mdast";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmStrikethrough } from "micromark-extension-gfm-strikethrough";
-import type { Extension, State, Tokenizer } from "micromark-util-types";
+import type { Code, Extension, State, Tokenizer } from "micromark-util-types";
 
 import { splitLinks } from "./note-links";
 
@@ -13,10 +13,12 @@ declare module "micromark-util-types" {
 
 /**
  * What a note written before the Markdown would be changed by: HTML stays the
- * text it is, as do an indented line, a line above `---`, and « &amp; ».
+ * text it is, as do an indented line, a line above `---`, « &amp; », and the
+ * `\\` of a Windows path.
  */
 const LEFT_AS_TYPED = [
   "autolink",
+  "characterEscape",
   "characterReference",
   "codeIndented",
   "definition",
@@ -59,6 +61,52 @@ function addresses(note: string): Extension {
   return { text: { [upper!]: construct, [lower!]: construct } };
 }
 
+const STAR = "*".charCodeAt(0);
+const UNDERSCORE = "_".charCodeAt(0);
+
+type PlainRun = (length: number, before: Code, after: Code) => boolean;
+
+const WORD = /[\p{L}\p{N}]/u;
+const isWord = (code: Code) =>
+  code !== null && code > 0 && WORD.test(String.fromCodePoint(code));
+
+/**
+ * The signs that are part of a text: one `*` between two letters or digits
+ * (« 2*3*4 cm »), and `__` anywhere (« __init__.py »).
+ */
+function plainSigns(): Extension {
+  const construct = (sign: number, isPlain: PlainRun) => {
+    const tokenize: Tokenizer = function (effects, ok, nok) {
+      const before = this.previous;
+      let length = 0;
+      const inside: State = (code) => {
+        if (code === sign) {
+          effects.consume(code);
+          length += 1;
+          return inside;
+        }
+        effects.exit("data");
+        return isPlain(length, before, code) ? ok(code) : nok(code);
+      };
+      return (code) => {
+        effects.enter("data");
+        return inside(code);
+      };
+    };
+    return { name: "plainSigns", tokenize };
+  };
+  return {
+    text: {
+      [STAR]: construct(
+        STAR,
+        (length, before, after) =>
+          length === 1 && isWord(before) && isWord(after),
+      ),
+      [UNDERSCORE]: construct(UNDERSCORE, (length) => length > 1),
+    },
+  };
+}
+
 /** Reads the Markdown of a note. The positions are those of its text. */
 export const parseNote = (note: string): Root =>
   fromMarkdown(note, {
@@ -66,6 +114,7 @@ export const parseNote = (note: string): Root =>
       // « ~10 min, ~20 € » is not struck through: it takes two signs.
       gfmStrikethrough({ singleTilde: false }),
       addresses(note),
+      plainSigns(),
       { disable: { null: LEFT_AS_TYPED } },
     ],
     mdastExtensions: [

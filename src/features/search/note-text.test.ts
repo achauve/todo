@@ -15,6 +15,11 @@ const SAMPLES: [note: string, text: string][] = [
   ["[le dossier](https://example.com/a_(b))", "le dossier"],
   ["2 * 3 * 4 et un_nom_long, ~10 min", "2 * 3 * 4 et un_nom_long, ~10 min"],
   ["https://example.com/_a_/*b*", "https://example.com/_a_/*b*"],
+  ["2*3*4 cm, **bud**get et *2*3*", "2*3*4 cm, budget et 2*3"],
+  ["`2*3*4` et **a*b**", "2*3*4 et a*b"],
+  ["__init__.py et __gras__", "__init__.py et __gras__"],
+  ["\\\\serveur\\partage C:\\_dossier", "\\\\serveur\\partage C:\\_dossier"],
+  ["(**Paul**), **à 9 h**.", "(Paul), à 9 h."],
   ["<b>gras</b> #courses", "<b>gras</b> #courses"],
 ];
 

@@ -34,7 +34,8 @@ test("formats and ticks a note without network, and runs nothing of it", async (
     void dialog.dismiss();
   });
   page.on("request", (request) => {
-    if (request.url().includes("example.com")) asked.push(request.url());
+    if (new URL(request.url()).hostname === "example.com")
+      asked.push(request.url());
   });
   await openWith(
     page,
