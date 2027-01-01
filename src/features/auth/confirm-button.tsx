@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 
 import { BUTTON } from "./styles";
 
@@ -27,7 +27,9 @@ export function ConfirmButton({
   const [isAsking, setIsAsking] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const takesFocus = useRef(focusOnMount);
-  useEffect(() => {
+  // Layout effects, here and below: the focus has moved by the time the
+  // question, or the button, shows. No key is lost in between.
+  useLayoutEffect(() => {
     if (isAsking) takesFocus.current = true;
     else if (takesFocus.current) button.current?.focus();
   }, [isAsking]);
@@ -76,7 +78,7 @@ export function Confirmation({
   const questionId = useId();
 
   // The focus goes to the choice that loses nothing.
-  useEffect(() => cancel.current?.focus(), []);
+  useLayoutEffect(() => cancel.current?.focus(), []);
 
   return (
     <div
