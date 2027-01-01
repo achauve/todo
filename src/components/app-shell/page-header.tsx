@@ -1,14 +1,24 @@
 "use client";
 
-import { Search } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { UpdateNotice } from "@/components/pwa/update-notice";
 
-import { SEARCH_PAGE } from "./navigation";
+import { SearchLink } from "./search-link";
 import { SpaceFilter } from "./space-filter";
 import { SyncBanner, useShownSync } from "./sync-status";
+
+/** What comes under the first line of a header. */
+export function HeaderNotices({ hasFilter = true }: { hasFilter?: boolean }) {
+  const { status } = useShownSync();
+  return (
+    <>
+      <SyncBanner />
+      <UpdateNotice isRequired={status === "outdated"} />
+      {hasFilter ? <SpaceFilter className="mx-4 mt-1 mb-2 lg:hidden" /> : null}
+    </>
+  );
+}
 
 /**
  * The top of every screen: its title, the way to the search, what the person
@@ -17,17 +27,14 @@ import { SyncBanner, useShownSync } from "./sync-status";
 export function PageHeader({
   title,
   detail,
-  hasSearch = true,
   hasFilter = true,
 }: {
   title: string;
   /** Next to the title: the day, a number of todos. */
   detail?: ReactNode;
-  hasSearch?: boolean;
   /** Off where nothing depends on the space. */
   hasFilter?: boolean;
 }) {
-  const { status } = useShownSync();
   return (
     <>
       <header className="flex min-h-11 items-center pt-[calc(0.375rem+env(safe-area-inset-top))] pr-1 pl-4 lg:h-14 lg:p-0">
@@ -44,22 +51,9 @@ export function PageHeader({
             )}
           </span>
         </h1>
-        {hasSearch ? (
-          <Link
-            href={SEARCH_PAGE}
-            className="flex size-11 flex-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground lg:h-8 lg:w-60 lg:justify-start lg:gap-2 lg:border lg:border-input lg:px-2 lg:hover:bg-transparent"
-          >
-            <Search
-              aria-hidden="true"
-              className="size-5 flex-none stroke-[1.75] lg:size-4"
-            />
-            <span className="max-lg:sr-only">Rechercher</span>
-          </Link>
-        ) : null}
+        <SearchLink />
       </header>
-      <SyncBanner />
-      <UpdateNotice isRequired={status === "outdated"} />
-      {hasFilter ? <SpaceFilter className="mx-4 mt-1 mb-2 lg:hidden" /> : null}
+      <HeaderNotices hasFilter={hasFilter} />
     </>
   );
 }

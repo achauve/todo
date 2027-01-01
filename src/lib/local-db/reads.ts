@@ -105,6 +105,18 @@ export function readUpcoming(
   });
 }
 
+/** Everything that is done. */
+export function readDone(db: LocalDb): Promise<PlacedTodo[]> {
+  return readPlaced(db, () =>
+    db.todos.where("status").equals("done").toArray(),
+  );
+}
+
+/** Every todo, done or not, for the search. */
+export function readAll(db: LocalDb): Promise<PlacedTodo[]> {
+  return readPlaced(db, () => db.todos.toArray());
+}
+
 /** The todos that depend on someone else. */
 export function readWaiting(db: LocalDb): Promise<PlacedTodo[]> {
   return readPlaced(db, () =>

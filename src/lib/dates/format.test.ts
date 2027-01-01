@@ -65,3 +65,10 @@ it.each([
 ])("writes how long since %s: %s", (date, text) => {
   expect(formatSince(date, "2027-01-14")).toBe(text);
 });
+
+it("gives the year of a day of last year when asked", () => {
+  const write = (date: string) =>
+    formatPastDay(date, "2027-01-14", { hasYear: true });
+  expect(write("2026-12-10")).toBe("10 déc. 2026");
+  expect(write("2027-01-02")).toBe("2 janv.");
+});
