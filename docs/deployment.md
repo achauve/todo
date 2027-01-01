@@ -135,7 +135,9 @@ Une erreur survenue hors ligne part au retour du réseau. Se déconnecter efface
 
 ## Ensuite
 
-Chaque merge dans `main` est mis en ligne, migrations comprises. Les PR et les autres branches ne sont jamais déployées. Vercel n'attend pas la CI du commit de `main` : c'est la PR qui a été vérifiée avant le merge.
+Chaque merge dans `main` est mis en ligne, migrations comprises. Les PR et les autres branches ne sont jamais déployées.
+
+Vercel construit la nouvelle version dès le merge, mais attend que la CI de ce commit de `main` soit verte pour la mettre en ligne. Si la CI est rouge, la version en ligne reste en place. Une relance réussie suffit : Vercel reprend seul. Les migrations, elles, passent pendant la construction, avant le résultat de la CI.
 
 Si une étape du déploiement échoue, la version en ligne reste en place.
 

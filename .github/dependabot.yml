@@ -24,6 +24,10 @@ updates:
         update-types:
           - minor
           - patch
+        # On its own: PLAYWRIGHT_IMAGE of ci.yml has to follow by hand, and the
+        # CI is red until then. It must not hold back the others.
+        exclude-patterns:
+          - "@playwright/test"
     ignore:
       # typescript-eslint (pulled in by eslint-config-next) does not support
       # TypeScript 7 yet. Remove this rule once it does:
