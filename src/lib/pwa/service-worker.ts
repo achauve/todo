@@ -92,6 +92,11 @@ export function startServiceWorker({
     if (!installing || !registration?.active) {
       return;
     }
+    // Known limit, deduced and never seen: on WebKit, a page loaded at the very
+    // moment a worker changes state can miss that change for good (see
+    // e2e/service-worker.ts). Opened as a new version ends its installation,
+    // the page would then report it at the next check only: at the next return
+    // to the application, or within the hour.
     installing.addEventListener("statechange", () => {
       if (installing.state === "installed") {
         notifyIfWaiting();
@@ -101,8 +106,10 @@ export function startServiceWorker({
 
   // Reload when a new version replaces the one that served this page, so the
   // page never keeps running the code of an older build. The first worker
-  // taking control of a page that had none is not an update.
-  let controlled = container.controller !== null;
+  // taking control of a page that had none is not an update. Its event can
+  // come late on WebKit, once `controller` already gives that worker here: the
+  // two workers are compared, or the page would reload by itself.
+  let controller = container.controller;
   let reloading = false;
   const reloadOnce = () => {
     if (!disposed && !reloading) {
@@ -111,10 +118,11 @@ export function startServiceWorker({
     }
   };
   const onControllerChange = () => {
-    if (controlled) {
+    const previous = controller;
+    controller = container.controller;
+    if (previous !== null && controller !== previous) {
       reloadOnce();
     }
-    controlled = true;
   };
 
   const checkNewRegistration = async () => {

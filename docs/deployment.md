@@ -172,12 +172,12 @@ Pour annuler la restauration, refaites toute cette marche à suivre, avec **From
 
 ## Pour l'équipe : ce que fait le dépôt
 
-| Fichier                              | Rôle                                                                                           |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `vercel.json`                        | Commande de build, région de Francfort, `main` seule                                           |
-| `scripts/vercel-build.ts`            | Contrôle des variables, build, puis migrations, en production seulement                        |
-| `src/deployment/production-env.ts`   | Règles du contrôle. Une nouvelle variable obligatoire s'y ajoute, avec le tableau de l'étape 5 |
-| `src/db/connection.ts`               | TLS strict pour toute connexion, adresse directe pour les migrations                           |
-| `src/deployment/security-headers.ts` | En-têtes de sécurité, dont la Content-Security-Policy                                          |
+| Fichier                              | Rôle                                                                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `vercel.json`                        | Commande de build, région de Francfort, `main` seule                                                                            |
+| `scripts/vercel-build.ts`            | Contrôle des variables, build, puis migrations, en production seulement                                                         |
+| `src/deployment/production-env.ts`   | Règles du contrôle, dont celles de `readAuthConfig`. Une nouvelle variable obligatoire s'y ajoute, avec le tableau de l'étape 5 |
+| `src/db/connection.ts`               | TLS strict pour toute connexion, adresse directe pour les migrations                                                            |
+| `src/deployment/security-headers.ts` | En-têtes de sécurité, dont la Content-Security-Policy                                                                           |
 
-La Content-Security-Policy n'autorise que notre propre origine : une ressource ou un appel vers un autre site est bloqué tant que la politique ne le permet pas. Une nouvelle page s'ajoute à la liste de `e2e/security-headers.spec.ts`. Le serveur de développement n'applique pas cette politique.
+La Content-Security-Policy n'autorise que notre propre origine : une ressource ou un appel vers un autre site est bloqué tant que la politique ne le permet pas. `e2e/security-headers.spec.ts` le vérifie sur chaque page de `scripts/screens.mjs`. Le serveur de développement n'applique pas cette politique.

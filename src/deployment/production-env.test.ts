@@ -57,7 +57,7 @@ describe("checkProductionEnvironment", () => {
     ["AUTH_SECRET", "Change-me-9".repeat(4)],
     ["AUTH_SECRET", "abcdefghijklmnopqrstuvwxyz0123456789"],
     ["AUTH_MAIL_FROM", "no address here"],
-    ["AUTH_MAIL_TRANSPORT", "capture"],
+    ["AUTH_MAIL_TRANSPORT", "smtp"],
     ["DATABASE_URL", "not a url"],
     ["DATABASE_URL", "https://example.test/todo"],
     ["DATABASE_URL", "postgres://postgres@localhost:5432/todo"],
@@ -71,6 +71,15 @@ describe("checkProductionEnvironment", () => {
     expect(problems).toEqual([expect.stringContaining(name)]);
     expect(problems[0]).not.toContain(value);
     expect(problems[0]).not.toContain("fake");
+  });
+
+  it("refuses emails kept on the server, even with a local APP_URL", () => {
+    for (const APP_URL of [undefined, "http://localhost:3000"]) {
+      const { problems } = check({ AUTH_MAIL_TRANSPORT: "capture", APP_URL });
+      expect(problems).toEqual([
+        expect.stringContaining("AUTH_MAIL_TRANSPORT=capture is refused"),
+      ]);
+    }
   });
 
   it("refuses two addresses of different databases", () => {
