@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { openSignedIn } from "./device";
 import { goTo } from "./navigation";
+import { openOffline } from "./offline";
 import { waitForServiceWorker } from "./service-worker";
 
 test("creates, fills, moves, archives and deletes a project without network", async ({
@@ -46,7 +47,7 @@ test("creates, fills, moves, archives and deletes a project without network", as
   ).toBeFocused();
 
   // The address holds the project, and opens without network too.
-  await page.reload();
+  await openOffline(page);
   await expect(title).toHaveText("Vacances");
   await expect(box).toBeVisible();
 
