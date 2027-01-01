@@ -54,7 +54,7 @@ const DEVICES = [
 const device = (d) => `<li class="device">${icon(d.ic)}<div><b>${d.name}</b><p>${d.current ? `Cet appareil. Connecté le ${d.since}` : `Utilisé ${d.seen}. Connecté le ${d.since}`}</p></div>${d.current ? "" : `<button type="button" class="btn btn--outline" aria-label="Déconnecter ${d.name}" data-aller="appareil">Déconnecter</button>`}</li>`;
 const DEVICE_LIST = `<ul>${DEVICES.map(device).join("\n")}</ul><button type="button" class="btn btn--ghost btn--start" data-aller="tous">Déconnecter tous les autres appareils</button>`;
 function settings({ key, hidden, devices = DEVICE_LIST, over, message, escape }) {
-  const body = `<div class="settings">
+  const body = `<div class="settings settings--account">
     <section><h2>Compte</h2>
       <div class="setting"><div><b>${EMAIL}</b><p>Connecté sur cet appareil</p></div><button type="button" class="btn btn--outline" data-aller="deconnexion">Se déconnecter</button></div>
     </section>

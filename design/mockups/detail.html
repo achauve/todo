@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-etat="a-jour" data-vues="detail:Détail|simple:Titre seul, note vide|note:Note courte, en écriture|note-vide:Note vide, en écriture|note-longue:Note longue, lue|note-longue-ecriture:Note longue, en écriture|note-markdown:Note avec tous les éléments mis en forme|note-markdown-ecriture:La même note, en écriture|date:Changer la date|priorite:Choisir la priorité|priorite-p0:Priorité P0|priorite-p1:Avec une priorité|priorite-p2:Priorité P2|priorite-changer-p1:Changer ou retirer la priorité|priorite-changer-p0:Changer la priorité P0|priorite-changer-p2:Changer la priorité P2|projet:Changer le projet|espace:Espace changé|attente:Mis en attente|long:Contenu long|long-ecriture:Contenu long, note en écriture|supprime:Supprimé">
+<html lang="fr" data-etat="a-jour" data-vues="detail:Détail|liste-courte:À côté d’une liste courte|liste-longue:À côté d’une liste longue, note longue|simple:Titre seul, note vide|note:Note courte, en écriture|note-vide:Note vide, en écriture|note-longue:Note longue, lue|note-longue-ecriture:Note longue, en écriture|note-markdown:Note avec tous les éléments mis en forme|note-markdown-ecriture:La même note, en écriture|date:Changer la date|priorite:Choisir la priorité|priorite-p0:Priorité P0|priorite-p1:Avec une priorité|priorite-p2:Priorité P2|priorite-changer-p1:Changer ou retirer la priorité|priorite-changer-p0:Changer la priorité P0|priorite-changer-p2:Changer la priorité P2|projet:Changer le projet|espace:Espace changé|attente:Mis en attente|long:Contenu long|long-ecriture:Contenu long, note en écriture|supprime:Supprimé">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -65,7 +65,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
@@ -172,6 +172,402 @@
   </section>
   </div>
 </div>
+<div data-ecran="liste-courte" hidden data-nouveau="saisie.html?vue=vide" data-echap="aujourdhui.html?vue=courte">
+  <div class="app app--split" >
+  <div class="side">
+    <div class="brand"><i><span class="shape shape--pro" aria-hidden="true"></span><span class="shape shape--perso shape--on" aria-hidden="true"></span></i>Todo</div>
+    <button type="button" class="btn btn--primary" data-aller="saisie.html?vue=vide"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo<kbd>N</kbd></button>
+    <div class="filters"><div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="true" aria-label="Tout, Pro et Perso" data-aller="aujourdhui.html?vue=liste">Tout</button>
+<button type="button" aria-pressed="false"  data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
+<button type="button" aria-pressed="false"  data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    </div>
+    <div class="levels" role="group" aria-label="Priorités affichées">
+      <button type="button" aria-pressed="true" aria-label="Tout, avec ou sans priorité" data-aller="aujourdhui.html?vue=liste" data-niveau>Tout</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p0" data-niveau><span class="prio prio--p0"><span class="sr">Priorité </span>P0</span></button>
+<button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
+<button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
+    </div></div>
+    <nav class="nav" aria-label="Écrans">
+      <a href="#" aria-current="page" data-aller="aujourdhui.html?vue=courte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span>Aujourd’hui</span><b>3</b></a>
+<a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span>Boîte de réception</span><b>4</b></a>
+<a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg><span>À venir</span></a>
+<a href="#"  data-aller="en-attente.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hourglass"/></svg><span>En attente</span><b>3</b></a>
+<a href="#"  data-aller="termines.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-check"/></svg><span>Terminés</span></a>
+    </nav>
+    <nav class="nav" aria-label="Projets"><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span>Projets</span></a>
+      <a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Budget 2027</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Refonte du site</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Recrutement</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Administratif</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Travaux cuisine</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Vacances</span></a>
+    </nav>
+    <div class="side__foot">
+      <p class="sync sync--ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-check"/></svg>À jour</p>
+      <p class="sync sync--off"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne, 2 à envoyer</p>
+      <nav class="nav" aria-label="Compte"><a href="#"  data-aller="reglages.html?vue=compte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg><span>Réglages</span></a></nav>
+    </div>
+  </div>
+  <main class="main">
+    <header class="top"><h1>Aujourd’hui <span>jeudi 14 janvier</span></h1>
+      <button type="button" class="iconbtn only-mobile" aria-label="Rechercher" data-aller="recherche.html?vue=ouverte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg></button>
+      <button type="button" class="search only-desktop" data-aller="recherche.html?vue=ouverte"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg><span>Rechercher</span><kbd>/</kbd></button>
+    </header>
+    <p class="offline only-mobile"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne. 2 modifications à envoyer.</p>
+    <div class="toolbar only-mobile"><div class="filters"><div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="true" aria-label="Tout, Pro et Perso" data-aller="aujourdhui.html?vue=liste">Tout</button>
+<button type="button" aria-pressed="false"  data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
+<button type="button" aria-pressed="false"  data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    </div>
+    <div class="levels" role="group" aria-label="Priorités affichées">
+      <button type="button" aria-pressed="true" aria-label="Tout, avec ou sans priorité" data-aller="aujourdhui.html?vue=liste" data-niveau>Tout</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p0" data-niveau><span class="prio prio--p0"><span class="sr">Priorité </span>P0</span></button>
+<button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
+<button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
+    </div></div></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
+    <section class="group" aria-label="Aujourd’hui"><div class="group__head"><h2>Aujourd’hui <span>3</span></h2></div><ul><li><div class="row ">
+      <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Envoyer la version 2 du budget à Nadia (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-courte"><span class="prio prio--p0"><span class="sr">Priorité </span>P0</span>Envoyer la version 2 du budget à Nadia</button><div class="row__meta"><span class="m-due is-due"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> aujourd’hui</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Budget 2027</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Envoyer la version 2 du budget à Nadia" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row row--active">
+      <button type="button" class="check check--perso" role="checkbox" aria-checked="false" aria-label="Réserver les billets de train de février (Perso)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-courte"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Réserver les billets de train de <span class="keep">février<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sticky-note"/></svg></span><span class="sr">, avec une note</span></button><div class="row__meta"><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> mer. 20</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Vacances</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Réserver les billets de train de février" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--perso" role="checkbox" aria-checked="false" aria-label="Rappeler le plombier (Perso)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-courte"><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span>Rappeler le plombier</button><div class="row__meta"><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Travaux cuisine</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Rappeler le plombier" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li></ul></section>
+  </main>
+  <section class="detail" aria-label="Détail du todo">
+    <header class="detail__top">
+      <button type="button" class="btn btn--ghost only-mobile" data-aller="aujourdhui.html?vue=courte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-left"/></svg>Aujourd’hui</button>
+      <button type="button" class="iconbtn only-desktop" aria-label="Fermer le détail" data-aller="aujourdhui.html?vue=courte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg></button>
+      <button type="button" class="iconbtn" aria-label="Supprimer le todo" data-aller="supprime"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"/></svg></button>
+    </header>
+    <div class="detail__title" role="textbox" tabindex="0" aria-multiline="true" aria-label="Titre">Réserver les billets de train de février</div>
+    <div class="states" role="radiogroup" aria-label="État"><button type="button" role="radio" aria-checked="true" data-aller="detail">À faire</button><button type="button" role="radio" aria-checked="false" data-aller="attente"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hourglass"/></svg>En attente</button><button type="button" role="radio" aria-checked="false" data-aller="aujourdhui.html?vue=coche"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>Fait</button></div>
+    <div class="props">
+      <button type="button" class="prop" data-aller="date" aria-haspopup="menu" aria-expanded="false"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="prop__label">Prévu le</span><span class="prop__value ">jeu. 14 janvier</span></button>
+      <button type="button" class="prop"  aria-haspopup="menu" aria-expanded="false"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="prop__label">Échéance</span><span class="prop__value ">mer. 20 janvier</span></button>
+      <button type="button" class="prop" data-aller="priorite-changer-p1" aria-haspopup="menu" aria-expanded="false"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevrons-up"/></svg><span class="prop__label">Priorité</span><span class="prop__value "><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></span></button>
+      <div class="prop"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span class="prop__label">Espace</span><div class="spaces" role="radiogroup" aria-label="Espace"><button type="button" role="radio" aria-checked="false" data-aller="detail"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button><button type="button" role="radio" aria-checked="true" ><span class="shape shape--perso shape--on" aria-hidden="true"></span>Perso</button></div></div>
+      <button type="button" class="prop" data-aller="projet" aria-haspopup="menu" aria-expanded="false"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="prop__label">Projet</span><span class="prop__value ">Vacances</span></button>
+    </div>
+    <div class="note">
+      <div class="note__head"><h3>Note</h3><button type="button" class="btn btn--ghost" aria-label="Modifier la note" data-aller="note">Modifier</button></div>
+      <div class="note__box md" role="region" aria-label="Note" tabindex="0" data-aller="note"><p>Vérifier les chiffres de la <strong>page 3</strong> avant l’envoi.</p>
+<p>Document : <a href="https://docs.example.com/comite-janvier">docs.example.com/comite-janvier<span class="sr"> (nouvel onglet)</span></a></p>
+<p>Karim a une question sur le total.</p></div>
+    </div>
+    <p class="detail__foot">Noté lun. 4 janvier.</p>
+  </section>
+  </div>
+</div>
+<div data-ecran="liste-longue" hidden data-nouveau="saisie.html?vue=vide" data-echap="aujourdhui.html?vue=longue">
+  <div class="app app--split" >
+  <div class="side">
+    <div class="brand"><i><span class="shape shape--pro" aria-hidden="true"></span><span class="shape shape--perso shape--on" aria-hidden="true"></span></i>Todo</div>
+    <button type="button" class="btn btn--primary" data-aller="saisie.html?vue=vide"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo<kbd>N</kbd></button>
+    <div class="filters"><div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="true" aria-label="Tout, Pro et Perso" data-aller="aujourdhui.html?vue=liste">Tout</button>
+<button type="button" aria-pressed="false"  data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
+<button type="button" aria-pressed="false"  data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    </div>
+    <div class="levels" role="group" aria-label="Priorités affichées">
+      <button type="button" aria-pressed="true" aria-label="Tout, avec ou sans priorité" data-aller="aujourdhui.html?vue=liste" data-niveau>Tout</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p0" data-niveau><span class="prio prio--p0"><span class="sr">Priorité </span>P0</span></button>
+<button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
+<button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
+    </div></div>
+    <nav class="nav" aria-label="Écrans">
+      <a href="#" aria-current="page" data-aller="aujourdhui.html?vue=longue"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span>Aujourd’hui</span><b>29</b></a>
+<a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span>Boîte de réception</span><b>4</b></a>
+<a href="#"  data-aller="a-venir.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-days"/></svg><span>À venir</span></a>
+<a href="#"  data-aller="en-attente.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hourglass"/></svg><span>En attente</span><b>3</b></a>
+<a href="#"  data-aller="termines.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-check"/></svg><span>Terminés</span></a>
+    </nav>
+    <nav class="nav" aria-label="Projets"><a href="#"  data-aller="projets.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span>Projets</span></a>
+      <a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Budget 2027</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Refonte du site</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--pro" aria-hidden="true"></span><span>Recrutement</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Administratif</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Travaux cuisine</span></a>
+<a href="#" class="nav__project"  data-aller="projets.html?vue=projet"><span class="shape shape--perso" aria-hidden="true"></span><span>Vacances</span></a>
+    </nav>
+    <div class="side__foot">
+      <p class="sync sync--ok"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-check"/></svg>À jour</p>
+      <p class="sync sync--off"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne, 2 à envoyer</p>
+      <nav class="nav" aria-label="Compte"><a href="#"  data-aller="reglages.html?vue=compte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-settings"/></svg><span>Réglages</span></a></nav>
+    </div>
+  </div>
+  <main class="main">
+    <header class="top"><h1>Aujourd’hui <span>jeudi 14 janvier</span></h1>
+      <button type="button" class="iconbtn only-mobile" aria-label="Rechercher" data-aller="recherche.html?vue=ouverte"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg></button>
+      <button type="button" class="search only-desktop" data-aller="recherche.html?vue=ouverte"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg><span>Rechercher</span><kbd>/</kbd></button>
+    </header>
+    <p class="offline only-mobile"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne. 2 modifications à envoyer.</p>
+    <div class="toolbar only-mobile"><div class="filters"><div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="true" aria-label="Tout, Pro et Perso" data-aller="aujourdhui.html?vue=liste">Tout</button>
+<button type="button" aria-pressed="false"  data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
+<button type="button" aria-pressed="false"  data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    </div>
+    <div class="levels" role="group" aria-label="Priorités affichées">
+      <button type="button" aria-pressed="true" aria-label="Tout, avec ou sans priorité" data-aller="aujourdhui.html?vue=liste" data-niveau>Tout</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p0" data-niveau><span class="prio prio--p0"><span class="sr">Priorité </span>P0</span></button>
+<button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
+<button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
+    </div></div></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
+    <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
+      <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="row__quick" aria-label="Demain : Relancer l’imprimeur pour le devis" data-aller="aujourdhui.html?vue=reporte">Demain</button>
+        <button type="button" class="iconbtn" aria-label="Reporter : Relancer l’imprimeur pour le devis" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--perso" role="checkbox" aria-checked="false" aria-label="Prendre rendez-vous chez le dentiste (Perso)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Prendre rendez-vous chez le dentiste</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> mar. 12</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="row__quick" aria-label="Demain : Prendre rendez-vous chez le dentiste" data-aller="aujourdhui.html?vue=reporte">Demain</button>
+        <button type="button" class="iconbtn" aria-label="Reporter : Prendre rendez-vous chez le dentiste" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row row--active">
+      <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relire le compte rendu du comité (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Relire le compte rendu du comité</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> mer. 13</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Budget 2027</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="row__quick" aria-label="Demain : Relire le compte rendu du comité" data-aller="aujourdhui.html?vue=reporte">Demain</button>
+        <button type="button" class="iconbtn" aria-label="Reporter : Relire le compte rendu du comité" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li></ul></section>
+    <section class="group" aria-label="Aujourd’hui"><div class="group__head"><h2>Aujourd’hui <span>26</span></h2></div><ul><li><div class="row ">
+      <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Envoyer la version 2 du budget à Nadia (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue"><span class="prio prio--p0"><span class="sr">Priorité </span>P0</span>Envoyer la version 2 du budget à Nadia</button><div class="row__meta"><span class="m-due is-due"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> aujourd’hui</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Budget 2027</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Envoyer la version 2 du budget à Nadia" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--perso" role="checkbox" aria-checked="false" aria-label="Réserver les billets de train de février (Perso)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Réserver les billets de train de <span class="keep">février<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sticky-note"/></svg></span><span class="sr">, avec une note</span></button><div class="row__meta"><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> mer. 20</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Vacances</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Réserver les billets de train de février" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--perso" role="checkbox" aria-checked="false" aria-label="Rappeler le plombier (Perso)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue"><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span>Rappeler le plombier</button><div class="row__meta"><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Travaux cuisine</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Rappeler le plombier" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--perso" role="checkbox" aria-checked="false" aria-label="Payer la cantine (Perso)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Payer la cantine</button><div class="row__meta"><span class="m-due is-due"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> aujourd’hui</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Administratif</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Payer la cantine" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Valider les maquettes de la page d’accueil (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Valider les maquettes de la page <span class="keep">d’accueil<svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sticky-note"/></svg></span><span class="sr">, avec une note</span></button><div class="row__meta"><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> lun. 18</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Valider les maquettes de la page d’accueil" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Préparer l’ordre du jour de lundi (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Préparer l’ordre du jour de lundi</button></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Préparer l’ordre du jour de lundi" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Répondre à Karim sur les horaires du support (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Répondre à Karim sur les horaires du support</button></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Répondre à Karim sur les horaires du support" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--perso" role="checkbox" aria-checked="false" aria-label="Acheter une ampoule pour l’entrée (Perso)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Acheter une ampoule pour l’entrée</button></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Acheter une ampoule pour l’entrée" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Mettre à jour le planning des congés de l’équipe (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Mettre à jour le planning des congés de l’équipe</button><div class="row__meta"><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 22</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Recrutement</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Mettre à jour le planning des congés de l’équipe" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relire l’annonce du poste de comptable (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Relire l’annonce du poste de comptable</button><div class="row__meta"><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Recrutement</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Relire l’annonce du poste de comptable" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--perso" role="checkbox" aria-checked="false" aria-label="Commander les étagères du placard (Perso)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Commander les étagères du placard</button><div class="row__meta"><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> sam. 23</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Travaux cuisine</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Commander les étagères du placard" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--perso" role="checkbox" aria-checked="false" aria-label="Appeler la mairie pour le renouvellement du passeport (Perso)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Appeler la mairie pour le renouvellement du passeport</button><div class="row__meta"><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> jeu. 28</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Administratif</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Appeler la mairie pour le renouvellement du passeport" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Chiffrer l’hébergement du nouveau site (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Chiffrer l’hébergement du nouveau site</button><div class="row__meta"><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> mar. 19</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Chiffrer l’hébergement du nouveau site" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Envoyer le compte rendu de la réunion de mardi (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Envoyer le compte rendu de la réunion de mardi</button><div class="row__meta"><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Budget 2027</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Envoyer le compte rendu de la réunion de mardi" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Choisir une date pour l’atelier de février (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Choisir une date pour l’atelier de février</button></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Choisir une date pour l’atelier de février" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--perso" role="checkbox" aria-checked="false" aria-label="Comparer les locations près de la mer (Perso)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Comparer les locations près de la mer</button><div class="row__meta"><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> dim. 31</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Vacances</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Comparer les locations près de la mer" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Corriger les liens cassés de la page Services (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Corriger les liens cassés de la page Services</button><div class="row__meta"><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Corriger les liens cassés de la page Services" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--perso" role="checkbox" aria-checked="false" aria-label="Rendre les livres à la bibliothèque (Perso)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Rendre les livres à la bibliothèque</button></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Rendre les livres à la bibliothèque" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Vérifier les factures en attente de paiement (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Vérifier les factures en attente de paiement</button><div class="row__meta"><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> lun. 25</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Budget 2027</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Vérifier les factures en attente de paiement" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--perso" role="checkbox" aria-checked="false" aria-label="Prendre des nouvelles de Paul (Perso)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Prendre des nouvelles de Paul</button></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Prendre des nouvelles de Paul" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Demander les accès à l’outil de statistiques (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Demander les accès à l’outil de statistiques</button><div class="row__meta"><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Demander les accès à l’outil de statistiques" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--perso" role="checkbox" aria-checked="false" aria-label="Inscrire Inès au cours de natation (Perso)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Inscrire Inès au cours de natation</button><div class="row__meta"><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 29</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Inscrire Inès au cours de natation" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Préparer les questions de l’entretien de jeudi (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Préparer les questions de l’entretien de jeudi</button><div class="row__meta"><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> jeu. 21</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Recrutement</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Préparer les questions de l’entretien de jeudi" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--perso" role="checkbox" aria-checked="false" aria-label="Mesurer le plan de travail (Perso)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Mesurer le plan de travail</button><div class="row__meta"><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Travaux cuisine</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Mesurer le plan de travail" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--perso" role="checkbox" aria-checked="false" aria-label="Classer les reçus de décembre (Perso)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Classer les reçus de décembre</button><div class="row__meta"><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Administratif</span></div></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Classer les reçus de décembre" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li>
+<li><div class="row ">
+      <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Répondre à l’enquête du service informatique (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <div class="row__open"><button type="button" class="row__title" data-aller="liste-longue">Répondre à l’enquête du service informatique</button></div>
+      <div class="row__acts">
+        <button type="button" class="iconbtn" aria-label="Reporter : Répondre à l’enquête du service informatique" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
+      </div>
+    </div></li></ul></section>
+  </main>
+  <section class="detail" aria-label="Détail du todo">
+    <header class="detail__top">
+      <button type="button" class="btn btn--ghost only-mobile" data-aller="aujourdhui.html?vue=longue"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-left"/></svg>Aujourd’hui</button>
+      <button type="button" class="iconbtn only-desktop" aria-label="Fermer le détail" data-aller="aujourdhui.html?vue=longue"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg></button>
+      <button type="button" class="iconbtn" aria-label="Supprimer le todo" data-aller="supprime"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"/></svg></button>
+    </header>
+    <div class="detail__title" role="textbox" tabindex="0" aria-multiline="true" aria-label="Titre">Relire le compte rendu du comité</div>
+    <div class="states" role="radiogroup" aria-label="État"><button type="button" role="radio" aria-checked="true" data-aller="detail">À faire</button><button type="button" role="radio" aria-checked="false" data-aller="attente"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hourglass"/></svg>En attente</button><button type="button" role="radio" aria-checked="false" data-aller="aujourdhui.html?vue=coche"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>Fait</button></div>
+    <div class="props">
+      <button type="button" class="prop" data-aller="date" aria-haspopup="menu" aria-expanded="false"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="prop__label">Prévu le</span><span class="prop__value is-late">mer. 13 janvier, en retard</span></button>
+      <button type="button" class="prop"  aria-haspopup="menu" aria-expanded="false"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="prop__label">Échéance</span><span class="prop__value is-empty">Ajouter</span></button>
+      <button type="button" class="prop" data-aller="priorite" aria-haspopup="menu" aria-expanded="false"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevrons-up"/></svg><span class="prop__label">Priorité</span><span class="prop__value is-empty">Ajouter</span></button>
+      <div class="prop"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span class="prop__label">Espace</span><div class="spaces" role="radiogroup" aria-label="Espace"><button type="button" role="radio" aria-checked="true" ><span class="shape shape--pro shape--on" aria-hidden="true"></span>Pro</button><button type="button" role="radio" aria-checked="false" data-aller="espace"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button></div></div>
+      <button type="button" class="prop" data-aller="projet" aria-haspopup="menu" aria-expanded="false"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="prop__label">Projet</span><span class="prop__value ">Budget 2027</span></button>
+    </div>
+    <div class="note">
+      <div class="note__head"><h3>Note</h3><button type="button" class="btn btn--ghost" aria-label="Modifier la note" data-aller="note-longue-ecriture">Modifier</button></div>
+      <div class="note__box md" role="region" aria-label="Note" tabindex="0" data-aller="note-longue-ecriture"><h5>Plan proposé</h5>
+<ol><li>Rappel des objectifs</li><li>Résultats par équipe</li><li>Écarts et explications</li><li>Décisions attendues</li></ol>
+<h5>Avant la réunion</h5>
+<ul class="tasks"><li class="task"><button type="button" role="checkbox" aria-checked="true" aria-label="Demander à Léa les photos de l’atelier" data-bascule><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button><span>Demander à Léa les photos de l’atelier</span></li><li class="task"><button type="button" role="checkbox" aria-checked="true" aria-label="Relire les chiffres avec Nadia" data-bascule><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button><span>Relire les chiffres avec Nadia</span></li><li class="task"><button type="button" role="checkbox" aria-checked="false" aria-label="Reprendre la liste des questions posées pendant la dernière réunion, tenue par Karim" data-bascule><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button><span>Reprendre la liste des questions posées pendant la dernière réunion, tenue par Karim</span></li><li class="task"><button type="button" role="checkbox" aria-checked="false" aria-label="Réserver la salle" data-bascule><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button><span>Réserver la salle</span></li><li class="task"><button type="button" role="checkbox" aria-checked="false" aria-label="Envoyer le support la veille" data-bascule><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button><span>Envoyer le support la veille</span></li></ul>
+<h5>Documents</h5>
+<p>Chiffres : <a href="https://docs.example.com/resultats/2027/premier-trimestre/version-de-travail-partagee">docs.example.com/resultats/2027/premier-trimestre/version-de-travail-partagee<span class="sr"> (nouvel onglet)</span></a></p>
+<p>Modèle de l’an dernier : <a href="https://docs.example.com/modele">docs.example.com/modele<span class="sr"> (nouvel onglet)</span></a></p>
+<h5>Points à expliquer</h5>
+<ul><li><strong>Formation</strong> : deux sessions reportées de mars à avril, le montant ne change pas.</li><li><strong>Déplacements</strong> : plus de trajets que prévu, à cause de l’ouverture du second site.</li><li><strong>Matériel</strong> : la commande est passée, la livraison est attendue fin février.</li></ul>
+<p>Garder dix minutes pour les questions, et finir par les décisions.</p></div>
+    </div>
+    <p class="detail__foot">Noté lun. 4 janvier.</p>
+  </section>
+  </div>
+</div>
 <div data-ecran="simple" hidden data-nouveau="saisie.html?vue=vide" data-echap="aujourdhui.html?vue=liste">
   <div class="app app--split" >
   <div class="side">
@@ -226,7 +622,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
@@ -293,7 +689,7 @@
         <button type="button" class="iconbtn" aria-label="Reporter : Préparer l’ordre du jour de lundi" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
       </div>
     </div></li>
-<li><div class="row ">
+<li><div class="row row--active">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Répondre à Karim sur les horaires du support (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail">Répondre à Karim sur les horaires du support</button></div>
       <div class="row__acts">
@@ -385,7 +781,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
@@ -546,7 +942,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
@@ -613,7 +1009,7 @@
         <button type="button" class="iconbtn" aria-label="Reporter : Préparer l’ordre du jour de lundi" aria-haspopup="menu" aria-expanded="false" data-aller="aujourdhui.html?vue=report"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar-arrow-down"/></svg></button>
       </div>
     </div></li>
-<li><div class="row ">
+<li><div class="row row--active">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Répondre à Karim sur les horaires du support (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail">Répondre à Karim sur les horaires du support</button></div>
       <div class="row__acts">
@@ -707,7 +1103,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
@@ -875,7 +1271,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
@@ -1036,7 +1432,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
@@ -1206,7 +1602,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
@@ -1367,7 +1763,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
@@ -1537,7 +1933,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
@@ -1706,7 +2102,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row row--active">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relire le compte rendu du comité (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p0"><span class="sr">Priorité </span>P0</span>Relire le compte rendu du comité</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> mer. 13</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Budget 2027</span></div></div>
@@ -1867,7 +2263,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
@@ -2028,7 +2424,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
@@ -2189,7 +2585,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
@@ -2358,7 +2754,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row row--active">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relire le compte rendu du comité (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p0"><span class="sr">Priorité </span>P0</span>Relire le compte rendu du comité</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> mer. 13</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Budget 2027</span></div></div>
@@ -2527,7 +2923,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
@@ -2696,7 +3092,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
@@ -2868,7 +3264,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
@@ -3030,7 +3426,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>2</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
@@ -3184,7 +3580,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relire le compte rendu du comité (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p0"><span class="sr">Priorité </span>P0</span>Relire le compte rendu du comité</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> mer. 13</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Budget 2027</span></div></div>
@@ -3352,7 +3748,7 @@
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
 <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
     </div></div></div>
-    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span></span><span></span><span>Échéance</span></div>
+    <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div>
     <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relire le compte rendu du comité (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p0"><span class="sr">Priorité </span>P0</span>Relire le compte rendu du comité</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> mer. 13</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Budget 2027</span></div></div>

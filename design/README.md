@@ -1,10 +1,10 @@
 # Design
 
-Design system et maquettes : Aujourd'hui et saisie rapide (ticket #2), Boîte de réception, À venir, En attente, Terminés et recherche (ticket #3), détail, Projets, conflits, connexion, réglages et raccourcis (ticket #4), priorités (ticket #66), note en Markdown (ticket #77), filtre par priorité (ticket #88). Les maquettes sont du HTML et du CSS statiques : ni build, ni réseau.
+Design system et maquettes : Aujourd'hui et saisie rapide (ticket #2), Boîte de réception, À venir, En attente, Terminés et recherche (ticket #3), détail, Projets, conflits, connexion, réglages et raccourcis (ticket #4), priorités (ticket #66), note en Markdown (ticket #77), filtre par priorité (ticket #88), grand écran (ticket #92). Les maquettes sont du HTML et du CSS statiques : ni build, ni réseau.
 
 ## Ouvrir les maquettes
 
-Double-cliquez sur [`mockups/index.html`](mockups/index.html) : tous les écrans, à 375 px et 1280 px, en clair et en sombre.
+Double-cliquez sur [`mockups/index.html`](mockups/index.html) : tous les écrans, à 375 px et 1280 px, en clair et en sombre. Les largeurs de 1440, 1920 et 2560 px sont dans [`mockups/grand-ecran.html`](mockups/grand-ecran.html).
 
 | Fichier | Contenu |
 | --- | --- |
@@ -21,6 +21,7 @@ Double-cliquez sur [`mockups/index.html`](mockups/index.html) : tous les écrans
 | [`mockups/connexion.html`](mockups/connexion.html) | Connexion par code, session expirée, appareil déconnecté |
 | [`mockups/reglages.html`](mockups/reglages.html) | Réglages : compte et appareils connectés |
 | [`mockups/raccourcis.html`](mockups/raccourcis.html) | Aide des raccourcis clavier (desktop) |
+| [`mockups/grand-ecran.html`](mockups/grand-ecran.html) | Les écrans à 1440, 1920 et 2560 px |
 | [`mockups/fondations.html`](mockups/fondations.html) | Couleurs, typographie, espacements, composants et états |
 | [`mockups/tokens.css`](mockups/tokens.css) | **Source de vérité des tokens**, aux noms shadcn/ui |
 | `mockups/mockup.css` | Styles des composants |
@@ -78,6 +79,55 @@ La forme de Pro et Perso ne disparaît que de cette ligne, entre 375 et 1023 px.
 | Choisi | Fond `background`, trait `input` de 1 px, texte `foreground` en 650 | P0, P1, P2 : fond `background`, trait `foreground` de 2 px, marque habituelle. « Tout » : trait `input` de 1 px, texte en 650, car il ne filtre rien |
 
 Dans la barre latérale, `sidebar-accent` remplace `secondary`. P0, P1 et P2 gardent partout le texte de la marque, 12 px en gras ; la taille du tableau est celle de « Tout », Pro et Perso.
+
+### Grand écran
+
+Rien ne change jusqu'à 1280 px. Au-delà, le contenu n'a plus de largeur maximale : les listes et la recherche vont jusqu'à 24 px du bord droit.
+
+| Largeur de l'écran | Ce qui change |
+| --- | --- |
+| Au-delà de 1280 px | Les colonnes des listes, le détail et le champ de recherche de l'en-tête grandissent de façon continue, sans saut |
+| À partir de 1440 px | Projets et Réglages sur deux colonnes, écrans vides centrés, champ de l'écran Recherche sur toute la largeur, textes limités |
+| À partir de 1800 px | Liste complète à côté du détail, Projets et Réglages sur trois colonnes, conflits côte à côte |
+
+Il n'y a pas de seuil à 1920 px : les valeurs de cette largeur, plus bas, viennent des formules.
+
+**Colonnes d'une liste.** Elles grandissent ensemble, pour que l'œil n'ait pas un seul grand vide à traverser entre le titre et l'échéance. Les pourcentages sont ceux de la largeur de la liste, pas de l'écran. Les mêmes formules servent à côté du détail à partir de 1800 px.
+
+| Colonne | Largeur | Écran de 1280 | 1440 | 1920 | 2560 | 1920, détail ouvert | 2560, détail ouvert |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Case | `1.75rem` | 28 | 28 | 28 | 28 | 28 | 28 |
+| Titre | `minmax(0, 1fr)` | 500 | 544 | 680 | 858 | 510 | 670 |
+| Projet | `max(10rem, 40% - 15rem)` | 160 | 224 | 416 | 672 | 176 | 403 |
+| Prévu | `max(6rem, 16% - 4rem)` | 96 | 122 | 198 | 301 | 102 | 193 |
+| Échéance | `max(6.5rem, 16% - 3.5rem)` | 104 | 130 | 206 | 309 | 110 | 201 |
+| Actions | `7rem` | 112 | 112 | 112 | 112 | 112 | 112 |
+
+**Suivre une ligne.** Un filet sous chaque ligne, fond `muted` au survol sur toute la largeur, et le même fond sur le todo ouvert dans le détail.
+
+**Détail.** Largeur `clamp(25rem, 31.25vw, 42rem)` : 400 px à 1280, 450 à 1440, 600 à 1920, 672 au plus, atteints à 2150 px. La note y fait 90 caractères par ligne environ, au plus.
+
+**Liste à côté du détail.** De 1024 à 1799 px, elle garde seulement le titre et l'échéance, sans la recherche ni les actions. À partir de 1800 px, elle garde toutes ses colonnes, ses actions et la recherche.
+
+**Recherche.** Le champ de l'en-tête fait `clamp(15rem, 18.75vw, 24rem)` : 240 px à 1280, 360 à 1920, 384 au plus. Dans l'écran Recherche, le champ fait 480 px au plus ; à partir de 1440 px, il prend la place entre le titre et « Fermer ».
+
+**Textes.** À partir de 1440 px, le titre d'un todo et l'extrait d'une note trouvée passent à la ligne après 768 px (`48rem`). Le texte d'un écran vide s'arrête à 512 px (`32rem`), à toutes les largeurs.
+
+**Menu d'une ligne ou d'un projet.** Accroché à 24 px du bord droit de l'écran ; à 16 px dans le détail.
+
+Les écrans qui ne sont pas des listes de todos passent en colonnes :
+
+| Écran | De 1440 à 1799 px | À partir de 1800 px |
+| --- | --- | --- |
+| Projets | Pro, Perso ; Archivés dessous | Pro, Perso, Archivés |
+| Réglages | Compte puis Clavier à gauche, Appareils connectés à droite | Compte, Appareils connectés, Clavier |
+| Conflits | Un par ligne, comme avant | `repeat(auto-fill, minmax(44rem, 1fr))` : deux par ligne à 1920 px, trois à 2560 px |
+| Écran vide | Bloc de 576 px (`36rem`) centré dans la largeur, à 18 % de la hauteur de l'écran sous l'en-tête, texte aligné à gauche | Pareil |
+
+- Projets et Réglages : colonnes de même largeur, 768 px (`48rem`) au plus. « Nouveau projet » reste seul sur sa ligne, au-dessus.
+- 40 px (`2.5rem`) entre deux colonnes. Les deux versions d'un conflit font 832 px (`52rem`) au plus ensemble, à toutes les largeurs.
+- L'ordre du code et du clavier ne change pas : Compte, Appareils connectés, Clavier.
+- La connexion, la saisie rapide et les boîtes de dialogue gardent leur largeur et restent centrées.
 
 ### Aujourd'hui
 

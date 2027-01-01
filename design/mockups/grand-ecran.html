@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grand écran</title>
+<!-- Généré par design/tools/build.mjs : ne pas modifier à la main. -->
+<link rel="stylesheet" href="tokens.css">
+<style>
+body { margin: 0; padding: 2rem 1.5rem 4rem; background: var(--secondary); color: var(--foreground); font: 0.9375rem/1.375rem var(--typeface-sans); }
+h1 { margin: 0; font-size: 1.75rem; line-height: 2.25rem; letter-spacing: -0.02em; } h2 { margin: 3rem 0 0; font-size: 1.375rem; scroll-margin-top: 1rem; }
+p { max-width: 46rem; margin: 0.5rem 0; } a { color: inherit; text-underline-offset: 3px; }
+nav { display: flex; flex-wrap: wrap; gap: 0.375rem 1rem; margin-top: 0.5rem; }
+figure { margin: 1rem 0 0; } figcaption { margin-bottom: 0.375rem; font-size: 0.8125rem; }
+.fit { overflow: hidden; border-radius: 0.5rem; box-shadow: 0 0 0 1px var(--input); background: var(--background); }
+iframe { display: block; border: 0; transform-origin: 0 0; }
+</style>
+</head>
+<body>
+<h1>Grand écran</h1>
+<p>Chaque écran à 1 440, 1 920 et 2 560 px de large, réduit à la largeur de cette fenêtre. Le lien au-dessus d’un cadre l’ouvre seul, à la taille de votre écran. Les todos sont fictifs.</p>
+<nav><a href="?theme=light">Clair</a><a href="?theme=dark">Sombre</a></nav>
+<nav><a href="#aujourdhui-longue">Liste longue</a><a href="#detail-liste-longue">Liste longue, détail ouvert</a><a href="#aujourdhui-courte">Liste courte</a><a href="#detail-liste-courte">Liste courte, détail ouvert</a><a href="#recherche-resultats">Recherche</a><a href="#projets-archives">Projets</a><a href="#conflits-liste">Conflits à trier</a><a href="#reglages-compte">Réglages</a><a href="#aujourdhui-vide">Écran vide</a></nav>
+<h2 id="aujourdhui-longue">Liste longue</h2>
+<figure><figcaption><a href="aujourdhui.html?vue=longue">Liste longue, 1440 px</a></figcaption><div class="fit" style="max-width:1440px"><iframe data-src="aujourdhui.html?vue=longue" width="1440" height="900" title="Liste longue, 1440 px" loading="lazy"></iframe></div></figure>
+<figure><figcaption><a href="aujourdhui.html?vue=longue">Liste longue, 1920 px</a></figcaption><div class="fit" style="max-width:1920px"><iframe data-src="aujourdhui.html?vue=longue" width="1920" height="1080" title="Liste longue, 1920 px" loading="lazy"></iframe></div></figure>
+<figure><figcaption><a href="aujourdhui.html?vue=longue">Liste longue, 2560 px</a></figcaption><div class="fit" style="max-width:2560px"><iframe data-src="aujourdhui.html?vue=longue" width="2560" height="1440" title="Liste longue, 2560 px" loading="lazy"></iframe></div></figure>
+<h2 id="detail-liste-longue">Liste longue, détail ouvert</h2>
+<figure><figcaption><a href="detail.html?vue=liste-longue">Liste longue, détail ouvert, 1440 px</a></figcaption><div class="fit" style="max-width:1440px"><iframe data-src="detail.html?vue=liste-longue" width="1440" height="900" title="Liste longue, détail ouvert, 1440 px" loading="lazy"></iframe></div></figure>
+<figure><figcaption><a href="detail.html?vue=liste-longue">Liste longue, détail ouvert, 1920 px</a></figcaption><div class="fit" style="max-width:1920px"><iframe data-src="detail.html?vue=liste-longue" width="1920" height="1080" title="Liste longue, détail ouvert, 1920 px" loading="lazy"></iframe></div></figure>
+<figure><figcaption><a href="detail.html?vue=liste-longue">Liste longue, détail ouvert, 2560 px</a></figcaption><div class="fit" style="max-width:2560px"><iframe data-src="detail.html?vue=liste-longue" width="2560" height="1440" title="Liste longue, détail ouvert, 2560 px" loading="lazy"></iframe></div></figure>
+<h2 id="aujourdhui-courte">Liste courte</h2>
+<figure><figcaption><a href="aujourdhui.html?vue=courte">Liste courte, 1440 px</a></figcaption><div class="fit" style="max-width:1440px"><iframe data-src="aujourdhui.html?vue=courte" width="1440" height="900" title="Liste courte, 1440 px" loading="lazy"></iframe></div></figure>
+<figure><figcaption><a href="aujourdhui.html?vue=courte">Liste courte, 1920 px</a></figcaption><div class="fit" style="max-width:1920px"><iframe data-src="aujourdhui.html?vue=courte" width="1920" height="1080" title="Liste courte, 1920 px" loading="lazy"></iframe></div></figure>
+<figure><figcaption><a href="aujourdhui.html?vue=courte">Liste courte, 2560 px</a></figcaption><div class="fit" style="max-width:2560px"><iframe data-src="aujourdhui.html?vue=courte" width="2560" height="1440" title="Liste courte, 2560 px" loading="lazy"></iframe></div></figure>
+<h2 id="detail-liste-courte">Liste courte, détail ouvert</h2>
+<figure><figcaption><a href="detail.html?vue=liste-courte">Liste courte, détail ouvert, 1440 px</a></figcaption><div class="fit" style="max-width:1440px"><iframe data-src="detail.html?vue=liste-courte" width="1440" height="900" title="Liste courte, détail ouvert, 1440 px" loading="lazy"></iframe></div></figure>
+<figure><figcaption><a href="detail.html?vue=liste-courte">Liste courte, détail ouvert, 1920 px</a></figcaption><div class="fit" style="max-width:1920px"><iframe data-src="detail.html?vue=liste-courte" width="1920" height="1080" title="Liste courte, détail ouvert, 1920 px" loading="lazy"></iframe></div></figure>
+<figure><figcaption><a href="detail.html?vue=liste-courte">Liste courte, détail ouvert, 2560 px</a></figcaption><div class="fit" style="max-width:2560px"><iframe data-src="detail.html?vue=liste-courte" width="2560" height="1440" title="Liste courte, détail ouvert, 2560 px" loading="lazy"></iframe></div></figure>
+<h2 id="recherche-resultats">Recherche</h2>
+<figure><figcaption><a href="recherche.html?vue=resultats">Recherche, 1440 px</a></figcaption><div class="fit" style="max-width:1440px"><iframe data-src="recherche.html?vue=resultats" width="1440" height="900" title="Recherche, 1440 px" loading="lazy"></iframe></div></figure>
+<figure><figcaption><a href="recherche.html?vue=resultats">Recherche, 1920 px</a></figcaption><div class="fit" style="max-width:1920px"><iframe data-src="recherche.html?vue=resultats" width="1920" height="1080" title="Recherche, 1920 px" loading="lazy"></iframe></div></figure>
+<figure><figcaption><a href="recherche.html?vue=resultats">Recherche, 2560 px</a></figcaption><div class="fit" style="max-width:2560px"><iframe data-src="recherche.html?vue=resultats" width="2560" height="1440" title="Recherche, 2560 px" loading="lazy"></iframe></div></figure>
+<h2 id="projets-archives">Projets</h2>
+<figure><figcaption><a href="projets.html?vue=archives">Projets, 1440 px</a></figcaption><div class="fit" style="max-width:1440px"><iframe data-src="projets.html?vue=archives" width="1440" height="900" title="Projets, 1440 px" loading="lazy"></iframe></div></figure>
+<figure><figcaption><a href="projets.html?vue=archives">Projets, 1920 px</a></figcaption><div class="fit" style="max-width:1920px"><iframe data-src="projets.html?vue=archives" width="1920" height="1080" title="Projets, 1920 px" loading="lazy"></iframe></div></figure>
+<figure><figcaption><a href="projets.html?vue=archives">Projets, 2560 px</a></figcaption><div class="fit" style="max-width:2560px"><iframe data-src="projets.html?vue=archives" width="2560" height="1440" title="Projets, 2560 px" loading="lazy"></iframe></div></figure>
+<h2 id="conflits-liste">Conflits à trier</h2>
+<figure><figcaption><a href="conflits.html?vue=liste">Conflits à trier, 1440 px</a></figcaption><div class="fit" style="max-width:1440px"><iframe data-src="conflits.html?vue=liste" width="1440" height="900" title="Conflits à trier, 1440 px" loading="lazy"></iframe></div></figure>
+<figure><figcaption><a href="conflits.html?vue=liste">Conflits à trier, 1920 px</a></figcaption><div class="fit" style="max-width:1920px"><iframe data-src="conflits.html?vue=liste" width="1920" height="1080" title="Conflits à trier, 1920 px" loading="lazy"></iframe></div></figure>
+<figure><figcaption><a href="conflits.html?vue=liste">Conflits à trier, 2560 px</a></figcaption><div class="fit" style="max-width:2560px"><iframe data-src="conflits.html?vue=liste" width="2560" height="1440" title="Conflits à trier, 2560 px" loading="lazy"></iframe></div></figure>
+<h2 id="reglages-compte">Réglages</h2>
+<figure><figcaption><a href="reglages.html?vue=compte">Réglages, 1440 px</a></figcaption><div class="fit" style="max-width:1440px"><iframe data-src="reglages.html?vue=compte" width="1440" height="900" title="Réglages, 1440 px" loading="lazy"></iframe></div></figure>
+<figure><figcaption><a href="reglages.html?vue=compte">Réglages, 1920 px</a></figcaption><div class="fit" style="max-width:1920px"><iframe data-src="reglages.html?vue=compte" width="1920" height="1080" title="Réglages, 1920 px" loading="lazy"></iframe></div></figure>
+<figure><figcaption><a href="reglages.html?vue=compte">Réglages, 2560 px</a></figcaption><div class="fit" style="max-width:2560px"><iframe data-src="reglages.html?vue=compte" width="2560" height="1440" title="Réglages, 2560 px" loading="lazy"></iframe></div></figure>
+<h2 id="aujourdhui-vide">Écran vide</h2>
+<figure><figcaption><a href="aujourdhui.html?vue=vide">Écran vide, 1440 px</a></figcaption><div class="fit" style="max-width:1440px"><iframe data-src="aujourdhui.html?vue=vide" width="1440" height="900" title="Écran vide, 1440 px" loading="lazy"></iframe></div></figure>
+<figure><figcaption><a href="aujourdhui.html?vue=vide">Écran vide, 1920 px</a></figcaption><div class="fit" style="max-width:1920px"><iframe data-src="aujourdhui.html?vue=vide" width="1920" height="1080" title="Écran vide, 1920 px" loading="lazy"></iframe></div></figure>
+<figure><figcaption><a href="aujourdhui.html?vue=vide">Écran vide, 2560 px</a></figcaption><div class="fit" style="max-width:2560px"><iframe data-src="aujourdhui.html?vue=vide" width="2560" height="1440" title="Écran vide, 2560 px" loading="lazy"></iframe></div></figure>
+<script>
+var theme = new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light";
+document.documentElement.classList.toggle("dark", theme === "dark");
+document.querySelectorAll("figcaption a").forEach(function (a) { a.href += "&theme=" + theme; });
+var frames = document.querySelectorAll("iframe");
+frames.forEach(function (f) { f.src = f.dataset.src + "&theme=" + theme; });
+function fit() {
+  frames.forEach(function (f) {
+    var scale = Math.min(1, f.parentElement.clientWidth / f.width);
+    f.style.transform = "scale(" + scale + ")";
+    f.parentElement.style.height = f.height * scale + "px";
+  });
+}
+addEventListener("resize", fit);
+fit();
+</script>
+</body>
+</html>
