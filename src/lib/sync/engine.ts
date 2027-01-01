@@ -140,10 +140,11 @@ export function createSyncEngine({
     path: string,
     body: object,
     schema: z.ZodType<Answer>,
+    closed: AbortSignal,
   ): Promise<Answer> {
     let response: Response;
     let payload: unknown;
-    const signal = AbortSignal.timeout(requestTimeout);
+    const timeout = AbortSignal.timeout(requestTimeout);
     const headers = { "Content-Type": "application/json", ...displayHeader() };
     try {
       response = await request(path, {
@@ -151,7 +152,7 @@ export function createSyncEngine({
         headers,
         body: JSON.stringify({ schemaVersion: SYNC_SCHEMA_VERSION, ...body }),
         cache: "no-store",
-        signal,
+        signal: AbortSignal.any([timeout, closed]),
       });
       const text = await response.text();
       try {
@@ -160,7 +161,7 @@ export function createSyncEngine({
         // The page of a proxy or of the host: judged on its status below.
       }
     } catch {
-      throw new SyncStop("offline", signal.aborted);
+      throw new SyncStop("offline", timeout.aborted);
     }
     const { error, wipe } = (payload ?? {}) as Record<string, unknown>;
     // Only the refusal of our own routes locks the device: a 401 of the
@@ -187,7 +188,7 @@ export function createSyncEngine({
   let batchSize = PUSH_BATCH_SIZE;
 
   /** Sends the queue, oldest first, until it is empty. */
-  async function push(): Promise<void> {
+  async function push(closed: AbortSignal): Promise<void> {
     const deviceId = await db.transaction("rw", db.meta, async () => {
       await refuseIfLocked(db);
       return ensureDeviceId(db);
@@ -205,6 +206,7 @@ export function createSyncEngine({
           SYNC_PATHS.push,
           { deviceId, mutations },
           pushResponseSchema,
+          closed,
         );
         for (const { status, id, reason } of response.results) {
           if (status === "rejected") {
@@ -226,13 +228,14 @@ export function createSyncEngine({
   }
 
   /** Reads what changed on the server, page by page. */
-  async function pull(): Promise<void> {
+  async function pull(closed: AbortSignal): Promise<void> {
     for (;;) {
       const cursor = await readCursor(db);
       const response = await post(
         SYNC_PATHS.pull,
         { cursor },
         pullResponseSchema,
+        closed,
       );
       await applyPullResponse(db, response);
       if (!response.hasMore || response.cursor <= cursor) return;
@@ -253,15 +256,26 @@ export function createSyncEngine({
     const isQuiet =
       state.status === "synced" && (await db.mutations.count()) === 0;
     if (!isQuiet) setStatus("syncing");
+    // Signed out, here or in another tab: the request under way is given up.
+    // Each answer renews the cookie of the session, and would give it back
+    // after the sign-out took it away.
+    const closed = new AbortController();
+    const lock = liveQuery(() => readDeviceState(db)).subscribe({
+      next: ({ lock: current }) => {
+        if (current !== "open") closed.abort();
+      },
+      error: (error) => console.error("Sync cannot watch the lock", error),
+    });
     try {
       await exclusively(async () => {
-        await push();
-        await pull();
+        await push(closed.signal);
+        await pull(closed.signal);
       });
       setStatus("synced", new Date().toISOString());
     } catch (error) {
-      if (error instanceof DeviceLockedError) setStatus("locked");
-      else if (error instanceof SessionRefused) {
+      if (error instanceof DeviceLockedError || closed.signal.aborted) {
+        setStatus("locked");
+      } else if (error instanceof SessionRefused) {
         // Nothing happens when the device signed in again meanwhile: the
         // refusal was for the previous session.
         const isLocked = await applyRefusal(db, device.signInId, error);
@@ -271,6 +285,8 @@ export function createSyncEngine({
         console.error("Sync failed", error);
         setStatus("error");
       }
+    } finally {
+      lock.unsubscribe();
     }
   }
 
