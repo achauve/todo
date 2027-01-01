@@ -10,6 +10,9 @@ import {
   type ReactNode,
 } from "react";
 
+import { Kbd } from "@/components/kbd";
+import { shortcutKey } from "@/lib/shortcuts";
+
 export const UNDO_DELAY_MS = 6_000;
 
 export interface UndoMessage {
@@ -36,10 +39,6 @@ const UndoContext = createContext<Undo>({
 });
 
 export const useUndo = (): Undo => useContext(UndoContext);
-
-const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable || target.matches("input, textarea, select"));
 
 /**
  * The message « Annuler », one for all the screens. It leaves after six
@@ -85,14 +84,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (message?.undo === undefined) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.key.toLowerCase() !== "z" || event.repeat) return;
-      if (event.defaultPrevented || isTyping(event.target)) return;
-      // Behind a panel, nobody sees what the key would undo.
-      if (document.querySelector('[role="dialog"], [role="menu"]') !== null) {
-        return;
-      }
-      undo();
+      if (shortcutKey(event) === "z") undo();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -127,12 +119,9 @@ export function UndoProvider({ children }: { children: ReactNode }) {
                 >
                   Annuler
                 </button>
-                <kbd
-                  aria-hidden="true"
-                  className="mr-3.5 min-w-5 rounded-sm bg-background px-1.25 text-center font-sans text-xs/4.5 font-medium text-muted-foreground max-lg:hidden"
-                >
+                <Kbd aria-hidden="true" className="mr-3.5 max-lg:hidden">
                   Z
-                </kbd>
+                </Kbd>
               </>
             )}
           </div>

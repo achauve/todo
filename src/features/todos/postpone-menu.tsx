@@ -12,7 +12,13 @@ import {
   Sun,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 import { SpaceShape } from "@/components/app-shell/space-shape";
 import { DateCalendar } from "@/components/date-calendar";
@@ -125,6 +131,7 @@ export function PostponeMenu({
   plannedOn,
   projectChoice,
   alignOffset = 0,
+  triggerRef,
   triggerClassName,
   children,
   onPostpone,
@@ -139,6 +146,8 @@ export function PostponeMenu({
   projectChoice?: ProjectChoice;
   /** From the right edge of the button, on desktop. */
   alignOffset?: number;
+  /** To open it from elsewhere, with a click. */
+  triggerRef?: RefObject<HTMLButtonElement | null>;
   triggerClassName?: string;
   /** What the button shows. */
   children: ReactNode;
@@ -146,7 +155,8 @@ export function PostponeMenu({
 }) {
   const [isPicking, setIsPicking] = useState(false);
   const [isInProjects, setIsInProjects] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const ownTrigger = useRef<HTMLButtonElement>(null);
+  const trigger = triggerRef ?? ownTrigger;
   const tomorrow = tomorrowOf(today);
   const nextWeek = nextWeekOf(today);
   return (

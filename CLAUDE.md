@@ -108,5 +108,6 @@ Décrite dans `docs/adr/0002-sync-conflicts.md`.
 - Le filtre se lit avec `useSpaceFilter` et s'applique avec `isInFilter`, à l'espace donné par `placeOf`.
 - Une lecture de la base locale passe par `useLiveQuery` (`src/lib/local-db/use-live-query.ts`), avec une fonction stable d'un rendu à l'autre.
 - Le service worker n'existe que dans un build de production : `pnpm build && pnpm start`. Aucune réponse d'API n'est gardée par lui. Une nouvelle version attend « Mettre à jour » : la page ne se recharge jamais seule.
+- Raccourcis clavier : une touche se lit avec `shortcutKey` (`src/lib/shortcuts.ts`), inactif pendant la saisie et sous un panneau, et s'écrit dans l'aide (`src/features/shortcuts/shortcuts-help.tsx`).
 - Saisie rapide (`src/features/capture/`) : le brouillon et les todos pas encore écrits passent d'abord par `localStorage` (`src/lib/local-db/capture-store.ts`), car IndexedDB écrit trop tard pour une page fermée juste après Entrée. Vider l'appareil les efface aussi.
 - Icônes : `node scripts/generate-icons.mjs`, à relancer seulement si la marque change.

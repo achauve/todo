@@ -5,9 +5,10 @@ import { useRef, type ReactNode, type RefObject } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useAboveKeyboard } from "@/features/capture/use-above-keyboard";
+import { cn } from "@/lib/utils";
 
-/** The button that takes the focus back. */
-export type Opener = RefObject<HTMLButtonElement | null>;
+/** The element that takes the focus back. */
+export type Opener = RefObject<HTMLElement | null>;
 
 /** The buttons at the end of a panel. */
 export const PANEL_ACTIONS =
@@ -21,11 +22,13 @@ export function Panel({
   title,
   opener,
   onClose,
+  className,
   children,
 }: {
   title: string;
   opener: Opener;
   onClose: () => void;
+  className?: string;
   children: ReactNode;
 }) {
   return (
@@ -37,7 +40,7 @@ export function Panel({
     >
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-20 bg-overlay" />
-        <PanelPopup title={title} opener={opener}>
+        <PanelPopup title={title} opener={opener} className={className}>
           {children}
         </PanelPopup>
       </Dialog.Portal>
@@ -48,10 +51,12 @@ export function Panel({
 function PanelPopup({
   title,
   opener,
+  className,
   children,
 }: {
   title: string;
   opener: Opener;
+  className?: string;
   children: ReactNode;
 }) {
   const popup = useRef<HTMLDivElement>(null);
@@ -60,7 +65,10 @@ function PanelPopup({
     <Dialog.Popup
       ref={popup}
       finalFocus={opener}
-      className="fixed inset-x-0 bottom-(--below,0px) z-21 grid max-h-[calc(100dvh-var(--below,0px)-env(safe-area-inset-top))] gap-3 overflow-y-auto rounded-t-xl bg-popover px-4 pt-5 pb-[calc(1rem+max(0px,env(safe-area-inset-bottom)-var(--below,0px)))] text-popover-foreground shadow-(--elevation) outline-none lg:inset-x-auto lg:top-36 lg:bottom-auto lg:left-1/2 lg:w-108 lg:-translate-x-1/2 lg:rounded-[0.625rem] lg:p-5"
+      className={cn(
+        "fixed inset-x-0 bottom-(--below,0px) z-21 grid max-h-[calc(100dvh-var(--below,0px)-env(safe-area-inset-top))] gap-3 overflow-y-auto rounded-t-xl bg-popover px-4 pt-5 pb-[calc(1rem+max(0px,env(safe-area-inset-bottom)-var(--below,0px)))] text-popover-foreground shadow-(--elevation) outline-none lg:inset-x-auto lg:top-36 lg:bottom-auto lg:left-1/2 lg:w-108 lg:-translate-x-1/2 lg:rounded-[0.625rem] lg:p-5",
+        className,
+      )}
     >
       <Dialog.Title className="text-lg/6 font-semibold wrap-anywhere">
         {title}

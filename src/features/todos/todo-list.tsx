@@ -11,8 +11,10 @@ import {
 } from "react";
 
 import type { PlacedTodo } from "@/lib/local-db/reads";
+import { isFreeKey } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 
+import { TITLE_BUTTON } from "./open-todo";
 import { COLUMNS, TodoRow, WITHOUT_DETAIL } from "./todo-row";
 
 type RowProps = Omit<Parameters<typeof TodoRow>[0], "item">;
@@ -150,22 +152,25 @@ export function FoldedTodoGroup({
  * keyboard would start again from the top of the page.
  */
 function useKeptFocus(list: RefObject<HTMLElement | null>): void {
-  const last = useRef<{ element: HTMLElement; index: number } | null>(null);
+  const last = useRef<{
+    element: HTMLElement;
+    index: number;
+    selector: string;
+  } | null>(null);
   useEffect(() => {
     const root = list.current;
     if (root === null) return;
-    const checkboxes = () => [
-      ...root.querySelectorAll<HTMLElement>('[role="checkbox"]'),
-    ];
     const onFocusIn = ({ target }: FocusEvent) => {
-      const row = (target as HTMLElement).closest("li");
-      const checkbox = row?.querySelector<HTMLElement>('[role="checkbox"]');
-      last.current = checkbox
-        ? {
-            element: target as HTMLElement,
-            index: checkboxes().indexOf(checkbox),
-          }
-        : null;
+      const element = target as HTMLElement;
+      const row = element.closest("li");
+      // From title to title: « Entrée » opens it, and ticks a checkbox.
+      const selector = element.matches(TITLE_BUTTON)
+        ? TITLE_BUTTON
+        : '[role="checkbox"]';
+      const index = [...root.querySelectorAll(selector)].findIndex((found) =>
+        row?.contains(found),
+      );
+      last.current = index === -1 ? null : { element, index, selector };
     };
     /** Elsewhere on purpose: only a row that leaves gives its focus. */
     const onPointerDown = ({ target }: PointerEvent) => {
@@ -173,13 +178,13 @@ function useKeptFocus(list: RefObject<HTMLElement | null>): void {
     };
     const observer = new MutationObserver(() => {
       if (last.current === null || last.current.element.isConnected) return;
-      const { index } = last.current;
+      const { index, selector } = last.current;
       // A menu that closes gives the focus back first.
       requestAnimationFrame(() => {
         const { activeElement } = document;
         if (activeElement !== null && activeElement !== document.body) return;
         last.current = null;
-        const rows = checkboxes();
+        const rows = root.querySelectorAll<HTMLElement>(selector);
         (rows[Math.min(index, rows.length - 1)] ?? root).focus();
       });
     });
@@ -191,6 +196,36 @@ function useKeptFocus(list: RefObject<HTMLElement | null>): void {
       document.removeEventListener("pointerdown", onPointerDown);
       observer.disconnect();
     };
+  }, [list]);
+}
+
+/** The arrows go from one todo to the next, and into the list at first. */
+function useArrows(list: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const step =
+        event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+      if (step === 0 || event.shiftKey || !isFreeKey(event)) return;
+      const { activeElement } = document;
+      // They change the choice of a group of radio buttons.
+      if (activeElement?.matches("input")) return;
+      const root = list.current;
+      if (root === null) return;
+      const titles = [...root.querySelectorAll<HTMLElement>(TITLE_BUTTON)];
+      const row = activeElement?.closest("li");
+      let index = titles.findIndex((title) => row?.contains(title));
+      // From the detail, next to the list.
+      if (index === -1) {
+        index = titles.findIndex((title) => title.ariaCurrent === "true");
+      }
+      const next = titles[index === -1 ? 0 : index + step];
+      if (next === undefined) return;
+      next.focus();
+      // Behind a detail that covers it, the list takes no focus.
+      if (document.activeElement === next) event.preventDefault();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
   }, [list]);
 }
 
@@ -206,6 +241,7 @@ export function TodoList({
 }) {
   const list = useRef<HTMLDivElement>(null);
   useKeptFocus(list);
+  useArrows(list);
   return (
     <div ref={list} tabIndex={-1} className="outline-none">
       {hasHeadings ? <ColumnHeadings names={headings} /> : null}

@@ -10,18 +10,19 @@ import {
   Sun,
   type LucideIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useRef, type KeyboardEventHandler, type ReactNode } from "react";
 
 import { formatDay } from "@/lib/dates/format";
 import type { PlacedTodo } from "@/lib/local-db/reads";
 import { ownSpaceFirst } from "@/lib/local-db/use-projects";
 import type { CivilDate } from "@/lib/model/civil-date";
 import type { Project, Space } from "@/lib/model/schema";
+import { shortcutKey } from "@/lib/shortcuts";
 import type { TextRange } from "@/lib/text-search";
 import { cn } from "@/lib/utils";
 
-import { openTodo, useOpenTodoId } from "./open-todo";
-import { tomorrowOf } from "./postpone";
+import { isTodoOpen, openTodo, useOpenTodoId } from "./open-todo";
+import { nextWeekOf, tomorrowOf } from "./postpone";
 import { PostponeMenu } from "./postpone-menu";
 import { useSwipeLeft } from "./use-swipe-left";
 import type { TodoActions } from "./use-todo-actions";
@@ -345,17 +346,22 @@ function SwipeToTomorrow({
   isEnabled,
   className,
   onSwipe,
+  onKeyDown,
   children,
 }: {
   isEnabled: boolean;
   className: string;
   onSwipe: () => void;
+  onKeyDown: KeyboardEventHandler;
   children: ReactNode;
 }) {
   const { offset, handlers } = useSwipeLeft(onSwipe);
   return (
     // Only while it slides: at rest, it would cut the outline of the focus.
-    <div className={offset === 0 ? undefined : "relative overflow-hidden"}>
+    <div
+      onKeyDown={onKeyDown}
+      className={offset === 0 ? undefined : "relative overflow-hidden"}
+    >
       {offset === 0 ? null : (
         <div
           aria-hidden="true"
@@ -404,10 +410,30 @@ export function TodoRow({
   const text = found?.(item);
   const postpone = (date: CivilDate | null) => actions.postpone([todo], date);
   const toTomorrow = () => postpone(tomorrowOf(today));
+  const setDone = (next: boolean) =>
+    isHistory && !next ? actions.resume(item) : actions.setDone(todo, next);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const canPostpone = !isDone && menu !== null;
+  const onShortcut = (key: string | null): boolean => {
+    if (key === "c") setDone(!isDone);
+    else if (key === "d" && canPostpone) toTomorrow();
+    else if (key === "s" && canPostpone) postpone(nextWeekOf(today));
+    // Next to the detail, the row has no button to hang the menu to.
+    else if (key === "r" && canPostpone && !isTodoOpen())
+      menuButton.current?.click();
+    else if (key === "w" && !isDone)
+      if (todo.status === "waiting") actions.resume(item);
+      else actions.setStatus(todo, "waiting");
+    else return false;
+    return true;
+  };
   return (
     <SwipeToTomorrow
-      isEnabled={!isDone && menu !== null}
+      isEnabled={canPostpone}
       onSwipe={toTomorrow}
+      onKeyDown={(event) => {
+        if (onShortcut(shortcutKey(event.nativeEvent))) event.preventDefault();
+      }}
       className={cn(
         COLUMNS,
         "flex items-start border-b border-border bg-background pl-1 transition-colors duration-(--motion-fast) has-[[data-popup-open]]:bg-muted motion-reduce:transition-none lg:min-h-9 lg:pl-0 hover:lg:bg-muted",
@@ -419,11 +445,7 @@ export function TodoRow({
         space={space}
         isDone={isDone}
         isWaiting={todo.status === "waiting"}
-        onChange={(next) =>
-          isHistory && !next
-            ? actions.resume(item)
-            : actions.setDone(todo, next)
-        }
+        onChange={setDone}
       />
       <div className="min-h-11 min-w-0 flex-1 py-2.75 lg:contents">
         <button
@@ -483,6 +505,7 @@ export function TodoRow({
           )}
           {menu === null ? null : (
             <PostponeMenu
+              triggerRef={menuButton}
               label={`${menu.title} : ${todo.title}`}
               title={menu.title}
               detail={todo.title}
