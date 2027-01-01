@@ -59,8 +59,9 @@ test("creates, fills, moves, archives and deletes a project without network", as
   await page.getByRole("button", { name: /^Archivés/ }).click();
   await page.getByRole("button", { name: "Désarchiver Vacances" }).click();
 
+  // Not its link among the archived ones, which is still there for a moment.
   await page
-    .getByRole("main")
+    .getByRole("region", { name: "Perso" })
     .getByRole("link", { name: /^Vacances/ })
     .click();
   await choose("Supprimer");
