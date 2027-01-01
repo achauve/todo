@@ -9,9 +9,10 @@ import { APP_NAME } from "@/lib/app";
 import { useConflictCount } from "@/lib/local-db/use-conflict-count";
 import { listProjects, useProjects } from "@/lib/local-db/use-projects";
 import { SPACES } from "@/lib/model/schema";
-import { isInFilter, useSpaceFilter } from "@/lib/space-filter";
+import { isSpaceShown, useFilters } from "@/lib/filters";
 import { cn } from "@/lib/utils";
 
+import { Filters } from "./filters";
 import {
   CONFLICTS,
   isCurrent,
@@ -22,7 +23,6 @@ import {
   type Screen,
 } from "./navigation";
 import { ScreenCount } from "./screen-counts";
-import { SpaceFilter } from "./space-filter";
 import { SpaceShape } from "./space-shape";
 import { SyncRow } from "./sync-status";
 
@@ -38,7 +38,7 @@ export function Sidebar() {
         {APP_NAME}
       </p>
       <AddButton place="sidebar" />
-      <SpaceFilter className="bg-sidebar-accent" />
+      <Filters />
       <nav aria-label="Écrans">
         <Suspense fallback={<ScreenLinks projectId={null} />}>
           <ScreensAndProjects />
@@ -92,11 +92,11 @@ function ScreenLinks({ projectId }: { projectId: string | null }) {
   ));
 }
 
-/** Those of the filter, neither deleted nor archived. */
+/** Those of the space shown, neither deleted nor archived. */
 function ProjectLinks({ projectId }: { projectId: string | null }) {
   const projects = listProjects(useProjects());
-  const filter = useSpaceFilter();
-  const shown = SPACES.filter((space) => isInFilter(filter, space)).flatMap(
+  const filters = useFilters();
+  const shown = SPACES.filter((space) => isSpaceShown(filters, space)).flatMap(
     (space) => projects.filter((project) => project.space === space),
   );
   if (shown.length === 0) return null;

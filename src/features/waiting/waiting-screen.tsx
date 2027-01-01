@@ -5,6 +5,7 @@ import { Hourglass } from "lucide-react";
 import { EmptyState } from "@/components/app-shell/empty-state";
 import { WAITING } from "@/components/app-shell/navigation";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { nothingText } from "@/features/todos/filter-text";
 import { MaskedEmptyState, MaskedHint } from "@/features/todos/masked-hint";
 import { TodoGroup, TodoList } from "@/features/todos/todo-list";
 import type { Mark } from "@/features/todos/todo-row";
@@ -29,18 +30,15 @@ function WaitingList() {
   const today = useToday();
   const todos = useLiveQuery(readWaiting);
   const actions = useTodoActions(today);
-  const { shown, spaceName, maskedCount, maskedName } = useFiltered(
-    todos ?? [],
-  );
+  const { shown, masked } = useFiltered(todos ?? []);
   // Nothing for the moment it takes to read: no empty state that blinks.
   if (todos === undefined) return null;
 
   if (shown.length === 0) {
-    return spaceName !== null && maskedCount > 0 ? (
+    return masked.count > 0 ? (
       <MaskedEmptyState
-        title={`Rien en attente en ${spaceName}`}
-        count={maskedCount}
-        spaceName={maskedName}
+        title={nothingText(masked.filters, "en attente")}
+        masked={masked}
       />
     ) : (
       <EmptyState title="Rien en attente">
@@ -76,7 +74,7 @@ function WaitingList() {
           }}
         />
       </TodoList>
-      <MaskedHint count={maskedCount} spaceName={maskedName} />
+      <MaskedHint masked={masked} />
     </>
   );
 }

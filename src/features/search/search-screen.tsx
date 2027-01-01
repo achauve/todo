@@ -20,17 +20,18 @@ import { useUndo } from "@/components/undo";
 import { useOpenCapture } from "@/features/capture/capture-context";
 import { doneDay } from "@/features/done/done-groups";
 import { OlderButton, useFirstOnes } from "@/features/done/older-button";
+import { nothingText } from "@/features/todos/filter-text";
 import { MaskedEmptyState, MaskedHint } from "@/features/todos/masked-hint";
 import { isTodoOpen } from "@/features/todos/open-todo";
 import { TodoGroup, TodoList } from "@/features/todos/todo-list";
 import { WITHOUT_DETAIL } from "@/features/todos/todo-row";
+import { countAll, useFiltered } from "@/features/todos/use-filtered";
 import { useTodoActions } from "@/features/todos/use-todo-actions";
 import { formatPastDay } from "@/lib/dates/format";
 import { useToday } from "@/lib/dates/use-today";
 import { readAll, type PlacedTodo } from "@/lib/local-db/reads";
 import { useLiveQuery } from "@/lib/local-db/use-live-query";
 import { hasOpenPanel } from "@/lib/shortcuts";
-import { isInFilter, useSpaceFilter } from "@/lib/space-filter";
 
 import { findTodos, indexTodos, type FoundTodo } from "./find-todos";
 
@@ -132,7 +133,6 @@ function Results({
   const today = useToday();
   const todos = useLiveQuery(readAll);
   const index = useMemo(() => todos && indexTodos(todos), [todos]);
-  const filter = useSpaceFilter();
   const { heldIds } = useUndo();
   const results = useMemo(
     () => findTodos(index ?? [], query, heldIds),
@@ -142,7 +142,11 @@ function Results({
   const openCapture = useOpenCapture();
   const list = useRef<HTMLDivElement>(null);
 
-  const isShown = ({ item }: FoundTodo) => isInFilter(filter, item.space);
+  const { shown: shownItems, masked } = useFiltered(
+    [...results.open, ...results.done].map(({ item }) => item),
+    { count: countAll },
+  );
+  const isShown = ({ item }: FoundTodo) => shownItems.includes(item);
   const open = results.open.filter(isShown);
   const done = results.done.filter(isShown);
   const shown = [...open, ...done];
@@ -158,8 +162,6 @@ function Results({
   }
   if (index === undefined) return null;
 
-  const maskedCount = results.open.length + results.done.length - shown.length;
-  const maskedName = filter === "pro" ? "Perso" : "Pro";
   const foundIn = new Map(shown.map(({ item, found }) => [item, found]));
   const row = {
     today,
@@ -201,17 +203,12 @@ function Results({
             )}
           </TodoList>
           {hasMore ? <OlderButton list={list} onShow={showMore} /> : null}
-          <MaskedHint
-            count={maskedCount}
-            spaceName={maskedName}
-            noun="résultat"
-          />
+          <MaskedHint masked={masked} noun="résultat" />
         </>
-      ) : maskedCount > 0 ? (
+      ) : masked.count > 0 ? (
         <MaskedEmptyState
-          title={`Aucun résultat en ${filter === "pro" ? "Pro" : "Perso"} pour « ${query} »`}
-          count={maskedCount}
-          spaceName={maskedName}
+          title={`${nothingText(masked.filters, "", "Aucun résultat")} pour « ${query} »`}
+          masked={masked}
           noun="résultat"
         />
       ) : (

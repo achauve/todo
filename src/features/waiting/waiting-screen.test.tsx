@@ -14,7 +14,11 @@ import { getLocalDb } from "@/lib/local-db/db";
 import { openDevice } from "@/lib/local-db/device";
 import { sampleTodo } from "@/lib/model/samples";
 import type { Todo } from "@/lib/model/schema";
-import { setSpaceFilter } from "@/lib/space-filter";
+import {
+  clearFilters,
+  setSpaceFilter,
+  togglePriorityFilter,
+} from "@/lib/filters";
 
 import { WaitingScreen } from "./waiting-screen";
 
@@ -33,7 +37,7 @@ beforeEach(async () => {
   await openDevice(db, "camille@example.test");
 });
 afterEach(async () => {
-  act(() => setSpaceFilter("all"));
+  act(clearFilters);
   await Promise.all(db.tables.map((table) => table.clear()));
 });
 
@@ -87,6 +91,10 @@ it("finishes a todo, and tells an empty screen from a filtered one", async () =>
   act(() => setSpaceFilter("perso"));
   expect(
     await screen.findByRole("heading", { name: "Rien en attente en Perso" }),
+  ).toBeVisible();
+  act(() => togglePriorityFilter("P0"));
+  expect(
+    screen.getByRole("heading", { name: "Aucun P0 en attente en Perso" }),
   ).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Tout afficher" }));
   fireEvent.click(await screen.findByRole("checkbox"));

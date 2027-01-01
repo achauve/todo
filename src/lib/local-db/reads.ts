@@ -191,8 +191,8 @@ export async function readProject(
 
 export interface ListedProject {
   project: Project;
-  /** Those to do, the ones on hold left out. */
-  openCount: number;
+  /** Its todos to do, the ones on hold left out. */
+  open: PlacedTodo[];
 }
 
 const names = new Intl.Collator("fr", { numeric: true });
@@ -205,18 +205,15 @@ export const byName = (a: Project, b: Project): number =>
 export async function readProjectList(db: LocalDb): Promise<ListedProject[]> {
   return db.transaction("r", db.todos, db.projects, async () => {
     const projects = await db.projects.toArray();
-    const counts = new Map<string, number>();
-    await db.todos
-      .where("status")
-      .equals("open")
-      .each((todo) => {
-        const { projectId } = todo;
-        if (projectId === null || !isListed(todo)) return;
-        counts.set(projectId, (counts.get(projectId) ?? 0) + 1);
-      });
+    const todos = await readPlaced(db, () =>
+      db.todos.where("status").equals("open").toArray(),
+    );
     return projects
       .filter(isListed)
       .sort(byName)
-      .map((project) => ({ project, openCount: counts.get(project.id) ?? 0 }));
+      .map((project) => ({
+        project,
+        open: todos.filter((item) => item.project?.id === project.id),
+      }));
   });
 }

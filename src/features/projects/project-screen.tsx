@@ -22,6 +22,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { useUndo } from "@/components/undo";
 import { useOpenCapture } from "@/features/capture/capture-context";
 import { countOpen } from "@/features/todos/day-groups";
+import { nothingText } from "@/features/todos/filter-text";
+import { MaskedEmptyState, MaskedHint } from "@/features/todos/masked-hint";
 import {
   HEAD,
   LAST_OPTION,
@@ -32,6 +34,7 @@ import {
 } from "@/features/todos/menu-styles";
 import { TodoGroup, TodoList } from "@/features/todos/todo-list";
 import type { Mark } from "@/features/todos/todo-row";
+import { countAll, useFiltered } from "@/features/todos/use-filtered";
 import { useTodoActions } from "@/features/todos/use-todo-actions";
 import { formatPastDay } from "@/lib/dates/format";
 import { localToday, useToday } from "@/lib/dates/use-today";
@@ -85,7 +88,6 @@ export function ProjectScreen({ id }: { id: string }) {
         title={project.name}
         project={project}
         hasSearch={false}
-        hasFilter={false}
         action={<ProjectMenu project={project} todos={todos} />}
       />
       <ProjectTodos project={project} todos={todos} />
@@ -104,6 +106,10 @@ function ProjectTodos({
   const { heldIds } = useUndo();
   const actions = useTodoActions(today);
   const openCapture = useOpenCapture();
+  const { shown, masked } = useFiltered(todos, {
+    count: countAll,
+    isInProject: true,
+  });
   if (todos.length === 0 && project.archived) {
     // Quick capture puts nothing in an archived project.
     return (
@@ -130,7 +136,15 @@ function ProjectTodos({
       </EmptyState>
     );
   }
-  const { open, waiting, done } = groupProject(todos, heldIds);
+  if (shown.length === 0) {
+    return (
+      <MaskedEmptyState
+        title={`${nothingText(masked.filters)} dans ce projet`}
+        masked={masked}
+      />
+    );
+  }
+  const { open, waiting, done } = groupProject(shown, heldIds);
   const mark = ({ todo }: PlacedTodo): Mark | undefined =>
     todo.status === "done"
       ? {
@@ -141,38 +155,41 @@ function ProjectTodos({
       : undefined;
   const row = { today, actions, mark, menu: null, hasProject: false };
   return (
-    <TodoList headings={["", "Prévu ou fait", "Échéance"]}>
-      {open.length === 0 ? null : (
-        <TodoGroup
-          title="À faire"
-          count={countOpen(open)}
-          items={open}
-          {...row}
-        />
-      )}
-      {waiting.length === 0 ? null : (
-        <TodoGroup
-          title="En attente"
-          count={waiting.length}
-          items={waiting}
-          quick={{
-            label: "Reprendre",
-            isAlways: true,
-            onSelect: actions.resume,
-          }}
-          {...row}
-        />
-      )}
-      {done.length === 0 ? null : (
-        <TodoGroup
-          title="Terminés"
-          count={done.length}
-          items={done}
-          isHistory
-          {...row}
-        />
-      )}
-    </TodoList>
+    <>
+      <TodoList headings={["", "Prévu ou fait", "Échéance"]}>
+        {open.length === 0 ? null : (
+          <TodoGroup
+            title="À faire"
+            count={countOpen(open)}
+            items={open}
+            {...row}
+          />
+        )}
+        {waiting.length === 0 ? null : (
+          <TodoGroup
+            title="En attente"
+            count={waiting.length}
+            items={waiting}
+            quick={{
+              label: "Reprendre",
+              isAlways: true,
+              onSelect: actions.resume,
+            }}
+            {...row}
+          />
+        )}
+        {done.length === 0 ? null : (
+          <TodoGroup
+            title="Terminés"
+            count={done.length}
+            items={done}
+            isHistory
+            {...row}
+          />
+        )}
+      </TodoList>
+      <MaskedHint masked={masked} />
+    </>
   );
 }
 

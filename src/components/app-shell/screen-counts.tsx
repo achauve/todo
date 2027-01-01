@@ -12,7 +12,7 @@ import { useToday } from "@/lib/dates/use-today";
 import type { LocalDb } from "@/lib/local-db/db";
 import { readCounted, type PlacedTodo } from "@/lib/local-db/reads";
 import { useLiveQuery } from "@/lib/local-db/use-live-query";
-import { isInFilter, useSpaceFilter } from "@/lib/space-filter";
+import { isTodoShown, useFilters } from "@/lib/filters";
 
 import { INBOX, TODAY, WAITING, type Screen } from "./navigation";
 
@@ -25,21 +25,21 @@ export function ScreenCountsProvider({ children }: { children: ReactNode }) {
   const counted = useLiveQuery(
     useCallback((db: LocalDb) => readCounted(db, today), [today]),
   );
-  const filter = useSpaceFilter();
+  const filters = useFilters();
   const counts = useMemo(() => {
     if (counted === undefined) return new Map<string, number>();
     const count = (todos: PlacedTodo[]) =>
-      todos.filter(({ space }) => isInFilter(filter, space)).length;
+      todos.filter((item) => isTodoShown(filters, item)).length;
     return new Map([
       [TODAY.href, count(counted.today)],
       [INBOX.href, count(counted.inbox)],
       [WAITING.href, count(counted.waiting)],
     ]);
-  }, [counted, filter]);
+  }, [counted, filters]);
   return <ScreenCounts value={counts}>{children}</ScreenCounts>;
 }
 
-/** How many todos a screen has, as the filter shows it: nothing for 0. */
+/** How many todos a screen has, as the filters show it: nothing for 0. */
 export function ScreenCount({
   screen,
   className,

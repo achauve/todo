@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { setSpaceFilter, useSpaceFilter } from "@/lib/space-filter";
+import { clearFilters, useFilters } from "@/lib/filters";
 
 import { SEQUENCE_MS, Shortcuts } from "./shortcuts";
 import { ShortcutsSection } from "./shortcuts-section";
@@ -14,7 +14,10 @@ vi.mock("next/navigation", () => ({
 }));
 
 const onRow = vi.fn();
-const Filter = () => <output>{useSpaceFilter()}</output>;
+const Filter = () => {
+  const { space, priorities } = useFilters();
+  return <output>{[space, ...priorities].join(" ")}</output>;
+};
 
 beforeEach(() => {
   path.name = "/";
@@ -34,7 +37,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
-  act(() => setSpaceFilter("all"));
+  act(clearFilters);
 });
 
 const press = (key: string, init: KeyboardEventInit = {}) =>
@@ -72,6 +75,41 @@ it("goes around the filters with F", () => {
   }
 });
 
+it("adds and takes off a priority with P then its digit", () => {
+  const filter = screen.getByRole("status");
+  // As on a French keyboard, where the digits ask for Shift.
+  press("p");
+  press("à", { code: "Digit0" });
+  expect(filter).toHaveTextContent("all P0");
+  press("p");
+  press("Shift", { shiftKey: true });
+  press("2", { code: "Digit2", shiftKey: true });
+  expect(filter).toHaveTextContent("all P0 P2");
+  press("p");
+  press("0", { code: "Numpad0" });
+  expect(filter).toHaveTextContent(/^all P2$/);
+  press("p");
+  press("t");
+  expect(filter).toHaveTextContent(/^all$/);
+});
+
+it("needs P right before the digit, and leaves G then P to the projects", () => {
+  vi.useFakeTimers({ toFake: ["performance"] });
+  const filter = screen.getByRole("status");
+  press("0", { code: "Digit0" });
+  press("p");
+  vi.advanceTimersByTime(SEQUENCE_MS);
+  press("0", { code: "Digit0" });
+  press("p");
+  press("3", { code: "Digit3" });
+  press("0", { code: "Digit0" });
+  press("g");
+  press("p");
+  press("0", { code: "Digit0" });
+  expect(filter).toHaveTextContent(/^all$/);
+  expect(router.push.mock.calls).toEqual([["/projets"]]);
+});
+
 it("searches with /", () => {
   // As on a French keyboard.
   press("Shift", { shiftKey: true });
@@ -103,6 +141,7 @@ it("shows the help with ?, where the other keys rest", async () => {
     name: "Raccourcis clavier",
   });
   expect(help).toHaveTextContent("G puis VÀ venir");
+  expect(help).toHaveTextContent("P puis TAfficher toutes les priorités");
   press("f");
   press("Escape");
   expect(screen.queryByRole("dialog")).toBeNull();

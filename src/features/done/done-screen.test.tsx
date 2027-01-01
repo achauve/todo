@@ -12,7 +12,11 @@ import { getLocalDb } from "@/lib/local-db/db";
 import { openDevice } from "@/lib/local-db/device";
 import { sampleTodo } from "@/lib/model/samples";
 import type { Todo } from "@/lib/model/schema";
-import { setSpaceFilter } from "@/lib/space-filter";
+import {
+  clearFilters,
+  setSpaceFilter,
+  togglePriorityFilter,
+} from "@/lib/filters";
 
 import { DoneScreen } from "./done-screen";
 
@@ -27,7 +31,7 @@ beforeEach(async () => {
   await openDevice(db, "camille@example.test");
 });
 afterEach(async () => {
-  act(() => setSpaceFilter("all"));
+  act(clearFilters);
   await Promise.all(db.tables.map((table) => table.clear()));
 });
 
@@ -67,6 +71,10 @@ it("counts the done todos that the filter hides", async () => {
   ).toBeVisible();
   expect(
     screen.getByText("2 todos en Pro sont masqués par le filtre."),
+  ).toBeVisible();
+  act(() => togglePriorityFilter("P0"));
+  expect(
+    screen.getByRole("heading", { name: "Aucun P0 terminé en Perso" }),
   ).toBeVisible();
 });
 

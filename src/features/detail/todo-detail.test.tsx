@@ -13,6 +13,11 @@ import { openTodo } from "@/features/todos/open-todo";
 import { addDays } from "@/lib/dates/civil-date";
 import { formatDay } from "@/lib/dates/format";
 import { localToday } from "@/lib/dates/use-today";
+import {
+  clearFilters,
+  setSpaceFilter,
+  togglePriorityFilter,
+} from "@/lib/filters";
 import { getLocalDb } from "@/lib/local-db/db";
 import { openDevice } from "@/lib/local-db/device";
 import { sampleProject, sampleTodo } from "@/lib/model/samples";
@@ -33,6 +38,7 @@ beforeEach(async () => {
   await openDevice(db, "camille@example.test");
 });
 afterEach(async () => {
+  act(clearFilters);
   window.history.replaceState(null, "", "/");
   await Promise.all(db.tables.map((table) => table.clear()));
 });
@@ -209,6 +215,47 @@ it("takes the space of the project it is put in, and keeps it after", async () =
   await choose("menuitem", "Sans projet");
   expect(await screen.findByText("Sorti de Vacances")).toBeVisible();
   expect(await stored(todo)).toMatchObject({ space: "perso", projectId: null });
+});
+
+it("says when a change takes the todo out of the filters, and stays open", async () => {
+  const todo = await show({ priority: "P0" });
+  setSpaceFilter("pro");
+  togglePriorityFilter("P0");
+  await press(/^Priorité.*P0$/);
+  await choose("menuitemradio", "P1 Après les P0");
+  expect(
+    await screen.findByText("Passé en P1, masqué par le filtre"),
+  ).toBeVisible();
+  expect(screen.getByRole("region", { name: "Détail du todo" })).toBeVisible();
+  // Out of the list already: nothing leaves it.
+  await screen.findByRole("button", { name: /^Priorité.*P1$/ });
+  fireEvent.click(screen.getByRole("radio", { name: "Perso" }));
+  expect(await screen.findByText("Passé en Perso")).toBeVisible();
+
+  await waitFor(() =>
+    expect(screen.getByRole("radio", { name: "Perso" })).toBeChecked(),
+  );
+  act(clearFilters);
+  act(() => setSpaceFilter("perso"));
+  fireEvent.click(screen.getByRole("radio", { name: "Pro" }));
+  expect(
+    await screen.findByText("Passé en Pro, masqué par le filtre"),
+  ).toBeVisible();
+  await press("Annuler");
+  await waitFor(async () => expect((await stored(todo))?.space).toBe("perso"));
+});
+
+it("does not apply the space to the list of a project", async () => {
+  const project = sampleProject({ name: "Budget", space: "pro" });
+  window.history.replaceState(null, "", `/projets?id=${project.id}`);
+  await show({ space: null, projectId: project.id, priority: "P0" }, [project]);
+  setSpaceFilter("perso");
+  togglePriorityFilter("P0");
+  await press(/^Priorité.*P0$/);
+  await choose("menuitemradio", "Sans priorité");
+  expect(
+    await screen.findByText("Priorité retirée, masqué par le filtre"),
+  ).toBeVisible();
 });
 
 it("puts on hold, and says since when", async () => {

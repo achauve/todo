@@ -13,6 +13,7 @@ import {
   firstUpcoming,
   groupDay,
 } from "@/features/todos/day-groups";
+import { nothingText } from "@/features/todos/filter-text";
 import { MaskedEmptyState, MaskedHint } from "@/features/todos/masked-hint";
 import { tomorrowOf } from "@/features/todos/postpone";
 import { PostponeMenu } from "@/features/todos/postpone-menu";
@@ -49,15 +50,13 @@ function Day({ today }: { today: CivilDate }) {
   );
   const { heldIds } = useUndo();
   const actions = useTodoActions(today);
-  const { shown, spaceName, maskedCount, maskedName } = useFiltered(
-    todos ?? [],
-  );
+  const { shown, masked } = useFiltered(todos ?? []);
   // Nothing for the moment it takes to read: no empty state that blinks.
   if (todos === undefined) return null;
 
   const { late, today: planned, done } = groupDay(shown, today, heldIds);
   const isEmpty = late.length + planned.length === 0;
-  const isMaskedEmpty = isEmpty && done.length === 0 && maskedCount > 0;
+  const isMaskedEmpty = isEmpty && done.length === 0 && masked.count > 0;
   const row = { today, impliedDay: today, actions };
   const lateOpen = late.filter(({ todo }) => todo.status !== "done");
 
@@ -65,9 +64,8 @@ function Day({ today }: { today: CivilDate }) {
     <>
       {!isEmpty ? null : isMaskedEmpty ? (
         <MaskedEmptyState
-          title={`Rien en ${spaceName} aujourd’hui`}
-          count={maskedCount}
-          spaceName={maskedName}
+          title={`${nothingText(masked.filters)} aujourd’hui`}
+          masked={masked}
         />
       ) : done.length > 0 ? (
         <EmptyState title="Tout est fait" isComplete>
@@ -131,14 +129,12 @@ function Day({ today }: { today: CivilDate }) {
           <FoldedTodoGroup {...row} title="Faits aujourd’hui" items={done} />
         )}
       </TodoList>
-      {isMaskedEmpty ? null : (
-        <MaskedHint count={maskedCount} spaceName={maskedName} />
-      )}
+      {isMaskedEmpty ? null : <MaskedHint masked={masked} />}
     </>
   );
 }
 
-/** Nothing for the day: what comes next, as the filter shows it. */
+/** Nothing for the day: what comes next, as the filters show it. */
 function NothingPlanned({ today }: { today: CivilDate }) {
   const upcoming = useLiveQuery(
     useCallback((db: LocalDb) => readUpcoming(db, today), [today]),

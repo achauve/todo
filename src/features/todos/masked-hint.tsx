@@ -2,27 +2,26 @@
 
 import { EmptyState } from "@/components/app-shell/empty-state";
 import { Button } from "@/components/ui/button";
-import { setSpaceFilter } from "@/lib/space-filter";
+import { clearFilters } from "@/lib/filters";
 
-interface Masked {
-  count: number;
-  /** The space that does not show. */
-  spaceName: string;
+import { maskedText } from "./filter-text";
+import type { Masked } from "./use-filtered";
+
+interface Props {
+  masked: Masked;
   /** What is left out, in the singular. */
   noun?: string;
 }
 
-/** « 6 todos Perso masqués » : at the end of a list the filter shortens. */
-export function MaskedHint({ count, spaceName, noun = "todo" }: Masked) {
-  if (count === 0) return null;
-  const many = count > 1;
+/** « 6 todos Perso masqués » : at the end of a list the filters shorten. */
+export function MaskedHint({ masked, noun }: Props) {
+  if (masked.count === 0) return null;
   return (
     <p className="px-4 py-3 text-sm text-muted-foreground lg:px-0 lg:py-2.5 lg:text-[0.8125rem]">
-      {count} {many ? `${noun}s` : noun} {spaceName}{" "}
-      {many ? "masqués" : "masqué"} par le filtre.{" "}
+      {maskedText(masked, { noun })}{" "}
       <button
         type="button"
-        onClick={() => setSpaceFilter("all")}
+        onClick={clearFilters}
         className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-3 lg:min-h-6"
       >
         Tout afficher
@@ -31,25 +30,22 @@ export function MaskedHint({ count, spaceName, noun = "todo" }: Masked) {
   );
 }
 
-/** The screen is empty only because of the filter. */
+/** The screen is empty only because of the filters. */
 export function MaskedEmptyState({
   title,
-  count,
-  spaceName,
-  noun = "todo",
-}: Masked & { title: string }) {
-  const many = count > 1;
+  masked,
+  noun,
+}: Props & { title: string }) {
   return (
     <EmptyState
       title={title}
       action={
-        <Button variant="outline" onClick={() => setSpaceFilter("all")}>
+        <Button variant="outline" onClick={clearFilters}>
           Tout afficher
         </Button>
       }
     >
-      {count} {many ? `${noun}s` : noun} en {spaceName}{" "}
-      {many ? "sont masqués" : "est masqué"} par le filtre.
+      {maskedText(masked, { noun, isSentence: true })}
     </EmptyState>
   );
 }

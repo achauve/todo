@@ -22,7 +22,7 @@ import {
 import { getLocalDb } from "@/lib/local-db/db";
 import { useProjects } from "@/lib/local-db/use-projects";
 import { shortcutKey } from "@/lib/shortcuts";
-import { useSpaceFilter } from "@/lib/space-filter";
+import { useFilters } from "@/lib/filters";
 
 import { CaptureContext, type OpenCapture } from "./capture-context";
 import { CaptureForm, type Picker } from "./capture-form";
@@ -131,7 +131,7 @@ function CaptureContent(props: {
   const today = useToday();
   const pathname = usePathname();
   const openId = useSearchParams().get("id");
-  const filter = useSpaceFilter();
+  const filters = useFilters();
   const { draft, lastSpace } = useCaptureState();
   const projects = useProjects();
   return (
@@ -141,7 +141,10 @@ function CaptureContent(props: {
       context={{
         today,
         startDate: pathname === "/" ? today : null,
-        startSpace: filter === "all" ? (lastSpace ?? "pro") : filter,
+        startSpace:
+          filters.space === "all" ? (lastSpace ?? "pro") : filters.space,
+        // The least urgent: the todo shows, and claims no more than it must.
+        startPriority: filters.priorities.at(-1) ?? null,
         startProjectId: isCurrent(PROJECTS, pathname) ? openId : null,
         projects,
       }}

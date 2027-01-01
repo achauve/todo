@@ -17,6 +17,8 @@ const GROUPS: readonly { title: string; shortcuts: readonly Shortcut[] }[] = [
       ["N", "Ajouter un todo"],
       ["/", "Rechercher"],
       ["F", "Changer de filtre : Tout, Pro, Perso"],
+      ["P puis 0", "Ajouter ou retirer P0 du filtre (puis 1, 2)"],
+      ["P puis T", "Afficher toutes les priorités"],
       ["Z", "Annuler le dernier geste"],
       ["Échap", "Fermer"],
       ["?", "Afficher cette aide"],

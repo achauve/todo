@@ -14,7 +14,11 @@ import { getLocalDb } from "@/lib/local-db/db";
 import { openDevice } from "@/lib/local-db/device";
 import { sampleProject, sampleTodo } from "@/lib/model/samples";
 import type { Project, Todo } from "@/lib/model/schema";
-import { setSpaceFilter } from "@/lib/space-filter";
+import {
+  clearFilters,
+  setSpaceFilter,
+  togglePriorityFilter,
+} from "@/lib/filters";
 
 import { InboxScreen } from "./inbox-screen";
 
@@ -29,7 +33,7 @@ beforeEach(async () => {
   await openDevice(db, "camille@example.test");
 });
 afterEach(async () => {
-  act(() => setSpaceFilter("all"));
+  act(clearFilters);
   await Promise.all(db.tables.map((table) => table.clear()));
 });
 
@@ -120,6 +124,8 @@ it("tells an empty inbox from a filtered one", async () => {
   act(() => setSpaceFilter("perso"));
   expect(await heading("Rien en Perso dans la boîte")).toBeVisible();
   expect(screen.getByText(/1 todo en Pro est masqué/)).toBeVisible();
+  act(() => togglePriorityFilter("P0"));
+  expect(await heading("Aucun P0 en Perso dans la boîte")).toBeVisible();
   await press("Tout afficher");
   expect(await screen.findByRole("checkbox")).toBeVisible();
 });

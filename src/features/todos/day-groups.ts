@@ -70,6 +70,13 @@ export function groupDay(
 export const countOpen = (todos: readonly PlacedTodo[]): number =>
   todos.filter(({ todo }) => todo.status !== "done").length;
 
+/** Those still to do whose day, or due date, is over. */
+export const countLate = (
+  todos: readonly PlacedTodo[],
+  today: CivilDate,
+): number =>
+  countOpen(todos.filter((item) => lateSince(item, today) !== undefined));
+
 /** The nearest day after `today` that has a todo, and the first one noted. */
 export function firstUpcoming(
   todos: readonly PlacedTodo[],

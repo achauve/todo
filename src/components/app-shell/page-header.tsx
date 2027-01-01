@@ -5,38 +5,50 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { UpdateNotice } from "@/components/pwa/update-notice";
+import { useFilters } from "@/lib/filters";
 import type { Project } from "@/lib/model/schema";
 import { cn } from "@/lib/utils";
 
 import { ConflictBanner } from "./conflict-banner";
+import { Filters, PriorityFilter } from "./filters";
 import { PROJECTS } from "./navigation";
 import { SearchLink } from "./search-link";
-import { SpaceFilter } from "./space-filter";
 import { SpaceShape } from "./space-shape";
 import { SyncBanner, useShownSync } from "./sync-status";
+
+/** On desktop, they are in the sidebar. */
+const FILTER_PLACE = "mx-4 mt-1 mb-2 lg:hidden";
 
 /** What comes under the first line of a header. */
 export function HeaderNotices({
   hasFilter = true,
   hasConflicts = true,
+  isInProject = false,
 }: {
   hasFilter?: boolean;
+  /** Its space is known: only the priority shows, and only when it filters. */
+  isInProject?: boolean;
   hasConflicts?: boolean;
 }) {
   const { status } = useShownSync();
+  const { priorities } = useFilters();
   return (
     <>
       <SyncBanner />
       <UpdateNotice isRequired={status === "outdated"} />
       {hasConflicts ? <ConflictBanner /> : null}
-      {hasFilter ? <SpaceFilter className="mx-4 mt-1 mb-2 lg:hidden" /> : null}
+      {!hasFilter ? null : !isInProject ? (
+        <Filters className={FILTER_PLACE} />
+      ) : priorities.length > 0 ? (
+        <PriorityFilter className={FILTER_PLACE} />
+      ) : null}
     </>
   );
 }
 
 /**
  * The top of every screen: its title, the way to the search, what the person
- * should know (offline, new version) and, on mobile, the filter.
+ * should know (offline, new version) and, on mobile, the filters.
  */
 export function PageHeader({
   title,
@@ -51,7 +63,7 @@ export function PageHeader({
   /** Next to the title: the day, a number of todos. */
   detail?: ReactNode;
   hasSearch?: boolean;
-  /** Off where nothing depends on the space. */
+  /** Off where nothing depends on the filters. */
   hasFilter?: boolean;
   /** Off on the screen of the conflicts, which would lead to itself. */
   hasConflicts?: boolean;
@@ -101,7 +113,11 @@ export function PageHeader({
         {hasSearch ? <SearchLink /> : null}
         {action}
       </header>
-      <HeaderNotices hasFilter={hasFilter} hasConflicts={hasConflicts} />
+      <HeaderNotices
+        hasFilter={hasFilter}
+        hasConflicts={hasConflicts}
+        isInProject={project !== undefined}
+      />
     </>
   );
 }

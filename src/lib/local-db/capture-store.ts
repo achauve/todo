@@ -24,7 +24,7 @@ export interface CaptureDraft {
   /** Null when they took the date off; undefined when they chose nothing. */
   plannedOn?: CivilDate | null;
   dueOn: CivilDate | null;
-  /** Left out of the drafts stored before there were priorities. */
+  /** Null when they took it off; undefined when they chose nothing. */
   priority?: Priority | null;
   space: Space | null;
   projectId: string | null;

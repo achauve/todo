@@ -15,7 +15,11 @@ import { getLocalDb } from "@/lib/local-db/db";
 import { openDevice } from "@/lib/local-db/device";
 import { sampleTodo } from "@/lib/model/samples";
 import type { Todo } from "@/lib/model/schema";
-import { setSpaceFilter } from "@/lib/space-filter";
+import {
+  clearFilters,
+  setSpaceFilter,
+  togglePriorityFilter,
+} from "@/lib/filters";
 
 import { SearchScreen } from "./search-screen";
 
@@ -34,7 +38,7 @@ beforeEach(async () => {
 afterEach(async () => {
   vi.clearAllMocks();
   act(() => {
-    setSpaceFilter("all");
+    clearFilters();
     clearCapture();
   });
   await Promise.all(db.tables.map((table) => table.clear()));
@@ -104,6 +108,15 @@ it("applies the filter and counts the results it hides", async () => {
     await screen.findByText(/2 résultats Pro masqués par le filtre/),
   ).toBeVisible();
   expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+  act(() => togglePriorityFilter("P0"));
+  expect(
+    screen.getByRole("heading", {
+      name: "Aucun P0 en Perso pour « reunion »",
+    }),
+  ).toBeVisible();
+  expect(
+    screen.getByText(/^3 résultats sont masqués par les filtres/),
+  ).toBeVisible();
 });
 
 it("adds what it did not find, without losing a todo being typed", async () => {

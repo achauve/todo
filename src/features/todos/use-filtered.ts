@@ -1,32 +1,53 @@
 "use client";
 
+import { useToday } from "@/lib/dates/use-today";
+import { isTodoShown, useFilters, type Filters } from "@/lib/filters";
 import type { PlacedTodo } from "@/lib/local-db/reads";
-import { isInFilter, useSpaceFilter } from "@/lib/space-filter";
 
-import { countOpen } from "./day-groups";
+import { countLate, countOpen } from "./day-groups";
 
-export interface Filtered {
-  shown: PlacedTodo[];
-  /** Name of the space shown alone, or null when all of them are. */
-  spaceName: string | null;
-  /** What the filter leaves out: how many (`count`), and in which space. */
-  maskedCount: number;
-  maskedName: string;
+/** What the filters leave out of a screen. */
+export interface Masked {
+  count: number;
+  /** Of these, those that are late. */
+  lateCount: number;
+  /** Those that the screen applies. */
+  filters: Filters;
 }
 
 /**
- * The todos of a screen, through the filter Pro / Perso / Tout. `count` says
- * how many of those left out are worth a word: the ones to do.
+ * The todos of a screen, through the filters. `count` says how many of those
+ * left out are worth a word: the ones to do. In a project, whose space is
+ * known, only the priority filters.
  */
 export function useFiltered(
   todos: readonly PlacedTodo[],
-  count: (todos: readonly PlacedTodo[]) => number = countOpen,
-): Filtered {
-  const filter = useSpaceFilter();
+  {
+    count = countOpen,
+    isInProject = false,
+  }: {
+    count?: (todos: readonly PlacedTodo[]) => number;
+    isInProject?: boolean;
+  } = {},
+): { shown: PlacedTodo[]; masked: Masked } {
+  const today = useToday();
+  const chosen = useFilters();
+  const filters: Filters = isInProject ? inProject(chosen) : chosen;
+  const hidden = todos.filter((item) => !isTodoShown(filters, item));
   return {
-    shown: todos.filter(({ space }) => isInFilter(filter, space)),
-    spaceName: filter === "all" ? null : filter === "pro" ? "Pro" : "Perso",
-    maskedCount: count(todos.filter(({ space }) => !isInFilter(filter, space))),
-    maskedName: filter === "pro" ? "Perso" : "Pro",
+    shown: todos.filter((item) => isTodoShown(filters, item)),
+    masked: {
+      count: count(hidden),
+      lateCount: countLate(hidden, today),
+      filters,
+    },
   };
 }
+
+/** What applies on the screen of a project. */
+export const inProject = (filters: Filters): Filters => ({
+  ...filters,
+  space: "all",
+});
+
+export const countAll = (todos: readonly PlacedTodo[]): number => todos.length;

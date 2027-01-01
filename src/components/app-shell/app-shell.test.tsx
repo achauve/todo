@@ -12,7 +12,11 @@ import { PwaContext, type Pwa } from "@/components/pwa/pwa-provider";
 import { localToday } from "@/lib/dates/use-today";
 import { getLocalDb } from "@/lib/local-db/db";
 import { sampleProject, sampleTodo } from "@/lib/model/samples";
-import { setSpaceFilter } from "@/lib/space-filter";
+import {
+  clearFilters,
+  setSpaceFilter,
+  togglePriorityFilter,
+} from "@/lib/filters";
 import type { SyncState, SyncStatus } from "@/lib/sync/engine";
 
 import { AppShell } from "./app-shell";
@@ -212,15 +216,15 @@ it("has the projects of the filter in the sidebar, and marks the open one", asyn
   ).toEqual(["Vacances"]);
   act(() => setSpaceFilter("pro"));
   expect(names()).toEqual(["Budget"]);
-  act(() => setSpaceFilter("all"));
+  act(clearFilters);
   await projects.clear();
 });
 
-it("counts the todos of the filter, in every navigation", async () => {
+it("counts the todos of the filters, in every navigation", async () => {
   const { todos } = getLocalDb();
   await todos.bulkAdd([
     sampleTodo({ plannedOn: localToday() }),
-    sampleTodo({ plannedOn: localToday(), space: "perso" }),
+    sampleTodo({ plannedOn: localToday(), space: "perso", priority: "P0" }),
     sampleTodo({ space: "perso" }),
     sampleTodo({ status: "waiting" }),
   ]);
@@ -233,6 +237,13 @@ it("counts the todos of the filter, in every navigation", async () => {
   ).toBeInTheDocument();
   expect(await link(tabs(), "Boîte 1 todo")).toBeInTheDocument();
 
+  act(() => togglePriorityFilter("P0"));
+  expect(await link(tabs(), "Aujourd’hui 1 todo")).toBeInTheDocument();
+  expect(await link(sidebar(), "Boîte de réception")).toBeInTheDocument();
+  act(() => setSpaceFilter("pro"));
+  expect(await link(tabs(), "Aujourd’hui")).toBeInTheDocument();
+  act(clearFilters);
+
   act(() => setSpaceFilter("pro"));
   expect(await link(tabs(), "Aujourd’hui 1 todo")).toBeInTheDocument();
   expect(await link(tabs(), "Boîte")).toBeInTheDocument();
@@ -240,6 +251,6 @@ it("counts the todos of the filter, in every navigation", async () => {
   expect(
     await link(screen.getByRole("dialog"), "En attente 1 todo"),
   ).toBeVisible();
-  act(() => setSpaceFilter("all"));
+  act(clearFilters);
   await todos.clear();
 });

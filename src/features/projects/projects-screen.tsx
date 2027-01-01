@@ -10,12 +10,17 @@ import { projectHref } from "@/components/app-shell/navigation";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SpaceShape } from "@/components/app-shell/space-shape";
 import { Button } from "@/components/ui/button";
+import { leftText, stillLeftText } from "@/features/todos/filter-text";
+import { isSpaceShown, isTodoShown, useFilters } from "@/lib/filters";
 import { getLocalDb } from "@/lib/local-db/db";
 import { createProject } from "@/lib/local-db/gestures";
-import { readProjectList, type ListedProject } from "@/lib/local-db/reads";
+import {
+  readProjectList,
+  type ListedProject,
+  type PlacedTodo,
+} from "@/lib/local-db/reads";
 import { useLiveQuery } from "@/lib/local-db/use-live-query";
 import { SPACES } from "@/lib/model/schema";
-import { isInFilter, useSpaceFilter } from "@/lib/space-filter";
 
 import { ProjectForm } from "./project-form";
 import { ProjectScreen } from "./project-screen";
@@ -36,14 +41,14 @@ export function ProjectsScreen() {
 
 function ProjectList() {
   const listed = useLiveQuery(readProjectList);
-  const filter = useSpaceFilter();
+  const filters = useFilters();
   const router = useRouter();
   const opener = useRef<HTMLButtonElement>(null);
   const [isCreating, setIsCreating] = useState(false);
   if (listed === undefined) return null;
 
   const shown = listed.filter(({ project }) =>
-    isInFilter(filter, project.space),
+    isSpaceShown(filters, project.space),
   );
   const archived = shown.filter(({ project }) => project.archived);
   const newButton = (variant: "primary" | "outline") => (
@@ -62,21 +67,23 @@ function ProjectList() {
       ) : (
         <div className="grid gap-6 px-4 py-2 lg:max-w-2xl lg:px-0">
           <div>{newButton("outline")}</div>
-          {SPACES.filter((space) => isInFilter(filter, space)).map((space) => (
-            <SpaceSection
-              key={space}
-              title={spaceName(space)}
-              items={shown.filter(
-                ({ project }) => project.space === space && !project.archived,
-              )}
-            />
-          ))}
+          {SPACES.filter((space) => isSpaceShown(filters, space)).map(
+            (space) => (
+              <SpaceSection
+                key={space}
+                title={spaceName(space)}
+                items={shown.filter(
+                  ({ project }) => project.space === space && !project.archived,
+                )}
+              />
+            ),
+          )}
           {archived.length === 0 ? null : <Archived items={archived} />}
         </div>
       )}
       {isCreating ? (
         <ProjectForm
-          startSpace={filter === "perso" ? "perso" : "pro"}
+          startSpace={filters.space === "perso" ? "perso" : "pro"}
           projects={listed.map(({ project }) => project)}
           opener={opener}
           onClose={() => setIsCreating(false)}
@@ -94,6 +101,16 @@ function ProjectList() {
   );
 }
 
+/** The todos of a project that the filters count: the priority thins them out. */
+function useCountShown() {
+  const filters = useFilters();
+  return {
+    filters,
+    countShown: (todos: readonly PlacedTodo[]) =>
+      todos.filter((item) => isTodoShown(filters, item)).length,
+  };
+}
+
 const TITLE = "py-1.5 text-sm font-semibold";
 
 function SpaceSection({
@@ -103,6 +120,7 @@ function SpaceSection({
   title: string;
   items: readonly ListedProject[];
 }) {
+  const { filters, countShown } = useCountShown();
   return (
     <section aria-label={title}>
       <h2 className={TITLE}>{title}</h2>
@@ -112,7 +130,7 @@ function SpaceSection({
         </p>
       ) : (
         <ul className="border-t border-border">
-          {items.map(({ project, openCount }) => (
+          {items.map(({ project, open }) => (
             <li key={project.id} className="border-b border-border">
               <Link
                 href={projectHref(project.id)}
@@ -122,9 +140,9 @@ function SpaceSection({
                 <span className="min-w-0 flex-1 py-2 wrap-anywhere">
                   {project.name}
                 </span>
-                {openCount === 0 ? null : (
+                {countShown(open) === 0 ? null : (
                   <span className="flex-none text-sm text-muted-foreground tabular-nums">
-                    {openCount} à faire
+                    {leftText(filters, countShown(open))}
                   </span>
                 )}
                 <ChevronRight
@@ -142,6 +160,7 @@ function SpaceSection({
 
 function Archived({ items }: { items: readonly ListedProject[] }) {
   const { setArchived } = useProjectActions();
+  const { filters, countShown } = useCountShown();
   const [isOpen, setIsOpen] = useState(false);
   const Chevron = isOpen ? ChevronDown : ChevronRight;
   return (
@@ -167,7 +186,7 @@ function Archived({ items }: { items: readonly ListedProject[] }) {
       </h2>
       {isOpen ? (
         <ul className="border-t border-border">
-          {items.map(({ project, openCount }) => (
+          {items.map(({ project, open }) => (
             <li
               key={project.id}
               className="flex items-center gap-3 border-b border-border py-2.5"
@@ -181,9 +200,7 @@ function Archived({ items }: { items: readonly ListedProject[] }) {
                   {project.name}
                 </span>
                 <span className="text-sm text-muted-foreground">
-                  {openCount === 0
-                    ? "Rien à faire"
-                    : `${openCount} ${openCount > 1 ? "todos" : "todo"} encore à faire`}
+                  {stillLeftText(filters, countShown(open))}
                 </span>
               </Link>
               <Button
