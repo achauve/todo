@@ -12,6 +12,7 @@ import {
   newRowDefaults,
   type Fields,
   type Rows,
+  type Todo,
 } from "@/lib/model/schema";
 import {
   TABLES,
@@ -33,17 +34,15 @@ type WithoutTimes<Row> = Omit<Row, "statusAt">;
 export type NewRow<Table extends TableName> = WithoutTimes<Fields[Table]>;
 
 /**
- * What a write may change: the business columns, and two clearings: the
- * deletion (« Annuler ») and the mention of a conflict sorted out. Only the
- * server sets a mention.
+ * What a write may change: the business columns, the deletion, which it clears
+ * (« Annuler »), and the mention of a conflict: cleared once sorted out, put
+ * back when that is undone. Only the server makes a conflict.
  */
 export type Changes<Table extends TableName> = Partial<
-  WithoutTimes<Fields[Table]> & {
-    deletedAt: null;
-    conflictOf: null;
-    conflictKind: null;
-    conflictAt: null;
-  }
+  WithoutTimes<Fields[Table]> &
+    Pick<Todo, "conflictOf" | "conflictKind" | "conflictAt"> & {
+      deletedAt: null;
+    }
 >;
 
 export class RowNotFoundError extends Error {

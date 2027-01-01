@@ -8,6 +8,7 @@ import { UpdateNotice } from "@/components/pwa/update-notice";
 import type { Project } from "@/lib/model/schema";
 import { cn } from "@/lib/utils";
 
+import { ConflictBanner } from "./conflict-banner";
 import { PROJECTS } from "./navigation";
 import { SearchLink } from "./search-link";
 import { SpaceFilter } from "./space-filter";
@@ -15,12 +16,19 @@ import { SpaceShape } from "./space-shape";
 import { SyncBanner, useShownSync } from "./sync-status";
 
 /** What comes under the first line of a header. */
-export function HeaderNotices({ hasFilter = true }: { hasFilter?: boolean }) {
+export function HeaderNotices({
+  hasFilter = true,
+  hasConflicts = true,
+}: {
+  hasFilter?: boolean;
+  hasConflicts?: boolean;
+}) {
   const { status } = useShownSync();
   return (
     <>
       <SyncBanner />
       <UpdateNotice isRequired={status === "outdated"} />
+      {hasConflicts ? <ConflictBanner /> : null}
       {hasFilter ? <SpaceFilter className="mx-4 mt-1 mb-2 lg:hidden" /> : null}
     </>
   );
@@ -35,6 +43,7 @@ export function PageHeader({
   detail,
   hasSearch = true,
   hasFilter = true,
+  hasConflicts = true,
   project,
   action,
 }: {
@@ -44,6 +53,8 @@ export function PageHeader({
   hasSearch?: boolean;
   /** Off where nothing depends on the space. */
   hasFilter?: boolean;
+  /** Off on the screen of the conflicts, which would lead to itself. */
+  hasConflicts?: boolean;
   /** For the screen of one project: its shape, and the way back to all. */
   project?: Project;
   /** At the end of the line. */
@@ -90,7 +101,7 @@ export function PageHeader({
         {hasSearch ? <SearchLink /> : null}
         {action}
       </header>
-      <HeaderNotices hasFilter={hasFilter} />
+      <HeaderNotices hasFilter={hasFilter} hasConflicts={hasConflicts} />
     </>
   );
 }

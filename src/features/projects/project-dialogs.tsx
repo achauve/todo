@@ -7,6 +7,7 @@ import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { SpacePicker } from "@/components/space-picker";
 import { Button } from "@/components/ui/button";
 import { useAboveKeyboard } from "@/features/capture/use-above-keyboard";
+import { isListed } from "@/lib/local-db/reads";
 import {
   PROJECT_NAME_MAX_LENGTH,
   type Project,
@@ -101,7 +102,7 @@ export function ProjectForm({
   const errorId = useId();
   const twin = [...projects].find(
     (other) =>
-      other.deletedAt === null &&
+      isListed(other) &&
       other.id !== project?.id &&
       other.space === space &&
       isSameName(other.name, name),

@@ -46,6 +46,16 @@ Précisions :
 
 Le déclencheur qui donne le numéro prend donc d'abord un verrou, gardé jusqu'à la fin de la transaction : les versions deviennent visibles dans l'ordre de leurs numéros. Il est dans le déclencheur, et pas seulement dans `push`, pour qu'aucune écriture ne l'oublie. Coût : les écritures passent une par une, ce qui ne se voit pas avec une personne.
 
+### Trier un conflit
+
+L'écran « Conflits à trier » (#23, `src/lib/local-db/conflicts.ts`) lit les lignes marquées. Chaque choix est un geste ordinaire, que la synchronisation porte aux autres appareils.
+
+- **Garder la version en place** : la copie est supprimée.
+- **Garder la version mise de côté** : ses valeurs passent sur la ligne d'origine, puis la copie est supprimée. La ligne garde son identifiant, donc un projet garde ses todos. L'état ne change pas.
+- **Garder les deux** : la marque de la copie est effacée, elle devient une ligne ordinaire.
+- **Annuler** remet les valeurs d'avant, marque comprise. C'est le seul cas où un appareil écrit une marque (`SYNC_SCHEMA_VERSION` 2) ; seul le serveur crée un conflit.
+- Tant qu'elle n'est pas triée, une copie n'est que dans cet écran : `isListed` (`reads.ts`) l'écarte des listes et des compteurs.
+
 ## Écarté
 
 - **Le dernier geste gagne partout** : un texte tapé hors ligne disparaîtrait sans prévenir.
@@ -58,6 +68,5 @@ Le déclencheur qui donne le numéro prend donc d'abord un verrou, gardé jusqu'
 - Un appareil dont la version du protocole est trop ancienne reçoit `426` et garde sa file jusqu'à sa mise à jour. Toute évolution que l'ancien code ne saurait pas lire doit relever `MIN_CLIENT_SCHEMA_VERSION` (`src/lib/sync/protocol.ts`).
 - Un appareil plus récent que le serveur, après un retour en arrière du déploiement, reçoit `503` et garde aussi sa file. Relever `SYNC_SCHEMA_VERSION` à chaque évolution est ce qui le permet.
 - « Fait » peut ne pas atteindre une copie que l'appareil n'a pas encore : la réponse à un `push` avance `knownVersion`, et si le `pull` qui suit échoue, l'appareil passe pour connaître les copies faites entre-temps. La copie reste ouverte, rien n'est perdu.
-- Un geste refusé pour de bon n'est noté que dans la console de l'appareil. Les cas connus sont fermés ; garder son texte sur l'appareil irait avec #23.
+- Un geste refusé pour de bon n'est noté que dans la console de l'appareil. Les cas connus sont fermés ; son texte n'est pas gardé.
 - Sur iPhone, une application web ne synchronise pas en arrière-plan.
-- L'écran de tri des conflits vient avec #23.

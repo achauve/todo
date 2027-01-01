@@ -6,12 +6,14 @@ import { Suspense } from "react";
 
 import { AddButton } from "@/features/capture/add-button";
 import { APP_NAME } from "@/lib/app";
+import { useConflictCount } from "@/lib/local-db/use-conflict-count";
 import { listProjects, useProjects } from "@/lib/local-db/use-projects";
 import { SPACES } from "@/lib/model/schema";
 import { isInFilter, useSpaceFilter } from "@/lib/space-filter";
 import { cn } from "@/lib/utils";
 
 import {
+  CONFLICTS,
   isCurrent,
   projectHref,
   PROJECTS,
@@ -70,10 +72,18 @@ function ScreensAndProjects() {
 
 function ScreenLinks({ projectId }: { projectId: string | null }) {
   const pathname = usePathname();
-  return SIDEBAR_SCREENS.map((screen) => (
+  const conflictCount = useConflictCount();
+  const screens =
+    conflictCount === 0
+      ? SIDEBAR_SCREENS
+      : SIDEBAR_SCREENS.flatMap((screen) =>
+          screen === PROJECTS ? [CONFLICTS, screen] : [screen],
+        );
+  return screens.map((screen) => (
     <SidebarLink
       key={screen.href}
       screen={screen}
+      count={screen === CONFLICTS ? conflictCount : undefined}
       isOpen={
         isCurrent(screen, pathname) &&
         (screen !== PROJECTS || projectId === null)
@@ -108,7 +118,18 @@ function ProjectLinks({ projectId }: { projectId: string | null }) {
   );
 }
 
-function SidebarLink({ screen, isOpen }: { screen: Screen; isOpen: boolean }) {
+const COUNT = "font-normal text-muted-foreground tabular-nums";
+
+function SidebarLink({
+  screen,
+  isOpen,
+  count,
+}: {
+  screen: Screen;
+  isOpen: boolean;
+  /** For a screen that does not count todos. */
+  count?: number;
+}) {
   return (
     <Link
       href={screen.href}
@@ -120,13 +141,22 @@ function SidebarLink({ screen, isOpen }: { screen: Screen; isOpen: boolean }) {
     >
       <screen.icon
         aria-hidden="true"
-        className="size-4.25 flex-none text-muted-foreground group-aria-[current=page]:text-inherit"
+        className={cn(
+          "size-4.25 flex-none",
+          screen === CONFLICTS
+            ? "text-warning"
+            : "text-muted-foreground group-aria-[current=page]:text-inherit",
+        )}
       />
       <span className="min-w-0 flex-1 truncate">{screen.label}</span>
-      <ScreenCount
-        screen={screen}
-        className="font-normal text-muted-foreground tabular-nums"
-      />
+      {count === undefined ? (
+        <ScreenCount screen={screen} className={COUNT} />
+      ) : (
+        <>
+          {" "}
+          <span className={COUNT}>{count}</span>
+        </>
+      )}
     </Link>
   );
 }

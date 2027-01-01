@@ -17,6 +17,11 @@ import {
   vi,
 } from "vitest";
 
+import {
+  readConflicts,
+  sortConflict,
+  undoChoice,
+} from "@/lib/local-db/conflicts";
 import { createLocalDb, type LocalDb } from "@/lib/local-db/db";
 import {
   createProject,
@@ -27,6 +32,7 @@ import {
   updateTodo,
 } from "@/lib/local-db/gestures";
 import { openDevice } from "@/lib/local-db/device";
+import { isListed } from "@/lib/local-db/reads";
 import { newId } from "@/lib/model/ids";
 import { placeOf } from "@/lib/model/place";
 import { sessionHeaders, stubAccount } from "@/server/sync/http-testing";
@@ -167,6 +173,33 @@ describe("two devices", () => {
         conflictOf: id,
       }),
     );
+  });
+
+  it("sort out a conflict on one of them, and it leaves both", async () => {
+    const id = await createTodo(phone.db, { title: "Un", place: PLACE });
+    await sync(phone, mac);
+    await updateTodo(phone.db, id, { title: "Téléphone" });
+    await updateTodo(mac.db, id, { title: "Mac" });
+    await expectSame();
+    const [conflict] = await readConflicts(phone.db);
+    expect(await readConflicts(mac.db)).toEqual([conflict]);
+    const copyId = conflict!.setAside[0]!.row.id;
+
+    // Kept as two todos, then undone: the conflict is back on both.
+    const undoing = await sortConflict(phone.db, conflict!, "all");
+    await expectSame();
+    expect(await readConflicts(mac.db)).toEqual([]);
+    await undoChoice(phone.db, undoing);
+    await expectSame();
+    expect(await readConflicts(mac.db)).toHaveLength(1);
+
+    await sortConflict(phone.db, conflict!, { keepId: copyId });
+    await expectSame();
+    for (const { db } of [phone, mac]) {
+      expect(await readConflicts(db)).toEqual([]);
+      const left = (await db.todos.toArray()).filter(isListed);
+      expect(left).toMatchObject([{ id, title: "Mac" }]);
+    }
   });
 
   it("send a change once when the answer was lost", async () => {
