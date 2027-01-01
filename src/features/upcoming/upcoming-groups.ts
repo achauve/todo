@@ -31,8 +31,8 @@ function titleOf(key: string, isDay: boolean, today: CivilDate): string {
 /**
  * The groups of « À venir ». A todo is at the day it is planned, and recalled
  * at the day it is due; a month holds it only once. Each group is by priority,
- * then by date. A done todo shows only
- * while it is in `heldIds`: just ticked, it keeps its place.
+ * then by date. A done todo shows only while it is in `heldIds`: just ticked, it
+ * keeps its place.
  */
 export function groupUpcoming(
   todos: readonly PlacedTodo[],

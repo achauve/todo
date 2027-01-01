@@ -6,10 +6,11 @@ import type { Project } from "@/lib/model/schema";
 
 import {
   chooseDate,
+  choosePriority,
   chooseProject,
   chooseSpace,
   EMPTY_DRAFT,
-  ignoreMatch,
+  ignoreMatches,
   nextMonday,
   readDraft,
   type DraftContext,
@@ -57,7 +58,7 @@ describe("a date in the title", () => {
   it("takes the place of the one of the screen, then gives it back", () => {
     const first = read(draft);
     expect(first).toMatchObject({ title: "Appeler Paul", plannedOn: FRIDAY });
-    expect(read(ignoreMatch(draft, first.matches[0]!))).toMatchObject({
+    expect(read(ignoreMatches(draft, first.matches))).toMatchObject({
       title: "Appeler Paul demain",
       plannedOn: THURSDAY,
       matches: [],
@@ -84,6 +85,40 @@ describe("a date in the title", () => {
       title: "Appeler Paul",
       plannedOn: FRIDAY,
       dueOn: "2027-01-22",
+    });
+  });
+});
+
+describe("the priority", () => {
+  it("is none unless it is chosen, also in a draft stored without it", () => {
+    const old = typed("Appeler Paul", { priority: undefined });
+    expect(read(old).priority).toBeNull();
+    const draft = typed("Appeler Paul");
+    const chosen = choosePriority(draft, read(draft), "P1");
+    expect(read(chosen).priority).toBe("P1");
+    expect(
+      read(choosePriority(chosen, read(chosen), null)).priority,
+    ).toBeNull();
+  });
+
+  it("is read in the title, until another one is chosen", () => {
+    const draft = typed("Appeler Paul demain p1");
+    expect(choosePriority(draft, read(draft), "P1")).toBe(draft);
+    for (const priority of ["P0", null] as const) {
+      expect(read(choosePriority(draft, read(draft), priority))).toMatchObject({
+        title: "Appeler Paul p1",
+        plannedOn: FRIDAY,
+        priority,
+      });
+    }
+  });
+
+  it("stays in the title with the date when both are refused", () => {
+    const draft = typed("Appeler Paul demain p1");
+    expect(read(ignoreMatches(draft, read(draft).matches))).toMatchObject({
+      title: "Appeler Paul demain p1",
+      plannedOn: THURSDAY,
+      priority: null,
     });
   });
 });

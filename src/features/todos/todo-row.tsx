@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { isTodoOpen, openTodo, useOpenTodoId } from "./open-todo";
 import { nextWeekOf, tomorrowOf } from "./postpone";
 import { PostponeMenu } from "./postpone-menu";
+import { PriorityMark } from "./priority-mark";
 import { useSwipeLeft } from "./use-swipe-left";
 import type { TodoActions } from "./use-todo-actions";
 
@@ -459,6 +460,17 @@ export function TodoRow({
             isDone && !isHistory && "text-muted-foreground line-through",
           )}
         >
+          {todo.priority === null ? null : (
+            <>
+              <span className="sr-only">Priorité {todo.priority},</span>{" "}
+              <PriorityMark
+                isHidden
+                priority={todo.priority}
+                isDone={isDone}
+                className="mr-1.5 align-[0.0625rem] lg:text-[0.6875rem]/3.75"
+              />
+            </>
+          )}
           {todo.note === null || text?.excerpt ? (
             <MarkedText text={todo.title} ranges={text?.title} />
           ) : (

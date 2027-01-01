@@ -12,18 +12,20 @@
 import { useSyncExternalStore } from "react";
 
 import type { CivilDate } from "@/lib/model/civil-date";
-import type { Space } from "@/lib/model/schema";
+import type { Priority, Space } from "@/lib/model/schema";
 
 import type { NewTodo } from "./gestures";
 
 /** What the person typed and chose; what follows from it is not here. */
 export interface CaptureDraft {
   title: string;
-  /** Dates of the title they refused, as typed. */
+  /** Words of the title they refused, as typed: dates, a priority. */
   ignored: string[];
   /** Null when they took the date off; undefined when they chose nothing. */
   plannedOn?: CivilDate | null;
   dueOn: CivilDate | null;
+  /** Left out of the drafts stored before there were priorities. */
+  priority?: Priority | null;
   space: Space | null;
   projectId: string | null;
 }

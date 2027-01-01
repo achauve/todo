@@ -3,6 +3,7 @@
 import {
   ArrowLeft,
   Check,
+  ChevronsUp,
   Flag,
   Folder,
   Hourglass,
@@ -31,6 +32,7 @@ import {
   useOpenTodoId,
 } from "@/features/todos/open-todo";
 import { PostponeMenu } from "@/features/todos/postpone-menu";
+import { PriorityMark } from "@/features/todos/priority-mark";
 import { useTodoActions } from "@/features/todos/use-todo-actions";
 import { addDays } from "@/lib/dates/civil-date";
 import { formatDay } from "@/lib/dates/format";
@@ -48,6 +50,7 @@ import type { TodoStatus } from "@/lib/model/schema";
 import { cn } from "@/lib/utils";
 
 import { NoteField } from "./note-field";
+import { PriorityMenu } from "./priority-menu";
 import { ProjectMenu } from "./project-menu";
 import { TitleField } from "./title-field";
 
@@ -296,6 +299,18 @@ function Panel({ item }: { item: PlacedTodo }) {
           {dueOn === null ? null : day(dueOn)}
         </FieldValue>
       </PostponeMenu>
+      <PriorityMenu
+        current={todo.priority}
+        onSelect={(priority) => actions.setPriority(todo, priority)}
+        triggerClassName={FIELD_BUTTON}
+      >
+        <FieldLabel icon={ChevronsUp} name="Priorité" />
+        <FieldValue>
+          {todo.priority === null ? null : (
+            <PriorityMark priority={todo.priority} />
+          )}
+        </FieldValue>
+      </PriorityMenu>
       <div className={FIELD}>
         <FieldLabel icon={Inbox} name="Espace" />
         <SpacePicker

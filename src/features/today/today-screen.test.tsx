@@ -75,6 +75,18 @@ it("shows the late ones apart, with their dates and their project", async () => 
   expect(today.queryByText("Prévu")).toBeNull();
 });
 
+it("marks the priority before the title, and nothing without one", async () => {
+  await show(
+    { title: "Urgent", plannedOn: TODAY, priority: "P0" },
+    { title: "Ordinaire", plannedOn: TODAY },
+  );
+  const today = within(await group(/^Aujourd’hui 2/));
+  expect(
+    today.getByRole("button", { name: "Priorité P0, Urgent" }),
+  ).toBeVisible();
+  expect(today.getByRole("button", { name: "Ordinaire" })).toBeVisible();
+});
+
 it("ticks a todo, which keeps its place until the message leaves", async () => {
   const [first] = await show(
     { title: "Un", plannedOn: TODAY, dueOn: TODAY },

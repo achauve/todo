@@ -15,8 +15,8 @@ export const notedOn = ({ todo }: PlacedTodo): CivilDate =>
 
 /**
  * The groups of the inbox, by the week a todo was noted in, the last one
- * first. In a week, by priority, then the last one noted first. A done todo shows only while it is in `heldIds`: just ticked, it
- * keeps its place.
+ * first. In a week, by priority, then the last one noted first. A done todo
+ * shows only while it is in `heldIds`: just ticked, it keeps its place.
  */
 export function groupByWeek(
   todos: readonly PlacedTodo[],

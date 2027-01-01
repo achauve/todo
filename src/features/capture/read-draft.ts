@@ -1,14 +1,16 @@
 import { addDays, weekdayOf } from "@/lib/dates/civil-date";
-import { parseTitleDates, type DateMatch } from "@/lib/dates/parse-title-dates";
 import type { CaptureDraft } from "@/lib/local-db/capture-store";
 import type { PlaceChoice } from "@/lib/local-db/gestures";
 import type { CivilDate } from "@/lib/model/civil-date";
-import type { Project, Space } from "@/lib/model/schema";
+import type { Priority, Project, Space } from "@/lib/model/schema";
+
+import { parseTitle, type TitleMatch } from "./parse-title";
 
 export const EMPTY_DRAFT: CaptureDraft = {
   title: "",
   ignored: [],
   dueOn: null,
+  priority: null,
   space: null,
   projectId: null,
 };
@@ -29,25 +31,26 @@ export interface DraftContext {
 }
 
 export interface ReadDraft {
-  /** The title of the todo, without the dates read in it. */
+  /** The title of the todo, without the words read in it. */
   title: string;
-  matches: DateMatch[];
+  matches: TitleMatch[];
   plannedOn: CivilDate | null;
   dueOn: CivilDate | null;
+  priority: Priority | null;
   space: Space;
   project: Project | null;
   place: PlaceChoice;
 }
 
 /**
- * The todo that a draft gives. A date read in the title wins over the buttons:
- * pressing one refuses the words first (`chooseDate`).
+ * The todo that a draft gives. What is read in the title wins over the
+ * buttons: pressing one refuses the words first (`chooseDate`).
  */
 export function readDraft(
   draft: CaptureDraft,
   { today, startDate, startSpace, startProjectId, projects }: DraftContext,
 ): ReadDraft {
-  const parsed = parseTitleDates(draft.title, today, {
+  const parsed = parseTitle(draft.title, today, {
     ignored: draft.ignored,
   });
   // A space alone is a choice too: « Sans projet ».
@@ -68,6 +71,7 @@ export function readDraft(
       parsed.plannedOn ??
       (draft.plannedOn === undefined ? startDate : draft.plannedOn),
     dueOn: parsed.dueOn ?? draft.dueOn,
+    priority: parsed.priority ?? draft.priority ?? null,
     space,
     project,
     place: isUnread
@@ -79,10 +83,23 @@ export function readDraft(
 }
 
 /** Leaves these words in the title, for this todo. */
-export const ignoreMatch = (
+export const ignoreMatches = (
   draft: CaptureDraft,
-  { text }: DateMatch,
-): CaptureDraft => ({ ...draft, ignored: [...draft.ignored, text] });
+  matches: readonly TitleMatch[],
+): CaptureDraft => ({
+  ...draft,
+  ignored: [...draft.ignored, ...matches.map(({ text }) => text)],
+});
+
+const ignoreKind = (
+  draft: CaptureDraft,
+  { matches }: ReadDraft,
+  kind: TitleMatch["kind"],
+): CaptureDraft =>
+  ignoreMatches(
+    draft,
+    matches.filter((match) => match.kind === kind),
+  );
 
 /**
  * A date pressed: it takes the place of the one read in the title, and comes
@@ -94,14 +111,23 @@ export function chooseDate(
   kind: "planned" | "due",
   date: CivilDate,
 ): CaptureDraft {
-  const match = read.matches.find((candidate) => candidate.kind === kind);
-  const next = match ? ignoreMatch(draft, match) : draft;
+  const next = ignoreKind(draft, read, kind);
   const current = kind === "planned" ? read.plannedOn : read.dueOn;
   const chosen = current === date ? null : date;
   return kind === "planned"
     ? { ...next, plannedOn: chosen }
     : { ...next, dueOn: chosen };
 }
+
+/** A priority chosen in the list takes the place of the one in the title. */
+export const choosePriority = (
+  draft: CaptureDraft,
+  read: ReadDraft,
+  priority: Priority | null,
+): CaptureDraft =>
+  priority === read.priority
+    ? draft
+    : { ...ignoreKind(draft, read, "priority"), priority };
 
 /** The other space takes the project off. */
 export const chooseSpace = (

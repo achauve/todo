@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Check, Flag, Folder, X } from "lucide-react";
+import { CalendarDays, Check, ChevronsUp, Flag, Folder, X } from "lucide-react";
 import {
   useState,
   type MouseEvent,
@@ -11,28 +11,36 @@ import {
 import { SpaceShape } from "@/components/app-shell/space-shape";
 import { DateCalendar } from "@/components/date-calendar";
 import { Button } from "@/components/ui/button";
+import {
+  NoPriorityMark,
+  PRIORITY_HINTS,
+  PriorityMark,
+} from "@/features/todos/priority-mark";
 import { addDays } from "@/lib/dates/civil-date";
 import { formatDay, relativeDay } from "@/lib/dates/format";
-import type { DateMatch } from "@/lib/dates/parse-title-dates";
 import { addCaptured, undoCaptured } from "@/lib/local-db/capture";
 import { updateCapture, type CaptureDraft } from "@/lib/local-db/capture-store";
 import { getLocalDb } from "@/lib/local-db/db";
 import { listProjects } from "@/lib/local-db/use-projects";
 import type { CivilDate } from "@/lib/model/civil-date";
 import {
+  PRIORITIES,
   SPACES,
   TITLE_MAX_LENGTH,
+  type Priority,
   type Project,
   type Space,
 } from "@/lib/model/schema";
 import { cn } from "@/lib/utils";
 
+import type { TitleMatch } from "./parse-title";
 import {
   chooseDate,
+  choosePriority,
   chooseProject,
   chooseSpace,
   EMPTY_DRAFT,
-  ignoreMatch,
+  ignoreMatches,
   nextMonday,
   readDraft,
   type DraftContext,
@@ -40,7 +48,7 @@ import {
 import { TitleField } from "./title-field";
 
 /** What is open under the fields, in the place of the keyboard. */
-export type Picker = "planned" | "due" | "project";
+export type Picker = "planned" | "due" | "priority" | "project";
 
 const SPACE_LABELS: Record<Space, string> = { pro: "Pro", perso: "Perso" };
 
@@ -48,8 +56,10 @@ const PICK =
   "inline-flex min-h-11 min-w-0 flex-auto items-center justify-center gap-1.5 rounded-md border border-input px-2 text-sm font-medium whitespace-nowrap hover:bg-accent aria-expanded:outline-1 aria-expanded:outline-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground lg:min-h-8 lg:flex-none lg:px-2.5 lg:text-[0.8125rem]";
 // A long date, or an iPhone of 320 px: what does not fit goes to the next line.
 const PICKS = "flex flex-wrap gap-1.5 px-3 pb-2 lg:px-4";
+/** Without its icon on mobile, where the priority needs the room. */
+const BARE_ICON = "size-4 flex-none max-lg:hidden";
 const NOTICE =
-  "mx-3 mb-2 flex min-h-11 items-center gap-2 rounded-md pl-2.5 text-sm/4.5 lg:mx-4 lg:mb-2.5 lg:min-h-8";
+  "mx-3 mb-2 flex min-h-11 items-center gap-2 rounded-md py-1 pl-2.5 text-sm/4.5 lg:mx-4 lg:mb-2.5 lg:min-h-8";
 const NOTICE_BUTTON =
   "min-h-11 flex-none px-3 font-semibold underline underline-offset-3 lg:min-h-8";
 
@@ -104,6 +114,7 @@ export function CaptureForm({
         place: read.place,
         plannedOn: read.plannedOn,
         dueOn: read.dueOn,
+        priority: read.priority,
       },
       space: read.space,
       draft,
@@ -126,6 +137,7 @@ export function CaptureForm({
     }
   };
 
+  const MatchIcon = MATCH_ICONS[read.matches[0]?.kind ?? "planned"];
   const shortcuts = [
     { label: "Aujourd’hui", date: today },
     { label: "Demain", date: addDays(today, 1) },
@@ -165,26 +177,21 @@ export function CaptureForm({
       </div>
 
       <div role="status">
-        {read.matches.map((match) => (
+        {read.matches.length === 0 ? null : (
           <Notice
-            key={match.kind}
-            icon={
-              match.kind === "planned" ? (
-                <CalendarDays aria-hidden="true" className="size-4 flex-none" />
-              ) : (
-                <Flag aria-hidden="true" className="size-4 flex-none" />
-              )
-            }
-            text={matchText(match, today)}
+            icon={<MatchIcon aria-hidden="true" className="size-4 flex-none" />}
+            text={read.matches
+              .map((match) => matchText(match, today))
+              .join(". ")}
             action="Ignorer"
-            actionLabel={`Ignorer « ${match.text} »`}
+            actionLabel={`Ignorer ${WORDS.format(read.matches.map(({ text }) => `« ${text} »`))}`}
             onAction={() => {
-              change(ignoreMatch(draft, match));
+              change(ignoreMatches(draft, read.matches));
               focusTitle();
             }}
             className="bg-secondary"
           />
-        ))}
+        )}
         {added !== null && read.matches.length === 0 ? (
           <Notice
             icon={
@@ -274,7 +281,7 @@ export function CaptureForm({
             onClick={() => toggle("project")}
             className={PICK}
           >
-            <Folder aria-hidden="true" className="size-4 flex-none" />
+            <Folder aria-hidden="true" className={BARE_ICON} />
             Projet
           </button>
         ) : null}
@@ -290,10 +297,27 @@ export function CaptureForm({
           onClick={() => toggle("due")}
           className={cn(PICK, "shrink-0")}
         >
-          <Flag aria-hidden="true" className="size-4 flex-none" />
+          <Flag
+            aria-hidden="true"
+            className={read.dueOn === null ? BARE_ICON : "size-4 flex-none"}
+          />
           {read.dueOn === null
             ? "Échéance"
             : formatDay(read.dueOn, today, "compact")}
+        </button>
+        <button
+          type="button"
+          aria-label={`Priorité : ${read.priority ?? "aucune"}`}
+          aria-expanded={picker === "priority"}
+          onClick={() => toggle("priority")}
+          className={cn(PICK, "max-lg:flex-[0_0_2.75rem] max-lg:px-0")}
+        >
+          {read.priority === null ? (
+            <NoPriorityMark />
+          ) : (
+            <PriorityMark priority={read.priority} />
+          )}
+          <span className="max-lg:hidden">Priorité</span>
         </button>
         {read.project === null ? null : (
           // On its own line on mobile, where its name is never cut.
@@ -323,6 +347,13 @@ export function CaptureForm({
                 choose(chooseProject(draft, read, project))
               }
             />
+          ) : picker === "priority" ? (
+            <PriorityPicker
+              value={read.priority}
+              onSelect={(priority) =>
+                choose(choosePriority(draft, read, priority))
+              }
+            />
           ) : (
             <DatePicker
               key={picker}
@@ -347,7 +378,17 @@ export function CaptureForm({
   );
 }
 
-const matchText = ({ kind, date }: DateMatch, today: CivilDate): string => {
+const MATCH_ICONS = {
+  planned: CalendarDays,
+  due: Flag,
+  priority: ChevronsUp,
+} as const;
+
+const WORDS = new Intl.ListFormat("fr");
+
+const matchText = (match: TitleMatch, today: CivilDate): string => {
+  if (match.kind === "priority") return `Priorité ${match.priority}`;
+  const { kind, date } = match;
   if (kind === "due") return `Échéance ${formatDay(date, today)}`;
   const relative = relativeDay(date, today);
   return relative === null
@@ -387,7 +428,7 @@ function Notice({
   return (
     <div className={cn(NOTICE, className)}>
       {icon}
-      <span className="line-clamp-2 min-w-0 flex-1 break-words">{text}</span>
+      <span className="line-clamp-3 min-w-0 flex-1 break-words">{text}</span>
       <button
         type="button"
         aria-label={actionLabel}
@@ -400,6 +441,10 @@ function Notice({
     </div>
   );
 }
+
+const PICKER_TITLE =
+  "px-4 pt-2.5 pb-1 text-[0.8125rem]/4.5 font-medium text-muted-foreground";
+const NONE_ICON = "size-5 flex-none text-muted-foreground lg:size-4.25";
 
 function DatePicker({
   kind,
@@ -449,12 +494,7 @@ function ProjectPicker({
       className="h-68 overflow-y-auto pb-2 lg:h-auto lg:overflow-visible"
     >
       <Option
-        icon={
-          <X
-            aria-hidden="true"
-            className="size-5 flex-none text-muted-foreground lg:size-4.25"
-          />
-        }
+        icon={<X aria-hidden="true" className={NONE_ICON} />}
         isChosen={value === null}
         onSelect={() => onSelect(null)}
       >
@@ -464,9 +504,7 @@ function ProjectPicker({
         const inSpace = choices.filter((project) => project.space === space);
         return inSpace.length === 0 ? null : (
           <section key={space} aria-label={SPACE_LABELS[space]}>
-            <h3 className="px-4 pt-2.5 pb-1 text-[0.8125rem]/4.5 font-medium text-muted-foreground">
-              {SPACE_LABELS[space]}
-            </h3>
+            <h3 className={PICKER_TITLE}>{SPACE_LABELS[space]}</h3>
             {inSpace.map((project) => (
               <Option
                 key={project.id}
@@ -495,15 +533,53 @@ function ProjectPicker({
   );
 }
 
+function PriorityPicker({
+  value,
+  onSelect,
+}: {
+  value: Priority | null;
+  onSelect: (priority: Priority | null) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Priorité"
+      className="h-68 overflow-y-auto lg:h-auto lg:overflow-visible"
+    >
+      <h3 className={PICKER_TITLE}>Priorité</h3>
+      {PRIORITIES.map((priority) => (
+        <Option
+          key={priority}
+          icon={<PriorityMark priority={priority} />}
+          isChosen={priority === value}
+          onSelect={() => onSelect(priority)}
+        >
+          {PRIORITY_HINTS[priority]}
+        </Option>
+      ))}
+      <Option
+        icon={<X aria-hidden="true" className={cn(NONE_ICON, "mx-1")} />}
+        isChosen={value === null}
+        onSelect={() => onSelect(null)}
+        className="border-t border-border"
+      >
+        Sans priorité
+      </Option>
+    </div>
+  );
+}
+
 function Option({
   icon,
   isChosen,
   onSelect,
+  className,
   children,
 }: {
   icon: ReactNode;
   isChosen: boolean;
   onSelect: () => void;
+  className?: string;
   children: ReactNode;
 }) {
   return (
@@ -513,10 +589,12 @@ function Option({
       // The list opens on what is chosen.
       autoFocus={isChosen}
       onClick={onSelect}
-      className="flex min-h-11 w-full items-center gap-3 px-4 text-left hover:bg-accent aria-pressed:bg-accent lg:min-h-8"
+      className={cn(
+        "flex min-h-11 w-full items-center gap-3 px-4 text-left hover:bg-accent aria-pressed:bg-accent lg:min-h-8",
+        className,
+      )}
     >
-      {icon}
-      <span className="min-w-0 flex-1 truncate">{children}</span>
+      {icon} <span className="min-w-0 flex-1 truncate">{children}</span>
       {isChosen ? (
         <Check
           aria-hidden="true"
