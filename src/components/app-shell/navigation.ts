@@ -46,6 +46,10 @@ export const PROJECTS: Screen = {
   label: "Projets",
   icon: Folder,
 };
+/** One project: read by the page of the projects. */
+export const projectHref = (id: string): string =>
+  `${PROJECTS.href}?id=${encodeURIComponent(id)}`;
+
 export const SETTINGS: Screen = {
   href: SETTINGS_PAGE,
   label: "Réglages",

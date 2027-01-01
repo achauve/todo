@@ -23,6 +23,7 @@ const context = (changes: Partial<DraftContext> = {}): DraftContext => ({
   today: THURSDAY,
   startDate: THURSDAY,
   startSpace: "pro",
+  startProjectId: null,
   projects: new Map([[project.id, project]]),
   ...changes,
 });
@@ -133,5 +134,27 @@ describe("the project", () => {
     expect(read(inProject, { projects: undefined }).place).toEqual({
       projectId: project.id,
     });
+  });
+});
+
+it("puts the todo in the project of the screen, unless told otherwise", () => {
+  const open = sampleProject({ name: "Vacances", space: "perso" });
+  const context = {
+    startDate: null,
+    startProjectId: open.id,
+    projects: new Map([[open.id, open]]),
+  };
+  const first = read(typed("Réserver"), context);
+  expect(first.place).toEqual({ projectId: open.id });
+  expect(first.space).toBe("perso");
+  const inContext = (draft: CaptureDraft) => read(draft, context).place;
+  expect(inContext(chooseSpace(typed("a"), first, "perso"))).toEqual({
+    projectId: open.id,
+  });
+  expect(inContext(chooseSpace(typed("a"), first, "pro"))).toEqual({
+    space: "pro",
+  });
+  expect(inContext(chooseProject(typed("a"), first, null))).toEqual({
+    space: "perso",
   });
 });

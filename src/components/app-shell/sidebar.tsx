@@ -1,13 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 
 import { AddButton } from "@/features/capture/add-button";
 import { APP_NAME } from "@/lib/app";
+import { listProjects, useProjects } from "@/lib/local-db/use-projects";
+import { SPACES } from "@/lib/model/schema";
+import { isInFilter, useSpaceFilter } from "@/lib/space-filter";
+import { cn } from "@/lib/utils";
 
 import {
   isCurrent,
+  projectHref,
+  PROJECTS,
   SETTINGS,
   SIDEBAR_SCREENS,
   type Screen,
@@ -31,27 +38,85 @@ export function Sidebar() {
       <AddButton place="sidebar" />
       <SpaceFilter className="bg-sidebar-accent" />
       <nav aria-label="Écrans">
-        {SIDEBAR_SCREENS.map((screen) => (
-          <SidebarLink key={screen.href} screen={screen} />
-        ))}
+        <Suspense fallback={<ScreenLinks projectId={null} />}>
+          <ScreensAndProjects />
+        </Suspense>
       </nav>
       <div className="mt-auto">
         <SyncRow className="px-2 py-1.5" />
         <nav aria-label="Compte">
-          <SidebarLink screen={SETTINGS} />
+          <SidebarLink
+            screen={SETTINGS}
+            isOpen={isCurrent(SETTINGS, usePathname())}
+          />
         </nav>
       </div>
     </aside>
   );
 }
 
-function SidebarLink({ screen }: { screen: Screen }) {
+/** The address says which project is open: it is known in the browser only. */
+function ScreensAndProjects() {
+  const isInProjects = isCurrent(PROJECTS, usePathname());
+  const id = useSearchParams().get("id");
+  const projectId = isInProjects ? id : null;
+  return (
+    <>
+      <ScreenLinks projectId={projectId} />
+      <ProjectLinks projectId={projectId} />
+    </>
+  );
+}
+
+function ScreenLinks({ projectId }: { projectId: string | null }) {
   const pathname = usePathname();
+  return SIDEBAR_SCREENS.map((screen) => (
+    <SidebarLink
+      key={screen.href}
+      screen={screen}
+      isOpen={
+        isCurrent(screen, pathname) &&
+        (screen !== PROJECTS || projectId === null)
+      }
+    />
+  ));
+}
+
+/** Those of the filter, neither deleted nor archived. */
+function ProjectLinks({ projectId }: { projectId: string | null }) {
+  const projects = listProjects(useProjects());
+  const filter = useSpaceFilter();
+  const shown = SPACES.filter((space) => isInFilter(filter, space)).flatMap(
+    (space) => projects.filter((project) => project.space === space),
+  );
+  if (shown.length === 0) return null;
+  return (
+    <ul aria-label="Projets">
+      {shown.map(({ id, name, space }) => (
+        <li key={id}>
+          <Link
+            href={projectHref(id)}
+            aria-current={id === projectId ? "page" : undefined}
+            className="flex min-h-7.5 items-center gap-2 rounded-md pr-2 pl-5 hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold"
+          >
+            <SpaceShape space={space} className="mx-0.5 size-2.5" />
+            <span className="truncate">{name}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SidebarLink({ screen, isOpen }: { screen: Screen; isOpen: boolean }) {
   return (
     <Link
       href={screen.href}
-      aria-current={isCurrent(screen, pathname) ? "page" : undefined}
-      className="group flex min-h-7.5 items-center gap-2 rounded-md px-2 hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold"
+      aria-current={isOpen ? "page" : undefined}
+      className={cn(
+        "group flex min-h-7.5 items-center gap-2 rounded-md px-2 hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold",
+        screen === PROJECTS && "mt-2.5",
+      )}
     >
       <screen.icon
         aria-hidden="true"

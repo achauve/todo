@@ -219,7 +219,7 @@ interface RowProps {
   reminderDay?: CivilDate;
   /** The month of the group, `AAAA-MM`: its dates do not repeat it. */
   month?: string;
-  mark?: (item: PlacedTodo) => Mark;
+  mark?: (item: PlacedTodo) => Mark | undefined;
   found?: (item: PlacedTodo) => FoundText | undefined;
   /**
    * Among done todos only: nothing is struck, the dates it had no longer
@@ -229,24 +229,34 @@ interface RowProps {
   quick?: QuickAction;
   /** Null for a screen where the day of a todo does not count. */
   menu?: RowMenu | null;
+  /** False where every todo is in the same project. */
+  hasProject?: boolean;
   actions: TodoActions;
 }
 
 /** The dates and the project: under the title, or in columns on desktop. */
 function Details({
-  item: { todo, project },
+  item: { todo, project: ownProject },
   today,
   impliedDay,
   reminderDay,
   month,
   isHistory,
+  hasProject,
   mark,
 }: Pick<
   RowProps,
-  "item" | "today" | "impliedDay" | "reminderDay" | "month" | "isHistory"
+  | "item"
+  | "today"
+  | "impliedDay"
+  | "reminderDay"
+  | "month"
+  | "isHistory"
+  | "hasProject"
 > & {
   mark: Mark | undefined;
 }) {
+  const project = hasProject ? ownProject : null;
   const write = (date: CivilDate) =>
     formatDay(date, month && date.startsWith(month) ? date : today, "compact");
   const isInDatedGroup = reminderDay !== undefined || month !== undefined;
@@ -385,6 +395,7 @@ export function TodoRow({
   isHistory = false,
   quick,
   menu = REPORT,
+  hasProject = true,
   actions,
 }: RowProps) {
   const { todo, space } = item;
@@ -436,6 +447,7 @@ export function TodoRow({
           item={item}
           today={today}
           impliedDay={impliedDay}
+          hasProject={hasProject}
           reminderDay={reminderDay}
           month={month}
           isHistory={isHistory}
@@ -462,7 +474,7 @@ export function TodoRow({
               className={cn(
                 "rounded-md font-medium text-muted-foreground hover:bg-accent hover:text-foreground lg:min-h-7 lg:px-2 lg:text-[0.8125rem]",
                 quick.isAlways
-                  ? "max-lg:min-h-11 max-lg:px-3 max-lg:text-sm max-lg:font-semibold"
+                  ? "max-lg:min-h-11 max-lg:px-3 max-lg:text-sm max-lg:font-semibold max-lg:text-foreground"
                   : "max-lg:hidden",
               )}
             >
