@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 
 import { AddButton } from "@/features/capture/add-button";
 
-import { isCurrent, MORE_SCREENS, TAB_SCREENS } from "./navigation";
+import { CONFLICTS, isCurrent, MORE_SCREENS, TAB_SCREENS } from "./navigation";
 import { ScreenCount } from "./screen-counts";
 import { SyncRow } from "./sync-status";
 
@@ -67,8 +67,9 @@ function MoreTab({ pathname }: { pathname: string }) {
       <Dialog.Trigger
         className={TAB}
         aria-current={
-          MORE_SCREENS.some((screen) => isCurrent(screen, pathname)) ||
-          undefined
+          [...MORE_SCREENS, CONFLICTS].some((screen) =>
+            isCurrent(screen, pathname),
+          ) || undefined
         }
       >
         <Ellipsis aria-hidden="true" className="size-5 stroke-[1.75]" />

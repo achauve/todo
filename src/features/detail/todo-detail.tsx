@@ -16,7 +16,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, type ReactNode } from "react";
 
 import { isCurrent, SIDEBAR_SCREENS } from "@/components/app-shell/navigation";
-import { SpaceShape } from "@/components/app-shell/space-shape";
+import { CHOICE, CHOICES, SpacePicker } from "@/components/space-picker";
 import { MENU_INSET } from "@/features/todos/menu-styles";
 import {
   closeTodo,
@@ -37,7 +37,7 @@ import {
   useProjects,
 } from "@/lib/local-db/use-projects";
 import type { CivilDate } from "@/lib/model/civil-date";
-import { SPACES, type TodoStatus } from "@/lib/model/schema";
+import type { TodoStatus } from "@/lib/model/schema";
 import { cn } from "@/lib/utils";
 
 import { NoteField } from "./note-field";
@@ -104,11 +104,6 @@ function FieldValue({
     </span>
   );
 }
-
-const CHOICES =
-  "flex rounded-lg bg-secondary p-0.5 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring";
-const CHOICE =
-  "flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-transparent font-medium whitespace-nowrap text-muted-foreground has-checked:border-input has-checked:bg-background has-checked:font-semibold has-checked:text-foreground";
 
 const STATES: { status: TodoStatus; label: string; icon?: LucideIcon }[] = [
   { status: "open", label: "À faire" },
@@ -288,28 +283,10 @@ function Panel({ item }: { item: PlacedTodo }) {
       </PostponeMenu>
       <div className={FIELD}>
         <FieldLabel icon={Inbox} name="Espace" />
-        <fieldset className={CHOICES}>
-          <legend className="sr-only">Espace</legend>
-          {SPACES.map((choice) => (
-            <label
-              key={choice}
-              className={cn(
-                CHOICE,
-                "px-2 text-sm lg:min-h-7 lg:px-2.5 lg:text-[0.8125rem]",
-              )}
-            >
-              <input
-                type="radio"
-                name="detail-space"
-                className="sr-only"
-                checked={space === choice}
-                onChange={() => actions.moveToSpace(item, choice)}
-              />
-              <SpaceShape space={choice} isFilled={space === choice} />
-              {choice === "pro" ? "Pro" : "Perso"}
-            </label>
-          ))}
-        </fieldset>
+        <SpacePicker
+          value={space}
+          onChange={(next) => actions.moveToSpace(item, next)}
+        />
       </div>
       <ProjectMenu
         projects={ownSpaceFirst(listProjects(projects), space)}

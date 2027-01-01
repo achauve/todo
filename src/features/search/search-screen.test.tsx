@@ -134,11 +134,18 @@ it("adds what it did not find, without losing a todo being typed", async () => {
 
 it("leaves Escape to the detail of a todo, when one is open", async () => {
   const field = await search("x");
+  const detail = document.body.appendChild(document.createElement("section"));
+  detail.dataset.detail = "";
   window.history.pushState(null, "", "?todo=1");
   fireEvent.keyDown(field, { key: "Escape" });
-  window.history.replaceState(null, "", "/");
   expect(router.replace).not.toHaveBeenCalled();
   expect(field).toHaveValue("x");
+
+  // Deleted on another device: the address still has it, the screen does not.
+  detail.remove();
+  fireEvent.keyDown(field, { key: "Escape" });
+  window.history.replaceState(null, "", "/");
+  expect(router.replace).toHaveBeenCalledWith("/");
 });
 
 it("leaves with Escape, to the day when nothing is behind", async () => {

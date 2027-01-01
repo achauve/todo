@@ -61,8 +61,10 @@ import {
 export const SYNC_LOCK = 7_305_111;
 
 const NO_MENTION = { conflictOf: null, conflictKind: null, conflictAt: null };
-/** What a modification may clear beside the business columns, never set. */
+/** What a modification may clear beside the business columns. */
 const CLEARABLE = ["deletedAt", ...Object.keys(NO_MENTION)];
+/** Cleared, but never set: a deletion is a mutation of its own. */
+const isSettable = (name: string) => Object.hasOwn(NO_MENTION, name);
 
 export interface PushInput {
   deviceId: string;
@@ -131,7 +133,8 @@ function withClampedTimes(mutation: PushedMutation, now: Date): PushedMutation {
 /**
  * A creation carries every business column. A modification carries whole
  * values: a status with its time, a place with its two columns. Only the
- * server deletes and flags: a modification may clear those marks, not set them.
+ * server deletes and makes conflicts: a modification may clear those marks, and
+ * put back the mention it cleared (« Annuler » on a conflict sorted out).
  */
 function checkFields({ table, type, fields }: PushedMutation): void {
   const business = Object.keys(columnsOf(table));
@@ -142,7 +145,9 @@ function checkFields({ table, type, fields }: PushedMutation): void {
       business.every(has) && names.every((name) => business.includes(name)),
     update: () =>
       names.every((name) => {
-        if (CLEARABLE.includes(name)) return fields[name] === null;
+        if (CLEARABLE.includes(name)) {
+          return fields[name] === null || isSettable(name);
+        }
         if (!business.includes(name)) return false;
         const time = gestureTimeOf(table, name);
         return (

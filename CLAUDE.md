@@ -97,12 +97,13 @@ Décrite dans `docs/adr/0002-sync-conflicts.md`.
 
 - Un écran écrit avec les gestes de `src/lib/local-db/gestures.ts`, ou avec `write` (`write.ts`) pour un geste qui n'y est pas ; jamais avec `db.todos.put` ou équivalent, qui ne serait pas envoyé.
 - L'état de la synchro se lit avec `useSyncState` (`src/lib/sync/hooks.tsx`).
+- Une version mise de côté par un conflit n'est que dans l'écran « Conflits à trier » : une lecture qui ne passe pas par `readPlaced` ou `listProjects` filtre avec `isListed`.
 - Une règle de conflit a son test dans `src/server/sync/conflicts.pgtest.ts`.
 - Toute évolution des lignes ou du protocole relève `SYNC_SCHEMA_VERSION` ; si l'ancien code ne sait pas la lire, `MIN_CLIENT_SCHEMA_VERSION` aussi.
 
 ## Écrans et mode hors ligne
 
-- Un écran est une page statique de `src/app/(app)/`, qui commence par `PageHeader`. Ajouter son chemin à `scripts/screens.mjs`, sinon il ne s'ouvre pas hors ligne ; un test compare la liste aux pages. Une adresse avec paramètre (`/projets/[id]`) n'est pas prérendue : passer l'identifiant dans `?id=`.
+- Un écran est une page statique de `src/app/(app)/`, qui commence par `PageHeader`. Ajouter son chemin à `scripts/screens.mjs`, sinon il ne s'ouvre pas hors ligne ; un test compare la liste aux pages. Une adresse avec paramètre (`/projets/[id]`) n'est pas prérendue : passer l'identifiant dans `?id=` (`projectHref` pour un projet), lu sous un `Suspense`.
 - Le menu est dans `src/components/app-shell/navigation.ts`.
 - Le filtre se lit avec `useSpaceFilter` et s'applique avec `isInFilter`, à l'espace donné par `placeOf`.
 - Une lecture de la base locale passe par `useLiveQuery` (`src/lib/local-db/use-live-query.ts`), avec une fonction stable d'un rendu à l'autre.

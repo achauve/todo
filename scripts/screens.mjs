@@ -7,6 +7,7 @@ export const SCREENS = [
   "/",
   "/a-venir",
   "/boite-de-reception",
+  "/conflits",
   "/connexion",
   "/en-attente",
   "/projets",

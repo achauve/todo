@@ -17,8 +17,11 @@ import { setSpaceFilter } from "@/lib/space-filter";
 import { AddButton } from "./add-button";
 import { QuickCapture } from "./quick-capture";
 
-const router = vi.hoisted(() => ({ pathname: "/" }));
-vi.mock("next/navigation", () => ({ usePathname: () => router.pathname }));
+const router = vi.hoisted(() => ({ pathname: "/", search: "" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => router.pathname,
+  useSearchParams: () => new URLSearchParams(router.search),
+}));
 
 const db = getLocalDb();
 
@@ -26,6 +29,7 @@ beforeEach(async () => {
   // Only the clock: the database needs its timers.
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(2027, 0, 14, 9) });
   router.pathname = "/";
+  router.search = "";
   await openDevice(db, "camille@example.test");
 });
 afterEach(async () => {

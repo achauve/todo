@@ -559,6 +559,23 @@ describe("a conflict sorted out", () => {
     });
   });
 
+  it("has its mentions again when the choice is undone", async () => {
+    const id = await sharedTodo();
+    phone.edit(id, { title: "Téléphone" });
+    mac.edit(id, { title: "Mac" });
+    await phone.sync();
+    await mac.sync();
+    const [copy] = (await versionsOf(id)).copies;
+    const { conflictOf, conflictKind, conflictAt } = copy!;
+    mac.edit(copy!.id, CLEARED);
+    await mac.sync();
+    mac.edit(copy!.id, { conflictOf, conflictKind, conflictAt });
+    expect(await mac.sync()).toMatchObject([{ status: "applied" }]);
+    expect((await versionsOf(id)).copies).toMatchObject([
+      { id: copy!.id, title: "Mac", conflictOf, conflictKind, conflictAt },
+    ]);
+  });
+
   it("brings a deleted todo back with « Annuler »", async () => {
     const id = await sharedTodo();
     phone.remove(id);

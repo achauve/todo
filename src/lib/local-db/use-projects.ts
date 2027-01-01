@@ -2,7 +2,7 @@
 
 import type { Project, Space } from "@/lib/model/schema";
 
-import { readProjects } from "./reads";
+import { isListed, readProjects } from "./reads";
 import { useLiveQuery } from "./use-live-query";
 
 /**
@@ -13,12 +13,12 @@ export function useProjects(): ReadonlyMap<string, Project> | undefined {
   return useLiveQuery(readProjects);
 }
 
-/** Those a todo can be put in, by name: neither deleted nor archived. */
+/** Those a todo can be put in, by name: listed, and not archived. */
 export const listProjects = (
   projects: ReadonlyMap<string, Project> | undefined,
 ): Project[] =>
   [...(projects?.values() ?? [])]
-    .filter(({ deletedAt, archived }) => deletedAt === null && !archived)
+    .filter((project) => isListed(project) && !project.archived)
     .sort((a, b) => a.name.localeCompare(b.name, "fr"));
 
 /** Those of the space of the todo, then the others. */

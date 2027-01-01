@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -11,6 +11,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
+import { isCurrent, PROJECTS } from "@/components/app-shell/navigation";
 import { useToday } from "@/lib/dates/use-today";
 import { writeWaiting } from "@/lib/local-db/capture";
 import {
@@ -128,7 +129,8 @@ function CaptureContent(props: {
   onPickerChange: (picker: Picker | null) => void;
 }) {
   const today = useToday();
-  const isToday = usePathname() === "/";
+  const pathname = usePathname();
+  const openId = useSearchParams().get("id");
   const filter = useSpaceFilter();
   const { draft, lastSpace } = useCaptureState();
   const projects = useProjects();
@@ -138,8 +140,9 @@ function CaptureContent(props: {
       draft={draft}
       context={{
         today,
-        startDate: isToday ? today : null,
+        startDate: pathname === "/" ? today : null,
         startSpace: filter === "all" ? (lastSpace ?? "pro") : filter,
+        startProjectId: isCurrent(PROJECTS, pathname) ? openId : null,
         projects,
       }}
     />
