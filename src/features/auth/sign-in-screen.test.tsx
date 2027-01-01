@@ -103,7 +103,11 @@ describe("signing in", () => {
     await askForCode();
     await typeCode("123456");
     expect(await screen.findByRole("alert")).toHaveTextContent(text);
-    expect(screen.getByLabelText("Code de connexion")).toBeInvalid();
+    const field = screen.getByLabelText<HTMLInputElement>("Code de connexion");
+    expect(field).toBeInvalid();
+    // The next key replaces it.
+    expect(field).toHaveFocus();
+    expect(field.selectionEnd! - field.selectionStart!).toBe(6);
     expect((await readDeviceState(db)).lock).toBe("neverSignedIn");
   });
 
@@ -132,6 +136,24 @@ describe("signing in", () => {
     fireEvent.click(screen.getByRole("button", { name: "Changer d'adresse" }));
     expect(screen.getByLabelText("Adresse e-mail")).toHaveValue(EMAIL);
   });
+
+  it("leaves the code being typed when another one cannot be sent", async () => {
+    const asked = requested();
+    mockRoutes({
+      request: [{ body: { ...asked.body, resendAfter: 0 } }, "offline"],
+    });
+    render(<SignInScreen />);
+    await askForCode();
+    await typeCode("123");
+    const field = screen.getByLabelText<HTMLInputElement>("Code de connexion");
+    field.setSelectionRange(3, 3);
+    fireEvent.click(screen.getByRole("button", { name: "Renvoyer un code" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Envoi impossible/,
+    );
+    expect(field).toHaveValue("123");
+    expect(field.selectionStart).toBe(3);
+  });
 });
 
 describe("on a device that is not open", () => {
@@ -154,7 +176,9 @@ describe("on a device that is not open", () => {
       await screen.findByRole("button", { name: "Effacer cet appareil" }),
     );
     expect(await db.todos.count()).toBe(1);
-    expect(screen.getByRole("button", { name: "Annuler" })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Annuler" })).toHaveFocus(),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Effacer" }));
     expect(await screen.findByText(/Vous êtes déconnecté/)).toBeVisible();
     expect(await db.todos.count()).toBe(0);

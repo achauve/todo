@@ -15,7 +15,8 @@ export const UNDO_DELAY_MS = 6_000;
 export interface UndoMessage {
   /** What was just done. */
   text: string;
-  undo: () => Promise<unknown>;
+  /** Left out for what cannot be undone: the message only says it. */
+  undo?: () => Promise<unknown>;
   /** The row that must not move while the message shows. */
   heldId?: string;
 }
@@ -74,7 +75,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
   }, [message, isPaused, close]);
 
   const undo = useCallback(() => {
-    if (message === null) return;
+    if (message?.undo === undefined) return;
     close();
     message
       .undo()
@@ -82,7 +83,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
   }, [message, close]);
 
   useEffect(() => {
-    if (message === null) return;
+    if (message?.undo === undefined) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key.toLowerCase() !== "z" || event.repeat) return;
@@ -116,20 +117,24 @@ export function UndoProvider({ children }: { children: ReactNode }) {
             <span className="min-w-0 flex-1 py-1.5 wrap-anywhere">
               {message.text}
             </span>
-            <button
-              type="button"
-              onClick={undo}
-              aria-keyshortcuts="z"
-              className="min-h-11 px-3.5 font-bold underline underline-offset-3 -outline-offset-4 focus-visible:outline-primary-foreground lg:min-h-10"
-            >
-              Annuler
-            </button>
-            <kbd
-              aria-hidden="true"
-              className="mr-3.5 min-w-5 rounded-sm bg-background px-1.25 text-center font-sans text-xs/4.5 font-medium text-muted-foreground max-lg:hidden"
-            >
-              Z
-            </kbd>
+            {message.undo === undefined ? null : (
+              <>
+                <button
+                  type="button"
+                  onClick={undo}
+                  aria-keyshortcuts="z"
+                  className="min-h-11 px-3.5 font-bold underline underline-offset-3 -outline-offset-4 focus-visible:outline-primary-foreground lg:min-h-10"
+                >
+                  Annuler
+                </button>
+                <kbd
+                  aria-hidden="true"
+                  className="mr-3.5 min-w-5 rounded-sm bg-background px-1.25 text-center font-sans text-xs/4.5 font-medium text-muted-foreground max-lg:hidden"
+                >
+                  Z
+                </kbd>
+              </>
+            )}
           </div>
         )}
       </div>

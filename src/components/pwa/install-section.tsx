@@ -2,6 +2,7 @@
 
 import { Share, SquarePlus } from "lucide-react";
 
+import { SettingsSection } from "@/components/settings-section";
 import { Button } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/app";
 
@@ -15,18 +16,15 @@ export function InstallSection() {
   const { installMode, promptInstall } = usePwa();
   if (installMode === "none") return null;
   return (
-    <section aria-labelledby="install" className="flex flex-col gap-2">
-      <h2 id="install" className="text-lg font-semibold">
-        Installer l’application
-      </h2>
+    <SettingsSection title="Installer l’application">
       {installMode === "ios" ? (
         <>
-          <p className="text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Ajoutez {APP_NAME} à l’écran d’accueil. Sans cela, Safari peut
             effacer les données de cet appareil après sept jours sans
             utilisation.
           </p>
-          <ol className="list-decimal space-y-1 pl-5">
+          <ol className="mt-2 list-decimal space-y-1 pl-5">
             <li>
               Touchez <strong className="font-semibold">Partager</strong>{" "}
               <Share
@@ -51,19 +49,15 @@ export function InstallSection() {
         </>
       ) : (
         <>
-          <p className="text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {APP_NAME} s’ouvre alors dans sa propre fenêtre, comme une
             application.
           </p>
-          <Button
-            variant="outline"
-            className="self-start"
-            onClick={promptInstall}
-          >
+          <Button variant="outline" className="mt-2" onClick={promptInstall}>
             Installer
           </Button>
         </>
       )}
-    </section>
+    </SettingsSection>
   );
 }

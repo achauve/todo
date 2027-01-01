@@ -50,9 +50,10 @@ const SHORT_MONTHS = [
 /**
  * - "full": « vendredi 15 janvier »;
  * - "medium": « ven. 15 janvier »;
+ * - "date": « 15 janvier »;
  * - "compact": « ven. 15 » in the current month, « ven. 5 févr. » in another.
  */
-export type DayStyle = "full" | "medium" | "compact";
+export type DayStyle = "full" | "medium" | "date" | "compact";
 
 /** A day in words, with its year when it is not the current one. */
 export function formatDay(
@@ -68,7 +69,9 @@ export function formatDay(
   const isCompact = style === "compact";
   const weekday = WEEKDAYS[weekdayOf(date) - 1]!;
   const words = [
-    style === "full" ? weekday : `${weekday.slice(0, 3)}.`,
+    ...(style === "date"
+      ? []
+      : [style === "full" ? weekday : `${weekday.slice(0, 3)}.`]),
     day === 1 ? "1er" : String(day),
   ];
   if (!isCompact || date.slice(0, 7) !== today.slice(0, 7)) {
