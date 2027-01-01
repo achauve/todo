@@ -111,6 +111,8 @@ Les libellés de Sentry et de Vercel peuvent avoir changé.
 
 **Ce qui part pour une erreur :** le type de l'erreur, l'endroit du code, la version, la page sans ses paramètres, les derniers gestes (quel type de bouton, jamais son texte) et un identifiant court de l'appareil. Le navigateur envoie aussi sa propre phrase d'erreur, nettoyée des adresses et des jetons, sauf sur l'écran de connexion. Le serveur n'envoie jamais la sienne.
 
+À la réception, Sentry ajoute aux erreurs des appareils un pays, une région et une ville approximative, sans doute déduits de l'adresse IP, qui n'y apparaît pas. Pour les retirer, ajoutez dans **Security & Privacy → Advanced Data Scrubbing** la règle **Remove**, **Anything**, `$user.geo.**` (règle non essayée).
+
 **Ce qui part le reste du temps :**
 
 - **Traces** : chaque chargement, changement d'écran, geste qui écrit et cycle de synchro, avec sa durée. Un geste, l'appel au serveur qui suit et les requêtes à la base sont dans la même trace. Une requête y est écrite comme dans le code, avec `$1` à la place des valeurs.
