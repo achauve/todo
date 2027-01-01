@@ -21,6 +21,8 @@ import {
   readAuthConfig,
 } from "@/server/auth/config";
 
+import { SENTRY_ENV, sentryOrigin } from "./sentry";
+
 type Env = Record<string, string | undefined>;
 
 export interface ProductionCheck {
@@ -129,6 +131,23 @@ function checkDatabase(env: Env, { problems, warnings }: ProductionCheck) {
   }
 }
 
+/** Sentry is optional: nothing about it stops a deployment. */
+function checkSentry(env: Env, warnings: string[]): void {
+  const dsn = env[SENTRY_ENV.dsn];
+  if (dsn && sentryOrigin(dsn) === null) {
+    warnings.push(
+      `${SENTRY_ENV.dsn} is not the address of a Sentry project: nothing will reach Sentry`,
+    );
+  }
+  const upload = [SENTRY_ENV.token, SENTRY_ENV.org, SENTRY_ENV.project];
+  const missing = [SENTRY_ENV.dsn, ...upload].filter((name) => !env[name]);
+  if (upload.some((name) => env[name]) && missing.length > 0) {
+    warnings.push(
+      `the source maps are not sent to Sentry without ${missing.join(", ")}`,
+    );
+  }
+}
+
 /** Checks the variables of a production deployment. */
 export function checkProductionEnvironment(env: Env): ProductionCheck {
   const check: ProductionCheck = { problems: [], warnings: [] };
@@ -141,6 +160,7 @@ export function checkProductionEnvironment(env: Env): ProductionCheck {
   }
   checkSignIn(env, check.problems);
   checkDatabase(env, check);
+  checkSentry(env, check.warnings);
   for (const name of LOCAL_ONLY) {
     if (env[name]) {
       check.warnings.push(`${name} is of no use in production: delete it`);

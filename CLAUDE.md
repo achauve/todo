@@ -58,9 +58,10 @@ src/lib/dates/       Jours : calculs, écriture en français (`formatDay`), jour
 src/lib/local-db/    Base locale Dexie, gestes, lectures des écrans (`reads.ts`) et verrou de l'appareil, côté navigateur uniquement
 src/lib/sync/        Synchronisation côté navigateur : protocole, moteur, état
 src/lib/model/       Modèle partagé client/serveur : catalogue des tables, schémas Zod, identifiants, espace et projet d'un todo (`placeOf`)
+src/lib/monitoring/  Sentry côté navigateur : nettoyage de ce qui part, réserve hors ligne, appareil
 src/lib/pwa/         Service worker côté page, plateforme, stockage persistant
 src/service-worker/  Le service worker, écrit dans `public/sw.js` par `pnpm build`
-src/server/          Code des routes, côté serveur uniquement : connexion et garde (`auth/`), réponses HTTP, journaux
+src/server/          Code des routes, côté serveur uniquement : connexion et garde (`auth/`), réponses HTTP, journaux, Sentry (`observability/`)
 src/test/            Initialisation de Vitest
 ```
 
@@ -75,9 +76,10 @@ src/test/            Initialisation de Vitest
 - Les tests Postgres ouvrent leur base avec `openTestDatabase` (`src/db/testing.ts`).
 - Une migration fusionnée n'est jamais modifiée : en ajouter une nouvelle dans `src/db/migrations/`, avec le numéro qui suit la dernière de `main`.
 - Un écran de todos lit avec `src/lib/local-db/reads.ts` et affiche avec `TodoList`, `TodoGroup` et `TodoRow`. Les groupes de todos à faire ou en attente d'Aujourd'hui, d'À venir, de la boîte de réception et d'un projet passent par `byPriority` ; les todos terminés restent triés par date. Un geste fait sur une ligne passe par `useTodoActions`, qui affiche « Annuler » (`useUndo`).
-- Le détail d'un todo est dans l'adresse de l'écran (`?todo=<id>`) : `openTodo` et `closeTodo` (`src/features/todos/open-todo.ts`), jamais un lien ni un état React. Ce qui disparaît de la liste quand il est ouvert sur ordinateur porte `WITHOUT_DETAIL`.
+- Le détail d'un todo est dans l'adresse de l'écran (`?todo=<id>`) : `openTodo` et `closeTodo` (`src/features/todos/open-todo.ts`), jamais un lien ni un état React. Toute la ligne l'ouvre au clic (`use-row-click.ts`), sauf ses boutons et ce qui porte `INERT` ; le titre reste le seul bouton qui l'ouvre. Ce qui disparaît de la liste quand il est ouvert sur ordinateur porte `WITHOUT_DETAIL`.
 - `src/db/` et `src/server/` ne doivent pas être importés depuis le code du navigateur.
 - Connexion ([docs/auth.md](docs/auth.md)) : toute route qui lit ou écrit des données commence par `requireSession` ; toute écriture locale commence par `refuseIfLocked`, dans sa transaction. Aucun e-mail réel en développement ni en test.
+- Sentry ([docs/deployment.md](docs/deployment.md)) : rien n'y part sans passer par `src/lib/monitoring/scrub.ts`, qui reconstruit chaque envoi depuis une liste fermée, avec un test par règle. Une route qui échoue appelle `reportFailure` (`src/server/log.ts`), avec une phrase fixe, jamais une valeur. Aucun test ni script n'appelle Sentry.
 - Une commande de `src/db/cli/` qui échoue passe par `formatFailure` : ni valeur, ni adresse de base dans sa sortie, lisible dans les journaux publics de la CI.
 - Une version de dépendance publiée il y a moins de 3 jours est refusée à l'installation (`pnpm-workspace.yaml`).
 

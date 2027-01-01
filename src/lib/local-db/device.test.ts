@@ -1,6 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { sampleTodo } from "@/lib/model/samples";
+import { OFFLINE_QUEUE_DB } from "@/lib/monitoring/identity";
+import { queueSize, seedQueue } from "@/lib/monitoring/testing";
 
 import { createLocalDb, type LocalDb } from "./db";
 import {
@@ -131,5 +133,48 @@ describe("signing out", () => {
     await signIn();
     await confirmRevocation(db);
     expect(await lockOf()).toBe("open");
+  });
+});
+
+describe("the errors that Sentry kept offline", () => {
+  let queue: IDBDatabase;
+
+  beforeEach(async () => {
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "https://key@o0.example.test/1");
+    queue = await seedQueue(3);
+  });
+
+  afterEach(() => {
+    queue.close();
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it("go when the device empties itself, here or from another device", async () => {
+    await signIn();
+    await signOutDevice(db);
+    await vi.waitFor(async () => expect(await queueSize(queue)).toBe(0));
+
+    (await seedQueue(2)).close();
+    await applyRefusal(db, await signIn(), { wipe: true });
+    await vi.waitFor(async () => expect(await queueSize(queue)).toBe(0));
+  });
+
+  it("stay when the device only locks, or is no longer the one refused", async () => {
+    await applyRefusal(db, "another sign-in", { wipe: true });
+    await applyRefusal(db, await signIn(), { wipe: false });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(await queueSize(queue)).toBe(3);
+  });
+
+  it("never hold a sign-out back", async () => {
+    await signIn();
+    const open = indexedDB.open.bind(indexedDB);
+    vi.spyOn(indexedDB, "open").mockImplementation((name, version) => {
+      if (name === OFFLINE_QUEUE_DB) return {} as IDBOpenDBRequest;
+      return open(name, version);
+    });
+    await signOutDevice(db);
+    expect(await lockOf()).toBe("signedOut");
   });
 });

@@ -9,6 +9,7 @@
  * locked. The lock keeps the application closed; it encrypts nothing.
  */
 import { newId } from "@/lib/model/ids";
+import { forgetMonitoring } from "@/lib/monitoring/identity";
 
 import { clearCapture } from "./capture-store";
 import type { LocalDb } from "./db";
@@ -84,6 +85,7 @@ export async function openDevice(db: LocalDb, email: string): Promise<void> {
  */
 export async function signOutDevice(db: LocalDb): Promise<void> {
   await db.transaction("rw", db.tables, () => emptyDevice(db, false));
+  void forgetMonitoring();
 }
 
 /** The server ended the session: nothing is left to ask it. */
@@ -105,18 +107,21 @@ export async function confirmRevocation(db: LocalDb): Promise<void> {
  * False, and nothing touched, when the device is no longer open under that
  * sign-in: a late answer to the previous session must not lock the new one.
  */
-export function applyRefusal(
+export async function applyRefusal(
   db: LocalDb,
   signInId: string,
   { wipe }: { wipe: boolean },
 ): Promise<boolean> {
-  return db.transaction("rw", db.tables, async () => {
+  const isApplied = await db.transaction("rw", db.tables, async () => {
     const state = await readDeviceState(db);
     if (state.lock !== "open" || state.signInId !== signInId) return false;
     if (wipe) await emptyDevice(db, true);
     else await writeDeviceState(db, { ...state, lock: "sessionRefused" });
     return true;
   });
+  // Outside the transaction, like what Sentry kept: its failures stay its own.
+  if (isApplied && wipe) void forgetMonitoring();
+  return isApplied;
 }
 
 /**

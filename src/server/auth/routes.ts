@@ -32,7 +32,8 @@ import {
   readSmallJson,
   refuseForeignRequest,
 } from "@/server/http";
-import { logFailure } from "@/server/log";
+import { reportFailure } from "@/server/log";
+import { sendFailure } from "@/server/observability/failure-report";
 
 import {
   AuthConfigError,
@@ -125,6 +126,14 @@ const connectToPool = async (): Promise<AuthConnection> => {
   return { client, release: () => client.release() };
 };
 
+const ROUTES = {
+  request: "/api/auth/request",
+  verify: "/api/auth/verify",
+  signOut: "/api/auth/logout",
+} as const;
+
+type Route = (typeof ROUTES)[keyof typeof ROUTES];
+
 const unavailable = () => answer(503, { error: AUTH_ERRORS.unavailable });
 
 /** The same whatever the limit reached, and whatever the address. */
@@ -147,31 +156,39 @@ export function createAuthRoutes(options: AuthRoutesOptions = {}): AuthRoutes {
   const limits = options.limits ?? DEFAULT_LIMITS;
   const defer = options.defer ?? after;
 
-  function config(): AuthConfig | null {
+  function config(route: Route): AuthConfig | null {
     try {
       return readConfig();
     } catch (error) {
       if (!(error instanceof AuthConfigError)) throw error;
       // Names of the variables only: never a value.
       console.error(error.message);
+      void sendFailure({
+        what: "Sign-in: the environment variables are not complete",
+        error,
+        route,
+      });
       return null;
     }
   }
 
   async function withConnection(
+    route: Route,
     run: (db: Db) => Promise<Response>,
   ): Promise<Response> {
     let connection: AuthConnection;
     try {
       connection = await connect();
     } catch (error) {
-      logFailure("Sign-in: the database cannot be reached", error);
+      reportFailure("Sign-in: the database cannot be reached", error, {
+        route,
+      });
       return unavailable();
     }
     try {
       return await run(connection.client);
     } catch (error) {
-      logFailure("Sign-in: the request failed", error);
+      reportFailure("Sign-in: the request failed", error, { route });
       return unavailable();
     } finally {
       connection.release();
@@ -183,15 +200,23 @@ export function createAuthRoutes(options: AuthRoutesOptions = {}): AuthRoutes {
    * page offers to send a code again. Its log names the failure, never the
    * address.
    */
-  function sendLater(settings: AuthConfig, message: MailMessage): void {
+  function sendLater(
+    route: Route,
+    settings: AuthConfig,
+    message: MailMessage,
+  ): void {
     defer(async () => {
       try {
         await send(settings)(message);
       } catch (error) {
         if (error instanceof MailError) {
-          console.error(`Sign-in: ${error.message}`);
+          const what = `Sign-in: ${error.message}`;
+          console.error(what);
+          void sendFailure({ what, error, route });
         } else {
-          logFailure("Sign-in: the email could not be sent", error);
+          reportFailure("Sign-in: the email could not be sent", error, {
+            route,
+          });
         }
       }
     });
@@ -211,11 +236,11 @@ export function createAuthRoutes(options: AuthRoutesOptions = {}): AuthRoutes {
       return answer(400, { error: AUTH_ERRORS.invalidEmail });
     }
     const address = normalizeEmail(email.data);
-    const settings = config();
+    const settings = config(ROUTES.request);
     if (settings === null) return unavailable();
     const { account, secret } = settings;
 
-    return withConnection(async (connection) => {
+    return withConnection(ROUTES.request, async (connection) => {
       const at = now();
       const origin = clientOrigin(request);
       const keys = {
@@ -251,6 +276,7 @@ export function createAuthRoutes(options: AuthRoutesOptions = {}): AuthRoutes {
       if (wait > 0) return throttled(wait);
       if (isAccount) {
         sendLater(
+          ROUTES.request,
           settings,
           signInMessage({
             to: account.email,
@@ -276,7 +302,7 @@ export function createAuthRoutes(options: AuthRoutesOptions = {}): AuthRoutes {
     if (!body.success) {
       return answer(400, { error: AUTH_ERRORS.invalidRequest });
     }
-    const settings = config();
+    const settings = config(ROUTES.verify);
     if (settings === null) return unavailable();
     const { account, secret } = settings;
     const { challengeId, code } = body.data;
@@ -323,7 +349,7 @@ export function createAuthRoutes(options: AuthRoutesOptions = {}): AuthRoutes {
       );
     };
 
-    const response = await withConnection(async (connection) => {
+    const response = await withConnection(ROUTES.verify, async (connection) => {
       const refused = await inTransaction(connection, async (db) => {
         // One call at a time, so that none misses the failure of another.
         await db.query("select pg_advisory_xact_lock($1)", [AUTH_REQUEST_LOCK]);
@@ -346,7 +372,11 @@ export function createAuthRoutes(options: AuthRoutesOptions = {}): AuthRoutes {
     });
     // Once the session is written: not for one the database gave up on.
     if (response.ok) {
-      sendLater(settings, newSignInMessage({ to: account.email, device, at }));
+      sendLater(
+        ROUTES.verify,
+        settings,
+        newSignInMessage({ to: account.email, device, at }),
+      );
     }
     return response;
   }
@@ -358,7 +388,7 @@ export function createAuthRoutes(options: AuthRoutesOptions = {}): AuthRoutes {
       answer(200, {}, { "Set-Cookie": clearedSessionCookie() });
     const token = readSessionToken(request);
     if (token === null) return done();
-    return withConnection(async (connection) => {
+    return withConnection(ROUTES.signOut, async (connection) => {
       await inTransaction(connection, (db) =>
         revokeSession(db, hashToken(token), now()),
       );

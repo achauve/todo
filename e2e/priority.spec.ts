@@ -4,8 +4,11 @@ import { expect, type Page } from "@playwright/test";
 
 import { signIn, test } from "./auth";
 
-/** In the titles: the account also holds the todos of the other runs. */
-const RUN = `run-${randomUUID()}`;
+/**
+ * In the titles: the account also holds the todos of the other runs. Ends with
+ * a word: after an identifier in « …8de », a « p2 » would be left in the title.
+ */
+const RUN = `${randomUUID()}-run`;
 
 /** The todos of « Aujourd’hui », in the order of the screen. */
 const order = (page: Page) =>
