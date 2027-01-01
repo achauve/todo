@@ -104,8 +104,8 @@ const LEVELS = ["P0", "P1", "P2"];
 export const FILTERS = [["P0"], ["P1"], ["P2"], ["P0", "P1"], ["P0", "P2"], ["P1", "P2"], LEVELS];
 export const filterKey = (space, priorities = []) => [space === "tout" ? "" : space, ...priorities].filter(Boolean).join("-").toLowerCase() || "liste";
 const toggled = (priorities, p) => LEVELS.filter((x) => (x === p) !== priorities.includes(x));
-export const filter = (space, priorities = [], only = false, line = false) => `<div class="filters${line ? " filters--line" : ""}">${only ? "" : `<div class="filter" role="group" aria-label="Espace affiché">
-      ${["tout", "pro", "perso"].map((s) => `<button type="button" aria-pressed="${space === s}" data-aller="${filterKey(s, priorities)}">${s === "tout" ? "Tout" : shape(s, space === s) + SPACES[s]}</button>`).join("\n")}
+export const filter = (space, priorities = [], only = false) => `<div class="filters${only ? " filters--only" : ""}">${only ? "" : `<div class="filter" role="group" aria-label="Espace affiché">
+      ${["tout", "pro", "perso"].map((s) => `<button type="button" aria-pressed="${space === s}" ${s === "tout" ? `aria-label="Tout, Pro et Perso"` : ""} data-aller="${filterKey(s, priorities)}">${s === "tout" ? "Tout" : shape(s, space === s) + SPACES[s]}</button>`).join("\n")}
     </div>`}
     <div class="levels" role="group" aria-label="Priorités affichées">
       <button type="button" aria-pressed="${!priorities.length}" aria-label="Tout, avec ou sans priorité" data-aller="${filterKey(space)}" data-niveau>Tout</button>
@@ -162,7 +162,7 @@ export const dock = (space, current, count, priorities = []) => {
 
 // La coque d'un écran. `over` : panneau posé par-dessus, le fond devient inerte. `aside` : détail,
 // à côté de la liste sur desktop, à sa place sur mobile. `conflicts` : nombre de conflits à trier. `gone` : projet retiré de la barre latérale.
-export function shell({ key, current, space = "tout", title, sub = "", count, body, message = "", over = "", hidden = true, escape = "", header = "", noDock = false, aside = "", undo, conflicts = 0, noFilter = false, gone = "", priorities = [], line = false }) {
+export function shell({ key, current, space = "tout", title, sub = "", count, body, message = "", over = "", hidden = true, escape = "", header = "", noDock = false, aside = "", undo, conflicts = 0, noFilter = false, gone = "", priorities = [] }) {
   return `<div data-ecran="${key}" ${hidden ? "hidden" : ""} data-nouveau="saisie.html?vue=vide" ${escape ? `data-echap="${escape}"` : ""}>
   <div class="app${aside ? " app--split" : ""}" ${over ? "inert" : ""}>
   ${sidebar(space, current, count, conflicts, gone, priorities)}
@@ -173,7 +173,7 @@ export function shell({ key, current, space = "tout", title, sub = "", count, bo
     </header>`}
     <p class="offline only-mobile">${icon("cloud-off", "icon--sm")}Hors ligne. 2 modifications à envoyer.</p>
     ${conflicts && current !== "conflicts" ? `<a href="#" class="notice only-mobile" data-aller="conflits.html?vue=liste">${icon("copy", "icon--sm")}<span>${plural(conflicts, "conflit")} à trier</span>${icon("chevron-right", "icon--sm")}</a>` : ""}
-    ${noFilter && !priorities.length ? "" : `<div class="toolbar only-mobile">${filter(space, priorities, noFilter, line)}</div>`}
+    ${noFilter && !priorities.length ? "" : `<div class="toolbar only-mobile">${filter(space, priorities, noFilter)}</div>`}
     ${body}
   </main>
   ${aside}

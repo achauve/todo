@@ -2,7 +2,7 @@
 import { write, prio, priorityOptions, icon, shape, SPACES, DENTIST, TRAIN, LATE, TODAY, DONE, row, list, shell, emptyState, cols, FILTERS, filterKey, isShown, noneOf, maskedHint, maskedText, plural, vues, doneGroup, scrim, reportMenu, plusSheet, keyboard, calendar, projectPicker, page } from "./commun.mjs";
 /* ------------------------------------------------------------------- Écran */
 
-function screen({ key, space = "tout", priorities = [], late = LATE, today = TODAY, done = DONE, doneOpen = false, checked, swiped, menuOn, focused, empty, message = "", over = "", hidden = true, escape = "", line = false }) {
+function screen({ key, space = "tout", priorities = [], late = LATE, today = TODAY, done = DONE, doneOpen = false, checked, swiped, menuOn, focused, empty, message = "", over = "", hidden = true, escape = "" }) {
   const mine = isShown(space, priorities);
   const [l, d, f] = [late, today, done].map((x) => x.filter(mine));
   const count = l.length + d.length - (checked ? 1 : 0);
@@ -30,7 +30,7 @@ function screen({ key, space = "tout", priorities = [], late = LATE, today = TOD
       ${list(d.map((t) => draw(t, false)))}
     </section>` : ""}`;
   return shell({
-    key, line, space, priorities, count, message, over, hidden, escape, current: "today", title: "Aujourd'hui", sub: "jeudi 14 janvier",
+    key, space, priorities, count, message, over, hidden, escape, current: "today", title: "Aujourd'hui", sub: "jeudi 14 janvier",
     body: `${body}${f.length ? doneGroup(f, doneOpen) : ""}${empty ? "" : maskedHint(masked, hidden1, "todo", hiddenLate, both)}`,
   });
 }
@@ -81,8 +81,6 @@ export const TODAY_VIEWS = [
     const label = { p0: "Filtre P0", "pro-p0": "Filtres Pro et P0", "p0-p1": "Filtre P0 et P1", "pro-p0-p1": "Filtres Pro, P0 et P1", "p0-p1-p2": "Filtre P0, P1 et P2 : tout sauf les todos sans priorité", "perso-p0": "Vide, filtres Perso et P0" }[key];
     return { key, label: label ?? `Filtre ${key}`, space, priorities, skip: !label };
   })),
-  { key: "variante", label: "Variante, filtres sur une ligne (mobile)", line: true, mobileOnly: true },
-  { key: "variante-p0-p1", label: "Variante, filtres Pro, P0 et P1 (mobile)", line: true, space: "pro", priorities: ["P0", "P1"], mobileOnly: true },
   { key: "vide-p0-p1", label: "Vide, filtres Perso, P0 et P1", space: "perso", priorities: ["P0", "P1"], today: TODAY.filter((t) => t.title !== TRAIN) },
   { key: "report", label: "Reporter un todo", menuOn: DENTIST, over: reportMenu("Reporter", DENTIST, "12rem", "reporte"), escape: "liste" },
   { key: "tout-reporter", label: "Tout reporter", over: reportMenu("Reporter les 3 todos en retard", "Leur échéance ne change pas.", "7.5rem", "tout-reporte"), escape: "liste" },

@@ -55,13 +55,29 @@ Les todos sont fictifs. La date de référence est le jeudi 14 janvier 2027.
 - Espace : Tout, Pro ou Perso, un seul à la fois.
 - Priorité : « Tout » au départ, ou une ou plusieurs parmi P0, P1 et P2. « Tout » comprend les todos sans priorité. Choisir une priorité quitte « Tout » ; retirer la dernière y revient.
 - P0, P1 et P2 ensemble ne sont pas « Tout » : les todos sans priorité sont masqués, et la phrase du bas le dit.
-- L'espace est une barre, les priorités sont des cases séparées : on voit que plusieurs peuvent être actives. Une priorité choisie prend sa marque habituelle et un trait noir de 2 px ; les autres sont un texte gris, sans marque. « Tout » choisi garde le trait fin de l'espace : il ne filtre rien.
-- La priorité est sous l'espace, sur mobile comme dans la barre latérale. Sur mobile, cette seconde ligne prend 48 px. Chaque case fait au moins 44 px, y compris à 320 px de large.
-- Pour un lecteur d'écran, chaque case dit si elle est choisie, et « Tout » se lit « Tout, avec ou sans priorité ».
+- L'espace est une barre, les priorités sont des cases séparées de 4 px : on voit que plusieurs peuvent être actives. Le tableau ci-dessous donne les tailles et les états.
+- Pour un lecteur d'écran, l'espace est un groupe « Espace affiché », les priorités un groupe « Priorités affichées ». Chaque bouton dit s'il est choisi (`aria-pressed`). Les deux « Tout » ont des noms différents : « Tout, Pro et Perso » et « Tout, avec ou sans priorité ».
 - Le bas de la liste dit combien de todos sont masqués, et combien sont en retard parmi eux : « 10 todos masqués par les filtres, dont 3 en retard. » Avec l'espace seul, la phrase garde son nom : « 5 todos Perso masqués par le filtre, dont 1 en retard. » Avec les trois priorités : « 7 todos sans priorité masqués par le filtre ». Un écran vide à cause des filtres dit la même chose, sous un titre qui nomme les filtres : « Aucun P0 ni P1 en Perso aujourd'hui », ou « Aucun todo avec priorité » pour les trois.
 - « Tout afficher » retire les deux filtres d'un coup.
 - Un geste groupé, comme « Tout reporter », ne touche que les todos affichés.
 - Un todo ouvert dans le détail y reste si on change sa priorité ou son espace. S'il quitte la liste, le message le dit : « Passé en P1, masqué par le filtre », avec « Annuler ».
+
+Place et tailles des deux filtres :
+
+| Largeur | Place | Espace | Priorités |
+| --- | --- | --- | --- |
+| Moins de 375 px | Sous le titre, sur deux lignes séparées de 4 px | Toute la largeur, avec la forme de Pro et Perso, texte de 15 px | Toute la largeur, quatre cases égales de 44 px de haut, texte de 15 px |
+| De 375 à 1023 px | Sous le titre, sur une seule ligne, 8 px entre les deux filtres | La place qui reste, **sans la forme** de Pro et Perso, boutons d'au moins 44 × 44 px, texte de 14 px | Quatre cases de 44 × 44 px à droite, texte de 14 px |
+| À partir de 1024 px | Dans la barre latérale, sur deux lignes séparées de 6 px | Toute la largeur, avec la forme, boutons de 28 px de haut, texte de 13 px | Toute la largeur, quatre cases égales de 30 px de haut, texte de 13 px |
+
+La forme de Pro et Perso ne disparaît que de cette ligne, entre 375 et 1023 px. Elle reste partout ailleurs. Dans un projet, les priorités sont seules et prennent toute la largeur.
+
+| État | Espace | Priorités |
+| --- | --- | --- |
+| Non choisi | Texte `muted-foreground` sur la barre `secondary` | Texte `muted-foreground` sur une case `secondary`, sans la marque ni trait |
+| Choisi | Fond `background`, trait `input` de 1 px, texte `foreground` en 650 | P0, P1, P2 : fond `background`, trait `foreground` de 2 px, marque habituelle. « Tout » : trait `input` de 1 px, texte en 650, car il ne filtre rien |
+
+Dans la barre latérale, `sidebar-accent` remplace `secondary`. P0, P1 et P2 gardent partout le texte de la marque, 12 px en gras ; la taille du tableau est celle de « Tout », Pro et Perso.
 
 ### Aujourd'hui
 
