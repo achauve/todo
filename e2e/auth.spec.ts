@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Request } from "@playwright/test";
 
 import { E2E_ACCOUNT, askForCode, signIn, test } from "./auth";
 import { E2E_EMAIL } from "./auth-env";
@@ -65,6 +65,52 @@ test("signs out: the device closes, and the session ends on the server", async (
 
   await page.goBack();
   await expect(page).toHaveURL("/connexion");
+});
+
+test("stays signed out when a sync still under way answers last", async ({
+  page,
+  context,
+  database,
+  isMobile,
+}) => {
+  await signIn(page, database);
+  await goTo(page, isMobile, "Réglages");
+  await expect(page.getByText(E2E_EMAIL)).toBeVisible();
+  // The server accepts the session, then waits for the todos.
+  await database.query("begin");
+  await database.query("lock table todos in access exclusive mode");
+  const isPull = (request: Request) => request.url().endsWith("/sync/pull");
+  const ended = Promise.race([
+    page.waitForEvent("requestfinished", isPull),
+    page.waitForEvent("requestfailed", isPull),
+  ]);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect
+    .poll(async () => {
+      const { rowCount } = await database.query(
+        "select 1 from pg_locks where relation = 'todos'::regclass and not granted",
+      );
+      return rowCount;
+    })
+    .toBe(1);
+
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Se déconnecter" })
+    .click();
+  await expect(page.getByText("Vous êtes déconnecté.")).toBeVisible();
+  await expect.poll(() => context.cookies()).toEqual([]);
+  const { rows } = await database.query(
+    "select revoked_at from auth_sessions where account_id = $1",
+    [E2E_ACCOUNT],
+  );
+  expect(rows[0].revoked_at).not.toBeNull();
+
+  // Its answer would give the cookie of that session back.
+  await database.query("commit");
+  await ended;
+  expect(await context.cookies()).toEqual([]);
 });
 
 test("signs in again with a sign-out still to confirm, and stays signed in", async ({
