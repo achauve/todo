@@ -4,6 +4,7 @@ import { SCREENS } from "../scripts/screens.mjs";
 
 import { openSignedIn } from "./device";
 import { goTo } from "./navigation";
+import { openOffline } from "./offline";
 import { waitForServiceWorker } from "./service-worker";
 
 const HEADINGS: Record<string, string> = {
@@ -40,7 +41,7 @@ test("every screen opens cold without network, after a single visit", async ({
     // A new page each time, as when the application starts.
     const cold = await context.newPage();
     cold.on("pageerror", (error) => errors.push(error));
-    await cold.goto(path);
+    await openOffline(cold, path);
     await expectScreen(cold, path);
     // The styles come from the device too.
     await expect(cold.getByRole("heading", { level: 1 })).toHaveCSS(
@@ -56,7 +57,7 @@ test("every screen opens cold without network, after a single visit", async ({
 
   // What a screen shows can be in its address.
   const cold = await context.newPage();
-  await cold.goto("/projets?id=42");
+  await openOffline(cold, "/projets?id=42");
   await expect(
     cold.getByRole("heading", { level: 1, name: "Projets" }),
   ).toBeVisible();
@@ -69,7 +70,7 @@ test("a device that is not signed in opens on the sign-in page without network",
   await page.goto("/connexion");
   await waitForServiceWorker(page);
   await context.setOffline(true);
-  await page.goto("/a-venir");
+  await openOffline(page, "/a-venir");
   await expect(page).toHaveURL("/connexion");
   await expect(page.getByLabel("Adresse e-mail")).toBeVisible();
 });
@@ -82,7 +83,7 @@ test("goes from one screen to the next without network, and without loading a pa
   await openSignedIn(page);
   await waitForServiceWorker(page);
   await context.setOffline(true);
-  await page.reload();
+  await openOffline(page);
   await expectScreen(page, "/");
   await page.evaluate(() => Object.assign(window, { samePage: true }));
 
