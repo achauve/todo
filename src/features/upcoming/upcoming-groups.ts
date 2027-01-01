@@ -2,7 +2,6 @@ import { addDays } from "@/lib/dates/civil-date";
 import { formatDay, formatMonth } from "@/lib/dates/format";
 import type { PlacedTodo } from "@/lib/local-db/reads";
 import type { CivilDate } from "@/lib/model/civil-date";
-import { capitalize } from "@/lib/utils";
 
 /** Day by day until then, month by month after. */
 const DAYS = 14;
@@ -14,6 +13,8 @@ export interface UpcomingGroup {
   title: string;
   items: PlacedTodo[];
 }
+
+const capitalize = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 
 function titleOf(key: string, isDay: boolean, today: CivilDate): string {
   if (isDay) {

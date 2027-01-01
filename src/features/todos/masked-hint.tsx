@@ -8,17 +8,15 @@ interface Masked {
   count: number;
   /** The space that does not show. */
   spaceName: string;
-  /** What is left out, in the singular. */
-  noun?: string;
 }
 
 /** « 6 todos Perso masqués » : at the end of a list the filter shortens. */
-export function MaskedHint({ count, spaceName, noun = "todo" }: Masked) {
+export function MaskedHint({ count, spaceName }: Masked) {
   if (count === 0) return null;
   const many = count > 1;
   return (
     <p className="px-4 py-3 text-sm text-muted-foreground lg:px-0 lg:py-2.5 lg:text-[0.8125rem]">
-      {count} {many ? `${noun}s` : noun} {spaceName}{" "}
+      {count} {many ? "todos" : "todo"} {spaceName}{" "}
       {many ? "masqués" : "masqué"} par le filtre.{" "}
       <button
         type="button"
@@ -36,7 +34,6 @@ export function MaskedEmptyState({
   title,
   count,
   spaceName,
-  noun = "todo",
 }: Masked & { title: string }) {
   const many = count > 1;
   return (
@@ -48,7 +45,7 @@ export function MaskedEmptyState({
         </Button>
       }
     >
-      {count} {many ? `${noun}s` : noun} en {spaceName}{" "}
+      {count} {many ? "todos" : "todo"} en {spaceName}{" "}
       {many ? "sont masqués" : "est masqué"} par le filtre.
     </EmptyState>
   );

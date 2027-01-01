@@ -14,7 +14,7 @@ import { screenOf } from "./screen-of";
 
 export interface TodoActions {
   setDone: (todo: Todo, isDone: boolean) => void;
-  /** Back to do, for a waiting or a done todo: says where to find it. */
+  /** Back to do, for a waiting todo: says where to find it. */
   resume: (item: PlacedTodo) => void;
   /** Changes « Prévu le », never the due date. `null` removes it. */
   postpone: (todos: readonly Todo[], date: CivilDate | null) => void;
@@ -49,10 +49,7 @@ export function useTodoActions(today: CivilDate): TodoActions {
           if (!(await setTodoStatus(db, id, "open"))) return;
           const screen = screenOf(item, today);
           showUndo({
-            text:
-              status === "done"
-                ? `Remis à faire${screen ? `, dans ${screen}` : ""}`
-                : `Repris${screen ? `, à retrouver dans ${screen}` : ""}`,
+            text: screen ? `Repris, à retrouver dans ${screen}` : "Repris",
             undo: () => setTodoStatus(db, id, status),
           });
         }),

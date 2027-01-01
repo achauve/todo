@@ -16,7 +16,6 @@ import { formatDay } from "@/lib/dates/format";
 import type { PlacedTodo } from "@/lib/local-db/reads";
 import type { CivilDate } from "@/lib/model/civil-date";
 import type { Project, Space } from "@/lib/model/schema";
-import type { TextRange } from "@/lib/text-search";
 import { cn } from "@/lib/utils";
 
 import { tomorrowOf } from "./postpone";
@@ -101,62 +100,19 @@ function DoneCheckbox({
 /** A longer word, like an address, may break: the mark follows it as it can. */
 const LONGEST_KEPT_WORD = 24;
 
-/** A part of a text, where what the search found is marked. */
-function MarkedText({
-  text,
-  ranges = [],
-  from = 0,
-  to = text.length,
-}: {
-  text: string;
-  ranges?: readonly TextRange[];
-  from?: number;
-  to?: number;
-}) {
-  const parts: ReactNode[] = [];
-  let position = from;
-  for (const range of ranges) {
-    const start = Math.max(range.start, position);
-    const end = Math.min(range.end, to);
-    if (start >= end) continue;
-    parts.push(
-      text.slice(position, start),
-      <mark
-        key={start}
-        className="rounded-[2px] bg-secondary font-semibold text-foreground shadow-[inset_0_-2px_0_var(--foreground)]"
-      >
-        {text.slice(start, end)}
-      </mark>,
-    );
-    position = end;
-  }
-  return (
-    <>
-      {parts}
-      {text.slice(position, to)}
-    </>
-  );
-}
-
 /** The mark of a note stays with the last word: never alone on its line. */
-function TitleWithNote({
-  title,
-  ranges,
-}: {
-  title: string;
-  ranges?: readonly TextRange[];
-}) {
+function TitleWithNote({ title }: { title: string }) {
   const start = title.lastIndexOf(" ") + 1;
   const last = title.slice(start);
   return (
     <>
-      <MarkedText text={title} ranges={ranges} to={start} />
+      {title.slice(0, start)}
       <span
         className={
           last.length <= LONGEST_KEPT_WORD ? "whitespace-nowrap" : undefined
         }
       >
-        <MarkedText text={title} ranges={ranges} from={start} />
+        {last}
         <StickyNote
           aria-hidden="true"
           className="ml-1 inline size-4 stroke-[1.75] align-[-0.125rem] text-muted-foreground"
@@ -178,13 +134,6 @@ export interface Mark {
   label: string;
   text: string;
   isLate?: boolean;
-}
-
-/** What the search found in a todo. */
-export interface FoundText {
-  title: readonly TextRange[];
-  /** The part of the note that holds what the title does not. */
-  excerpt: { text: string; ranges: readonly TextRange[] } | null;
 }
 
 /** A gesture in one click. */
@@ -216,12 +165,6 @@ interface RowProps {
   /** The month of the group, `AAAA-MM`: its dates do not repeat it. */
   month?: string;
   mark?: (item: PlacedTodo) => Mark;
-  found?: (item: PlacedTodo) => FoundText | undefined;
-  /**
-   * Among done todos only: nothing is struck, the dates it had no longer
-   * count, and unticking says where the todo goes back.
-   */
-  isHistory?: boolean;
   quick?: QuickAction;
   /** Null for a screen where the day of a todo does not count. */
   menu?: RowMenu | null;
@@ -235,23 +178,16 @@ function Details({
   impliedDay,
   reminderDay,
   month,
-  isHistory,
   mark,
-}: Pick<
-  RowProps,
-  "item" | "today" | "impliedDay" | "reminderDay" | "month" | "isHistory"
-> & {
+}: Pick<RowProps, "item" | "today" | "impliedDay" | "reminderDay" | "month"> & {
   mark: Mark | undefined;
 }) {
   const write = (date: CivilDate) =>
     formatDay(date, month && date.startsWith(month) ? date : today, "compact");
-  const isInDatedGroup = reminderDay !== undefined || month !== undefined;
   const isDone = todo.status === "done";
-  const dueOn = isHistory ? null : todo.dueOn;
+  const { dueOn } = todo;
   const plannedOn =
-    mark !== undefined || isHistory || todo.plannedOn === impliedDay
-      ? null
-      : todo.plannedOn;
+    mark !== undefined || todo.plannedOn === impliedDay ? null : todo.plannedOn;
   if (!mark && plannedOn === null && dueOn === null && project === null) {
     return null;
   }
@@ -275,10 +211,7 @@ function Details({
           )}
         >
           <Sun aria-hidden="true" className={cn(META_ICON, "lg:hidden")} />
-          <span className="sr-only">Prévu</span>{" "}
-          {plannedOn === today && !isInDatedGroup
-            ? "aujourd’hui"
-            : write(plannedOn)}
+          <span className="sr-only">Prévu</span> {write(plannedOn)}
         </span>
       )}
       {dueOn === null ? null : dueOn === reminderDay ? (
@@ -367,15 +300,12 @@ export function TodoRow({
   reminderDay,
   month,
   mark,
-  found,
-  isHistory = false,
   quick,
   menu = REPORT,
   actions,
 }: RowProps) {
   const { todo, space } = item;
   const isDone = todo.status === "done";
-  const text = found?.(item);
   const postpone = (date: CivilDate | null) => actions.postpone([todo], date);
   const toTomorrow = () => postpone(tomorrowOf(today));
   return (
@@ -392,23 +322,19 @@ export function TodoRow({
         space={space}
         isDone={isDone}
         isWaiting={todo.status === "waiting"}
-        onChange={(next) =>
-          isHistory && !next
-            ? actions.resume(item)
-            : actions.setDone(todo, next)
-        }
+        onChange={(next) => actions.setDone(todo, next)}
       />
       <div className="min-h-11 min-w-0 flex-1 py-2.75 lg:contents">
         <p
           className={cn(
             "wrap-anywhere lg:col-start-2 lg:row-start-1 lg:py-2 lg:pr-4",
-            isDone && !isHistory && "text-muted-foreground line-through",
+            isDone && "text-muted-foreground line-through",
           )}
         >
-          {todo.note === null || text?.excerpt ? (
-            <MarkedText text={todo.title} ranges={text?.title} />
+          {todo.note === null ? (
+            todo.title
           ) : (
-            <TitleWithNote title={todo.title} ranges={text?.title} />
+            <TitleWithNote title={todo.title} />
           )}
         </p>
         <Details
@@ -417,14 +343,8 @@ export function TodoRow({
           impliedDay={impliedDay}
           reminderDay={reminderDay}
           month={month}
-          isHistory={isHistory}
           mark={mark?.(item)}
         />
-        {text?.excerpt ? (
-          <p className="mt-0.5 text-sm/5 wrap-anywhere text-muted-foreground lg:col-[2/-1] lg:-mt-1.5 lg:mb-2 lg:text-[0.8125rem]/4.5">
-            <MarkedText {...text.excerpt} />
-          </p>
-        ) : null}
       </div>
       {isDone ? null : (
         <div className="flex justify-end lg:col-start-6 lg:row-start-1">
