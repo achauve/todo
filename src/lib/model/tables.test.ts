@@ -21,7 +21,7 @@ type Shape = Record<
 /** A value of each type; the text one is free text or one of a closed list. */
 const VALUES: Record<ColumnType, unknown[]> = {
   uuid: ["11111111-1111-4111-8111-111111111111"],
-  text: ["Some text", "pro", "open", "edit"],
+  text: ["Some text", "pro", "open", "edit", "P0"],
   boolean: [true],
   date: ["2026-12-31"],
   timestamp: ["2026-12-31T18:42:00.000Z"],

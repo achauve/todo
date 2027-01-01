@@ -67,6 +67,7 @@ function columnsOf(
           ]),
     ];
   }
+  const priority = todoColumn((todo) => todo.priority);
   return [
     { label: "Titre", text: nameOf },
     { label: "Note", text: todoColumn(({ note }) => note), none: "Aucune" },
@@ -86,6 +87,9 @@ function columnsOf(
       text: todoColumn(({ dueOn }) => day(dueOn)),
       none: "Aucune",
     },
+    ...(isShared(priority)
+      ? []
+      : [{ label: "Priorité", text: priority, none: "Aucune" }]),
   ];
 }
 

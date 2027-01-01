@@ -74,7 +74,7 @@ src/test/            Initialisation de Vitest
 - Tests unitaires à côté du code testé (`*.test.ts`, `*.test.tsx`), avec Testing Library et des requêtes par rôle accessible.
 - Les tests Postgres ouvrent leur base avec `openTestDatabase` (`src/db/testing.ts`).
 - Une migration fusionnée n'est jamais modifiée : en ajouter une nouvelle dans `src/db/migrations/`, avec le numéro qui suit la dernière de `main`.
-- Un écran de todos lit avec `src/lib/local-db/reads.ts` et affiche avec `TodoList`, `TodoGroup` et `TodoRow`. Un geste fait sur une ligne passe par `useTodoActions`, qui affiche « Annuler » (`useUndo`).
+- Un écran de todos lit avec `src/lib/local-db/reads.ts` et affiche avec `TodoList`, `TodoGroup` et `TodoRow`. Les groupes d'Aujourd'hui, d'À venir, de la boîte de réception et d'un projet passent par `byPriority`. Un geste fait sur une ligne passe par `useTodoActions`, qui affiche « Annuler » (`useUndo`).
 - Le détail d'un todo est dans l'adresse de l'écran (`?todo=<id>`) : `openTodo` et `closeTodo` (`src/features/todos/open-todo.ts`), jamais un lien ni un état React. Ce qui disparaît de la liste quand il est ouvert sur ordinateur porte `WITHOUT_DETAIL`.
 - `src/db/` et `src/server/` ne doivent pas être importés depuis le code du navigateur.
 - Connexion ([docs/auth.md](docs/auth.md)) : toute route qui lit ou écrit des données commence par `requireSession` ; toute écriture locale commence par `refuseIfLocked`, dans sa transaction. Aucun e-mail réel en développement ni en test.
@@ -87,6 +87,7 @@ Décrit dans `docs/adr/0001-data-model.md`.
 
 - `src/lib/model/tables.ts` est le catalogue des tables synchronisées. Changer une table se fait dans le catalogue, dans les schémas Zod (`schema.ts`) et dans une migration ; les tests vérifient les trois. Un nouveau cas valide ou refusé s'ajoute à `samples.ts` : il passe par Zod et par Postgres.
 - L'espace et le projet d'un todo se lisent avec `placeOf`, jamais dans `todo.space` ni dans `todo.projectId` seuls : dans un projet, l'espace est celui du projet, et un todo dont le projet est supprimé garde son `projectId` mais n'a plus de projet. Filtrer sur `projectId === null` le ferait disparaître de la boîte de réception.
+- Une colonne ajoutée à une table l'est aussi aux lignes et aux créations en file des appareils, par une nouvelle version de la base locale (`src/lib/local-db/db.ts`) : le serveur refuse pour de bon une création incomplète.
 - Un jour sans heure est un `CivilDate` (`AAAA-MM-JJ`), jamais un `Date`.
 - Identifiants créés sur l'appareil (`newId`). Suppressions logiques uniquement (`deletedAt`). `createdAt`, `updatedAt` et `serverVersion` ne sont écrits que par le serveur.
 - Les écrans lisent et écrivent dans la base locale, jamais dans Postgres.

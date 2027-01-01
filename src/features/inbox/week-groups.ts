@@ -1,5 +1,6 @@
 import { addDays, mondayOf } from "@/lib/dates/civil-date";
 import { localToday } from "@/lib/dates/use-today";
+import { byPriority } from "@/features/todos/by-priority";
 import type { PlacedTodo } from "@/lib/local-db/reads";
 import type { CivilDate } from "@/lib/model/civil-date";
 
@@ -14,7 +15,7 @@ export const notedOn = ({ todo }: PlacedTodo): CivilDate =>
 
 /**
  * The groups of the inbox, by the week a todo was noted in, the last one
- * first. A done todo shows only while it is in `heldIds`: just ticked, it
+ * first. In a week, by priority, then the last one noted first. A done todo shows only while it is in `heldIds`: just ticked, it
  * keeps its place.
  */
 export function groupByWeek(
@@ -40,5 +41,7 @@ export function groupByWeek(
     const day = notedOn(item);
     groups[day >= thisWeek ? 0 : day >= lastWeek ? 1 : 2]!.items.push(item);
   }
-  return groups.filter(({ items }) => items.length > 0);
+  return groups
+    .filter(({ items }) => items.length > 0)
+    .map((group) => ({ ...group, items: byPriority(group.items) }));
 }

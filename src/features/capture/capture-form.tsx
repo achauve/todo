@@ -46,7 +46,8 @@ const SPACE_LABELS: Record<Space, string> = { pro: "Pro", perso: "Perso" };
 
 const PICK =
   "inline-flex min-h-11 min-w-0 flex-auto items-center justify-center gap-1.5 rounded-md border border-input px-2 text-sm font-medium whitespace-nowrap hover:bg-accent aria-expanded:outline-1 aria-expanded:outline-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground lg:min-h-8 lg:flex-none lg:px-2.5 lg:text-[0.8125rem]";
-const PICKS = "flex gap-1.5 px-3 pb-2 lg:px-4";
+// A long date, or an iPhone of 320 px: what does not fit goes to the next line.
+const PICKS = "flex flex-wrap gap-1.5 px-3 pb-2 lg:px-4";
 const NOTICE =
   "mx-3 mb-2 flex min-h-11 items-center gap-2 rounded-md pl-2.5 text-sm/4.5 lg:mx-4 lg:mb-2.5 lg:min-h-8";
 const NOTICE_BUTTON =
@@ -137,9 +138,6 @@ export function CaptureForm({
   // On a Sunday, « Demain » is next Monday too: the first one is marked.
   const pressed = shortcuts.find(({ date }) => date === read.plannedOn);
   const otherDate = pressed === undefined ? read.plannedOn : null;
-  // With its month, a date does not fit in the width of an iPhone.
-  const wraps = (date: CivilDate | null) =>
-    date !== null && date.slice(0, 7) !== today.slice(0, 7) && "flex-wrap";
 
   return (
     <form
@@ -214,11 +212,7 @@ export function CaptureForm({
         ) : null}
       </div>
 
-      <div
-        role="group"
-        aria-label="Prévu le"
-        className={cn(PICKS, wraps(otherDate))}
-      >
+      <div role="group" aria-label="Prévu le" className={PICKS}>
         {shortcuts.map(({ label, name, date }) => (
           <button
             key={label}
@@ -252,12 +246,7 @@ export function CaptureForm({
         </button>
       </div>
 
-      <div
-        className={cn(
-          PICKS,
-          read.project === null ? wraps(read.dueOn) : "flex-wrap",
-        )}
-      >
+      <div className={PICKS}>
         <fieldset className="flex flex-none rounded-lg bg-secondary p-px">
           <legend className="sr-only">Espace</legend>
           {SPACES.map((space) => (

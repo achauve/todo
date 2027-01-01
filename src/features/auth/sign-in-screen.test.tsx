@@ -116,6 +116,32 @@ describe("signing in", () => {
     expect((await readDeviceState(db)).lock).toBe("neverSignedIn");
   });
 
+  it("does not send a refused code again when it is typed again", async () => {
+    const refused = (attemptsLeft: number) => ({
+      status: 400,
+      body: { error: "invalid_code", attemptsLeft },
+    });
+    const { sentTo } = mockRoutes({
+      request: [requested()],
+      verify: [refused(2), refused(1)],
+    });
+    render(<SignInScreen />);
+    await askForCode();
+    await typeCode("123456");
+    expect(await screen.findByRole("alert")).toHaveTextContent("2 essais");
+    await typeCode("12345");
+    await typeCode("123456");
+    expect(screen.getByRole("button", { name: "Se connecter" })).toBeDisabled();
+    await typeCode("654321");
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("1 essai."),
+    );
+    expect(sentTo("verify")).toMatchObject([
+      { code: "123456" },
+      { code: "654321" },
+    ]);
+  });
+
   it.each([
     [{ status: 400, body: { error: "invalid_email" } }, /adresse e-mail/],
     [

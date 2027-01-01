@@ -70,3 +70,28 @@ it("shows a done todo only while it was just ticked", () => {
   expect(read([done])).toEqual([]);
   expect(read([done], TODAY, [done.todo.id])).toHaveLength(1);
 });
+
+it("puts the priorities first in each day and each month", () => {
+  const ticked = todo("P1 ticked", "2027-01-15", null, {
+    priority: "P1",
+    status: "done",
+  });
+  expect(
+    read(
+      [
+        todo("planned", "2027-01-15"),
+        todo("P2 due", null, "2027-01-15", { priority: "P2" }),
+        ticked,
+        todo("P0 the day after", "2027-01-16", null, { priority: "P0" }),
+        todo("early February", "2027-02-02"),
+        todo("P0 late February", "2027-02-20", null, { priority: "P0" }),
+      ],
+      TODAY,
+      [ticked.todo.id],
+    ),
+  ).toEqual([
+    ["Demain, vendredi 15 janvier", "P1 ticked", "P2 due", "planned"],
+    ["Samedi 16 janvier", "P0 the day after"],
+    ["Février", "P0 late February", "early February"],
+  ]);
+});
