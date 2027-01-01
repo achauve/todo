@@ -1,5 +1,5 @@
 /* Détail d'un todo, projets et conflits (ticket #4). */
-import { DONE, LATE, PROJECTS, SPACES, TODAY, build, prio, priorityOptions, cols, confirm, emptyState, FILTERS, filterKey, icon, isShown, list, maskedHint, maskedText, noneOf, plural, reportMenu, row, scrim, shape, shell, spacePicker } from "./commun.mjs";
+import { BUSY_TODAY, DONE, LATE, PROJECTS, SPACES, TODAY, build, prio, priorityOptions, cols, confirm, emptyState, FILTERS, filterKey, icon, isShown, list, maskedHint, maskedText, noneOf, plural, reportMenu, row, scrim, shape, shell, spacePicker } from "./commun.mjs";
 import { ALL, LONG, SHORT, noteField } from "./note.mjs";
 
 /* -------------------------------------------------------- Détail d'un todo */
@@ -8,7 +8,7 @@ const REPORT = "Relire le compte rendu du comité";
 const LONG_TITLE = "Préparer la présentation des résultats du premier trimestre pour le comité de direction, avec les chiffres revus par Nadia";
 
 const STATES = [["open", "À faire"], ["waiting", "En attente"], ["done", "Fait"]];
-function detail({ key, hidden, title = REPORT, space = "pro", project = "Budget 2027", plan = "mer. 13 janvier", late = true, due = "", priority = "", note = SHORT, editing = false, write = "note", read = "detail", state = "open", noted = "lun. 4 janvier", over = "", message = "", undo = "detail", escape = "aujourdhui.html?vue=liste", menuOpen = "" }) {
+function detail({ key, hidden, title = REPORT, space = "pro", project = "Budget 2027", plan = "mer. 13 janvier", late = true, due = "", priority = "", note = SHORT, editing = false, write = "note", read = "detail", state = "open", noted = "lun. 4 janvier", over = "", message = "", undo = "detail", escape = "aujourdhui.html?vue=liste", menuOpen = "", lateItems = LATE, todayItems = TODAY, list: listKey = "" }) {
   const field = (name, ic, label, value, to, tone = "") => `<button type="button" class="prop" ${to ? `data-aller="${to}"` : ""} aria-haspopup="menu" aria-expanded="${menuOpen === name}">${icon(ic)}<span class="prop__label">${label}</span><span class="prop__value ${value ? tone : "is-empty"}">${value || "Ajouter"}</span></button>`;
   const go = { open: "detail", waiting: "attente", done: "aujourdhui.html?vue=coche" };
   const aside = `<section class="detail${editing ? " detail--writing" : ""}" aria-label="Détail du todo">
@@ -29,16 +29,17 @@ function detail({ key, hidden, title = REPORT, space = "pro", project = "Budget 
     ${noteField({ note, editing, write, read, title })}
     <p class="detail__foot">${state === "waiting" ? "En attente depuis aujourd'hui. " : ""}Noté ${noted}.</p>
   </section>`;
-  const draw = (t, isLate) => row(t, { late: isLate, cls: t.title === REPORT && title === REPORT ? "row--active" : "" });
+  const draw = (t, isLate) => row(t, { late: isLate, cls: t.title === title ? "row--active" : "" });
   // La liste se retrie dès que la priorité change : P0 en tête, P1 derrière l'autre P1, P2 avant le reste.
-  const others = LATE.filter((t) => t.title !== REPORT);
+  const others = lateItems.filter((t) => t.title !== REPORT);
   const mine = { ...LATE.find((t) => t.title === REPORT), priority };
   const at = { P0: 0, P1: 1, P2: 1 }[priority] ?? others.length;
-  const late2 = state === "waiting" ? others : [...others.slice(0, at), mine, ...others.slice(at)];
-  const body = `${cols("", "", "Échéance")}
-    <section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>${late2.length}</span></h2></div>${list(late2.map((t) => draw(t, true)))}</section>
-    <section class="group" aria-label="Aujourd'hui"><div class="group__head"><h2>Aujourd'hui <span>${TODAY.length}</span></h2></div>${list(TODAY.map((t) => draw(t, false)))}</section>`;
-  return shell({ key, hidden, over, message, undo, escape, aside, body, current: "today", title: "Aujourd'hui", sub: "jeudi 14 janvier", count: late2.length + TODAY.length });
+  const late2 = state === "waiting" || !lateItems.length ? others : [...others.slice(0, at), mine, ...others.slice(at)];
+  const body = `${cols("Projet", "Prévu", "Échéance")}
+    ${late2.length ? `<section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>${late2.length}</span></h2></div>${list(late2.map((t) => draw(t, true)))}</section>` : ""}
+    <section class="group" aria-label="Aujourd'hui"><div class="group__head"><h2>Aujourd'hui <span>${todayItems.length}</span></h2></div>${list(todayItems.map((t) => draw(t, false)))}</section>`;
+  const html = shell({ key, hidden, over, message, undo, escape, aside, body, current: "today", title: "Aujourd'hui", sub: "jeudi 14 janvier", count: late2.length + todayItems.length });
+  return listKey ? html.replaceAll("aujourdhui.html?vue=liste", `aujourdhui.html?vue=${listKey}`).replaceAll("detail.html?vue=detail", key) : html;
 }
 const detailPriority = (current) => `${scrim(current ? `priorite-${current.toLowerCase()}` : "detail", "scrim--menu")}
   <div class="sheet sheet--menu sheet--detail" role="menu" aria-label="Priorité" style="--menu-top:16.25rem">
@@ -53,6 +54,8 @@ const detailProjects = `${scrim("detail", "scrim--menu")}
   </div>`;
 const detailPage = build("Détail d'un todo", "detail.html", [
   { key: "detail", label: "Détail" },
+  { key: "liste-courte", label: "À côté d'une liste courte", list: "courte", lateItems: [], todayItems: TODAY.slice(0, 3), title: TODAY[1].title, space: "perso", project: "Vacances", plan: "jeu. 14 janvier", late: false, due: "mer. 20 janvier", priority: "P1", desktopOnly: true },
+  { key: "liste-longue", label: "À côté d'une liste longue, note longue", list: "longue", todayItems: BUSY_TODAY, note: LONG, write: "note-longue-ecriture", desktopOnly: true },
   { key: "simple", label: "Titre seul, note vide", title: "Répondre à Karim sur les horaires du support", project: "", plan: "jeu. 14 janvier", late: false, note: "", noted: "hier", write: "note-vide" },
   { key: "note", label: "Note courte, en écriture", editing: true, escape: "detail" },
   { key: "note-vide", label: "Note vide, en écriture", title: "Répondre à Karim sur les horaires du support", project: "", plan: "jeu. 14 janvier", late: false, note: "", noted: "hier", editing: true, read: "simple", escape: "simple" },
@@ -193,9 +196,9 @@ const CONFLICTS = [
 ];
 function conflicts({ key, hidden, items = CONFLICTS, message, empty }) {
   const body = empty ? emptyState(empty) : `<p class="hint">Deux appareils ont modifié la même chose sans se voir. Rien n'a été écrasé : choisissez quoi garder, quand vous voulez.</p>
-    ${items.map((c) => `<section class="conflict" aria-label="${c.kind} : ${c.title}"><h2>${shape(c.space, true)}${c.title}</h2><p class="conflict__kind">${c.kind}${c.help ? `. ${c.help}` : ""}</p>
+    <div class="conflicts">${items.map((c) => `<section class="conflict" aria-label="${c.kind} : ${c.title}"><h2>${shape(c.space, true)}${c.title}</h2><p class="conflict__kind">${c.kind}${c.help ? `. ${c.help}` : ""}</p>
       <div class="versions">${c.versions.join("")}</div>
-      <button type="button" class="btn btn--ghost btn--start" data-aller="resolu">${c.both || c.remove}</button></section>`).join("\n")}`;
+      <button type="button" class="btn btn--ghost btn--start" data-aller="resolu">${c.both || c.remove}</button></section>`).join("\n")}</div>`;
   return shell({ key, hidden, message, current: "conflicts", title: "Conflits à trier", body, conflicts: empty ? 0 : items.length, noFilter: true });
 }
 const conflictsPage = build("Conflits", "conflits.html", [

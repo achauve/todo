@@ -56,6 +56,29 @@ export const DONE = [
   { title: "Déposer le colis", space: "perso" },
   { title: "Publier l'annonce du poste de développeur", space: "pro", project: "Recrutement" },
 ];
+// Une vraie grosse journée, pour juger une liste longue.
+const todo = (title, space, project = "", due = "") => ({ title, space, project, due });
+export const BUSY_TODAY = [
+  ...TODAY,
+  todo("Mettre à jour le planning des congés de l'équipe", "pro", "Recrutement", "ven. 22"),
+  todo("Relire l'annonce du poste de comptable", "pro", "Recrutement"),
+  todo("Commander les étagères du placard", "perso", "Travaux cuisine", "sam. 23"),
+  todo("Appeler la mairie pour le renouvellement du passeport", "perso", "Administratif", "jeu. 28"),
+  todo("Chiffrer l'hébergement du nouveau site", "pro", "Refonte du site", "mar. 19"),
+  todo("Envoyer le compte rendu de la réunion de mardi", "pro", "Budget 2027"),
+  todo("Choisir une date pour l'atelier de février", "pro"),
+  todo("Comparer les locations près de la mer", "perso", "Vacances", "dim. 31"),
+  todo("Corriger les liens cassés de la page Services", "pro", "Refonte du site"),
+  todo("Rendre les livres à la bibliothèque", "perso"),
+  todo("Vérifier les factures en attente de paiement", "pro", "Budget 2027", "lun. 25"),
+  todo("Prendre des nouvelles de Paul", "perso"),
+  todo("Demander les accès à l'outil de statistiques", "pro", "Refonte du site"),
+  todo("Inscrire Inès au cours de natation", "perso", "", "ven. 29"),
+  todo("Préparer les questions de l'entretien de jeudi", "pro", "Recrutement", "jeu. 21"),
+  todo("Mesurer le plan de travail", "perso", "Travaux cuisine"),
+  todo("Classer les reçus de décembre", "perso", "Administratif"),
+  todo("Répondre à l'enquête du service informatique", "pro"),
+];
 export const INBOX = { tout: 4, pro: 1, perso: 3 };
 export const WAITING = { tout: 3, pro: 2, perso: 1 };
 
@@ -162,9 +185,9 @@ export const dock = (space, current, count, priorities = []) => {
 
 // La coque d'un écran. `over` : panneau posé par-dessus, le fond devient inerte. `aside` : détail,
 // à côté de la liste sur desktop, à sa place sur mobile. `conflicts` : nombre de conflits à trier. `gone` : projet retiré de la barre latérale.
-export function shell({ key, current, space = "tout", title, sub = "", count, body, message = "", over = "", hidden = true, escape = "", header = "", noDock = false, aside = "", undo, conflicts = 0, noFilter = false, gone = "", priorities = [] }) {
+export function shell({ key, current, space = "tout", title, sub = "", count, body, message = "", over = "", hidden = true, escape = "", header = "", noDock = false, aside = "", undo, conflicts = 0, noFilter = false, gone = "", priorities = [], centered = false }) {
   return `<div data-ecran="${key}" ${hidden ? "hidden" : ""} data-nouveau="saisie.html?vue=vide" ${escape ? `data-echap="${escape}"` : ""}>
-  <div class="app${aside ? " app--split" : ""}" ${over ? "inert" : ""}>
+  <div class="app${aside ? " app--split" : ""}${centered ? " app--centered" : ""}" ${over ? "inert" : ""}>
   ${sidebar(space, current, count, conflicts, gone, priorities)}
   <main class="main">
     ${header || `<header class="top"><h1>${title}${sub ? ` <span>${sub}</span>` : ""}</h1>
