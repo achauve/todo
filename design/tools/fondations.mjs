@@ -1,5 +1,5 @@
 /* Page des fondations : couleurs, typographie, composants et états. */
-import { write, LATE, TODAY, DONE, check, row, filter, page } from "./commun.mjs";
+import { write, prio, LATE, TODAY, DONE, check, row, filter, page } from "./commun.mjs";
 /* ------------------------------------------------------------- Fondations */
 
 const COLORS = [
@@ -54,6 +54,7 @@ ${[[4, "Icône et texte"], [8, "Entre deux contrôles"], [12, "Bords des panneau
 ${demo("Bouton principal : repos, survol, focus, désactivé", `<div><button class="btn btn--primary">Ajouter</button><button class="btn btn--primary is-hover">Ajouter</button><button class="btn btn--primary is-focus">Ajouter</button><button class="btn btn--primary" disabled>Ajouter</button></div>`)}
 ${demo("Boutons secondaire et discret : repos, survol", `<div><button class="btn btn--outline">Voir À venir</button><button class="btn btn--outline is-hover">Voir À venir</button><button class="btn btn--ghost">Tout reporter</button><button class="btn btn--ghost is-hover">Tout reporter</button></div>`)}
 ${demo("Choix de date : libre, choisi", `<div><button class="pick" aria-pressed="false">Demain</button><button class="pick" aria-pressed="true">Demain</button></div>`)}
+${demo("Priorité : P0 pleine, P1 au trait noir, P2 au trait gris, rien sinon", `<div>${prio("P0")}${prio("P1")}${prio("P2")}</div>`)}
 <div class="demo demo--wide"><p>Ligne : à faire, échéance du jour, en retard, focus clavier, faite</p><div>
 ${row({ title: "Acheter une ampoule pour l'entrée", space: "perso" })}${row(T)}${row(LATE[0], { late: true })}${row(TODAY[4], { cls: "row--focus" })}${row(DONE[0], { done: true })}</div></div>
 </div>

@@ -14,6 +14,7 @@ export const ICONS = {
   "check": '<path d="M20 6 9 17l-5-5"/>',
   "x": '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   "chevron-right": '<path d="m9 18 6-6-6-6"/>',
+  "chevrons-up": '<path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/>',
   "chevron-down": '<path d="m6 9 6 6 6-6"/>',
   "undo-2": '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/>',
   "calendar-arrow-down": '<path d="m15 18 3 3v-6"/><path d="M16 2v3"/><path d="m18 21 3-3"/><path d="M21 12.343V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7.37"/><path d="M3 9h18"/><path d="M8 2v3"/>',

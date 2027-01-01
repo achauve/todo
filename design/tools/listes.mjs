@@ -85,8 +85,8 @@ const INTERVIEW = "Préparer l'entretien de Léa";
 // `mark` : le todo est là pour son échéance ; il figure aussi à son jour prévu, s'il en a un.
 const UPCOMING = [
   ["Demain", "vendredi 15 janvier", [
-    { title: "Appeler Paul", space: "pro" },
     { title: "Relancer l'imprimeur pour le devis", space: "pro", project: "Refonte du site", plan: "lun. 11", mark: true, late: true },
+    { title: "Appeler Paul", space: "pro" },
   ]],
   ["Samedi 16 janvier", "", [{ title: "Choisir le carrelage", space: "perso", project: "Travaux cuisine", note: true }]],
   ["Lundi 18 janvier", "", [
@@ -110,8 +110,8 @@ const UPCOMING = [
 ];
 function upcoming({ key, hidden, space = "tout", days = UPCOMING, moved, menuOn, over, message, empty, escape }) {
   const shown = days.map(([day, date, items]) => [day, date, [
-    ...(moved && day === "Demain" ? [{ title: INTERVIEW, space: "pro", project: "Recrutement" }] : []),
     ...items.filter((t) => !(moved && t.title === INTERVIEW)),
+    ...(moved && day === "Demain" ? [{ title: INTERVIEW, space: "pro", project: "Recrutement" }] : []),
   ].filter(visible(space))]).filter(([, , items]) => items.length);
   const all = new Set(days.flatMap(([, , items]) => items.filter((t) => !visible(space)(t)).map((t) => t.title)));
   const draw = (t) => row(t, { late: t.late, quick: null, menu: "changer", menuOpen: menuOn === t.title && !t.mark, checkTo: "liste", extra: t.mark ? `<span class="m-due is-mark">${icon("flag")}<span class="only-mobile">Échéance</span><span class="only-desktop">ce jour</span></span>` : "" });

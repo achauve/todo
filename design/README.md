@@ -1,6 +1,6 @@
 # Design
 
-Design system et maquettes : Aujourd'hui et saisie rapide (ticket #2), Boîte de réception, À venir, En attente, Terminés et recherche (ticket #3), détail, Projets, conflits, connexion, réglages et raccourcis (ticket #4). Les maquettes sont du HTML et du CSS statiques : ni build, ni réseau.
+Design system et maquettes : Aujourd'hui et saisie rapide (ticket #2), Boîte de réception, À venir, En attente, Terminés et recherche (ticket #3), détail, Projets, conflits, connexion, réglages et raccourcis (ticket #4), priorités (ticket #66). Les maquettes sont du HTML et du CSS statiques : ni build, ni réseau.
 
 ## Ouvrir les maquettes
 
@@ -9,13 +9,13 @@ Double-cliquez sur [`mockups/index.html`](mockups/index.html) : tous les écrans
 | Fichier | Contenu |
 | --- | --- |
 | [`mockups/aujourdhui.html`](mockups/aujourdhui.html) | Liste, filtre, report, cocher et annuler, états vides |
-| [`mockups/saisie.html`](mockups/saisie.html) | Saisie rapide : dates, projet, date reconnue dans le titre |
+| [`mockups/saisie.html`](mockups/saisie.html) | Saisie rapide : dates, priorité, projet, date reconnue dans le titre |
 | [`mockups/boite.html`](mockups/boite.html) | Boîte de réception : dater, ranger dans un projet |
 | [`mockups/a-venir.html`](mockups/a-venir.html) | À venir : jour par jour, changer le jour |
 | [`mockups/en-attente.html`](mockups/en-attente.html) | En attente : ancienneté, reprendre |
 | [`mockups/termines.html`](mockups/termines.html) | Terminés : historique, remettre à faire |
 | [`mockups/recherche.html`](mockups/recherche.html) | Recherche dans les titres et les notes |
-| [`mockups/detail.html`](mockups/detail.html) | Détail d'un todo : état, dates, espace, projet, note, suppression |
+| [`mockups/detail.html`](mockups/detail.html) | Détail d'un todo : état, dates, priorité, espace, projet, note, suppression |
 | [`mockups/projets.html`](mockups/projets.html) | Projets : liste, création, modification, archivage, suppression |
 | [`mockups/conflits.html`](mockups/conflits.html) | Conflits de synchronisation à trier |
 | [`mockups/connexion.html`](mockups/connexion.html) | Connexion par code, session expirée, appareil déconnecté |
@@ -57,9 +57,20 @@ Les todos sont fictifs. La date de référence est le jeudi 14 janvier 2027.
 ### Aujourd'hui
 
 - L'écran montre les todos prévus aujourd'hui ou avant, et ceux dont l'échéance est aujourd'hui ou dépassée. Les todos en attente n'y sont pas.
-- « En retard » regroupe les todos prévus avant aujourd'hui, du plus ancien au plus récent. Une échéance dépassée y place aussi le todo.
-- Le groupe du jour est trié par échéance la plus proche, puis par ordre d'ajout.
+- « En retard » regroupe les todos prévus avant aujourd'hui, par priorité, puis du plus ancien au plus récent. Une échéance dépassée y place aussi le todo.
+- Le groupe du jour est trié par priorité, puis par échéance la plus proche, puis par ordre d'ajout.
 - Sur mobile, le soleil indique « prévu le » et le drapeau l'échéance. Les lecteurs d'écran lisent les mots.
+
+### Priorité
+
+- P0, P1 ou P2. Aucune par défaut, et rien ne s'affiche dans ce cas.
+- La marque est devant le titre, sur toutes les listes : P0 pleine, P1 au trait noir, P2 au trait gris. Le texte suffit à la lire. Elle n'a pas de couleur, pour ne pas se confondre avec le retard ni avec Pro et Perso.
+- Dans chaque groupe, P0 passe avant P1, puis P2, puis le reste. À priorité égale, l'ordre décrit pour chaque écran s'applique. Les groupes ne changent pas.
+- Une même liste sert à choisir, changer et retirer : P0, P1, P2, « Sans priorité ».
+- Un todo fait garde sa marque, en gris.
+- Dans la saisie sur mobile, c'est une case de 44 px à la suite de « Échéance ». Pour lui faire de la place, « Projet » et « Échéance » perdent leur icône tant que rien n'est choisi.
+- Le mot `p0`, `p1` ou `p2`, en majuscule ou en minuscule, est reconnu dans le titre comme une date. « Ignorer » garde dans le titre tous les mots reconnus.
+- Dans le détail, la liste se retrie dès le choix, et le todo ouvert reste sélectionné.
 
 ### Boîte de réception
 

@@ -1,5 +1,5 @@
 /* Écran Aujourd'hui et saisie rapide (ticket #2). */
-import { write, icon, shape, SPACES, DENTIST, CANTEEN, LATE, TODAY, DONE, row, list, shell, emptyState, cols, maskedHint, vues, doneGroup, scrim, reportMenu, plusSheet, keyboard, calendar, projectPicker, page } from "./commun.mjs";
+import { write, prio, priorityOptions, icon, shape, SPACES, DENTIST, TRAIN, LATE, TODAY, DONE, row, list, shell, emptyState, cols, maskedHint, vues, doneGroup, scrim, reportMenu, plusSheet, keyboard, calendar, projectPicker, page } from "./commun.mjs";
 /* ------------------------------------------------------------------- Écran */
 
 function screen({ key, space = "tout", late = LATE, today = TODAY, done = DONE, doneOpen = false, checked, swiped, menuOn, focused, empty, message = "", over = "", hidden = true, escape = "" }) {
@@ -28,11 +28,13 @@ function screen({ key, space = "tout", late = LATE, today = TODAY, done = DONE, 
   });
 }
 
-function capture({ title = "", found = "", plan = "today", date = "", space = "pro", project = "", due = "", under = "keys" }) {
+function capture({ title = "", found = "", plan = "today", date = "", space = "pro", project = "", due = "", priority = "", under = "keys" }) {
   const pick = (label, on, to = "") => `<button type="button" class="pick" aria-pressed="${on}" ${to ? `data-aller="${to}"` : ""}>${label}</button>`;
   // Un projet choisi prend sa propre ligne sur mobile : son nom n'est jamais coupé.
-  const projectButton = `<button type="button" class="pick${project ? " pick--project" : ""}" aria-expanded="${under === "projects"}" data-aller="projet">${icon("folder", "icon--sm")}<span>${project || "Projet"}</span></button>`;
-  const dueButton = `<button type="button" class="pick pick--due" aria-pressed="${!!due}">${icon("flag", "icon--sm")}<span>${due || "Échéance"}</span></button>`;
+  const projectButton = `<button type="button" class="pick${project ? " pick--project" : " pick--bare"}" aria-expanded="${under === "projects"}" data-aller="projet">${icon("folder", "icon--sm")}<span>${project || "Projet"}</span></button>`;
+  const dueButton = `<button type="button" class="pick pick--due${due ? "" : " pick--bare"}" aria-pressed="${!!due}">${icon("flag", "icon--sm")}<span>${due || "Échéance"}</span></button>`;
+  // Sur mobile, une case de 44 px : la marque choisie, ou un « P » en pointillé.
+  const priorityButton = `<button type="button" class="pick pick--prio" aria-label="Priorité : ${priority || "aucune"}" aria-expanded="${under === "priority"}" data-aller="priorite">${prio(priority) || `<span class="prio prio--none">P</span>`}<span class="only-desktop">Priorité</span></button>`;
   return `${scrim("aujourdhui.html?vue=liste")}
   <div class="sheet capture${under === "cal" ? " capture--cal" : ""}" role="dialog" aria-modal="true" aria-label="Ajouter un todo">
     <div class="capture__line">
@@ -48,14 +50,21 @@ function capture({ title = "", found = "", plan = "today", date = "", space = "p
     </div>
     <div class="picks">
       <div class="spaces" role="radiogroup" aria-label="Espace">${["pro", "perso"].map((s) => `<button type="button" role="radio" aria-checked="${space === s}">${shape(s, space === s)}${SPACES[s]}</button>`).join("")}</div>
-      ${project ? dueButton + projectButton : projectButton + dueButton}
+      ${project ? dueButton + priorityButton + projectButton : projectButton + dueButton + priorityButton}
     </div>
-    ${{ keys: keyboard, cal: calendar, projects: projectPicker }[under]}
+    ${{ keys: keyboard, cal: calendar, projects: projectPicker, priority: priorityPicker(priority) }[under]}
     <p class="capture__foot"><span><kbd>Entrée</kbd>Ajouter</span><span><kbd>Tab</kbd>Champ suivant</span><span><kbd>Échap</kbd>Fermer</span></p>
   </div>`;
 }
+const priorityPicker = (current) => `<div class="under" role="listbox" aria-label="Priorité"><h3>Priorité</h3>${priorityOptions(current, (p) => (p ? `priorite-${p.toLowerCase()}` : "titre"), "option").replaceAll("aria-checked", "aria-selected")}</div>`;
 const found = (text, action = "Ignorer", to = "refusee") => `<div class="found" role="status">${icon("calendar-days", "icon--sm")}<span>${text}</span><button type="button" data-aller="${to}">${action}</button></div>`;
 
+const LONG_LATE = [
+  { title: "Envoyer au comité de direction la présentation des résultats du premier trimestre, avec les chiffres revus par Nadia", space: "pro", project: "Refonte du site", plan: "mar. 12", due: "aujourd'hui", priority: "P0", note: true },
+  { title: "Demander les trois devis pour la cuisine et les comparer avant le rendez-vous avec l'artisan", space: "perso", project: "Travaux cuisine", plan: "lun. 11", due: "ven. 15", priority: "P1" },
+  { title: "Trier les photos de l'atelier et envoyer la sélection à toutes les personnes présentes", space: "pro", project: "Recrutement", plan: "ven. 8", due: "lun. 18", priority: "P2" },
+  { title: "Relire le compte rendu du comité et noter les points à reprendre à la prochaine réunion", space: "pro", project: "Budget 2027", plan: "jeu. 7", due: "ven. 15" },
+];
 export const TODAY_VIEWS = [
   { key: "liste", label: "Tout" },
   { key: "pro", label: "Filtre Pro", space: "pro" },
@@ -65,7 +74,8 @@ export const TODAY_VIEWS = [
   { key: "reporte", label: "Reporté", late: LATE.filter((t) => t.title !== DENTIST), message: "Reporté à demain, ven. 15" },
   { key: "tout-reporte", label: "Tous reportés", late: [], message: "3 todos reportés à demain, ven. 15" },
   { key: "glisse", label: "Glisser (mobile)", swiped: DENTIST, mobileOnly: true },
-  { key: "coche", label: "Coché", checked: CANTEEN, message: `Fait : ${CANTEEN}` },
+  { key: "coche", label: "Coché", checked: TRAIN, message: `Fait : ${TRAIN}` },
+  { key: "long", label: "Titre long, avec priorité, retard, échéance et projet", late: LONG_LATE, today: TODAY.slice(0, 4) },
   { key: "faits", label: "Faits dépliés", doneOpen: true },
   { key: "vide", label: "Vide, rien de prévu", late: [], today: [], done: [], empty: { title: "Rien de prévu aujourd'hui", text: "Prochain todo : lundi 18 janvier, « Préparer l'entretien de Léa ».", action: `<button type="button" class="btn btn--outline" data-aller="a-venir.html?vue=liste">Voir À venir</button>` } },
   { key: "fini", label: "Vide, tout est fait", late: [], today: [], empty: { full: true, title: "Tout est fait", text: "3 todos terminés aujourd'hui.", action: "" } },
@@ -79,9 +89,15 @@ export const CAPTURE_VIEWS = [
   { key: "annee", label: "Date d'une autre année", c: { title: "Renouveler le passeport <mark>12 mars 2028</mark>", plan: "date", date: "12 mars 2028", space: "perso", found: found("Prévu dimanche 12 mars 2028") } },
   { key: "refusee", label: "Date ignorée", c: { title: "Appeler Paul demain" } },
   { key: "echeance", label: "Échéance reconnue", c: { title: "Envoyer le devis <mark>avant vendredi</mark>", due: "ven. 15", found: found("Échéance vendredi 15 janvier") } },
+  { key: "priorite", label: "Choix de la priorité", c: { title: "Appeler Paul", under: "priority" } },
+  { key: "priorite-p0", label: "Priorité P0", c: { title: "Appeler Paul", priority: "P0" }, skip: true },
+  { key: "priorite-p1", label: "Priorité choisie", c: { title: "Appeler Paul", priority: "P1" } },
+  { key: "priorite-p2", label: "Priorité P2", c: { title: "Appeler Paul", priority: "P2" }, skip: true },
+  { key: "priorite-reconnue", label: "Priorité et date reconnues", c: { title: "Appeler Paul <mark>demain</mark> <mark>p1</mark>", plan: "tomorrow", priority: "P1", found: found("Prévu demain, ven. 15 janvier. Priorité P1", "Ignorer", "priorite-ignoree") } },
+  { key: "priorite-ignoree", label: "Priorité et date ignorées", c: { title: "Appeler Paul demain p1" }, skip: true },
   { key: "projet", label: "Choix du projet", c: { title: "Appeler Paul", project: "Budget 2027", under: "projects" } },
   { key: "date", label: "Choix d'une date", c: { title: "Appeler Paul", plan: "date", date: "jeu. 21", under: "cal" } },
-  { key: "complet", label: "Tout rempli", c: { title: "Appeler Paul", plan: "week", project: "Budget 2027", due: "ven. 22" } },
+  { key: "complet", label: "Tout rempli", c: { title: "Appeler Paul", plan: "week", project: "Budget 2027", due: "ven. 22", priority: "P1" } },
   { key: "projet-long", label: "Projet au nom long", c: { title: "Appeler Paul", project: "Rénovation de la maison de campagne", space: "perso", due: "ven. 22" } },
   { key: "ajoute", label: "Ajouté, saisie suivante", c: { found: found("Ajouté pour demain : Appeler Paul", "Annuler", "reconnue").replace('class="found"', 'class="found found--added"').replace("#i-calendar-days", "#i-check") } },
 ];
