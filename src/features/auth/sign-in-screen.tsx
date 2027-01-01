@@ -377,7 +377,12 @@ function CodeStep({
                 .replace(/\D/g, "")
                 .slice(0, CODE_LENGTH);
               setCode(digits);
-              if (digits.length === CODE_LENGTH && digits !== code && !isBusy) {
+              if (
+                digits.length === CODE_LENGTH &&
+                digits !== code &&
+                digits !== refusedCode &&
+                !isBusy
+              ) {
                 check(digits);
               }
             }}

@@ -187,7 +187,7 @@ test("adds to the list of the day, over its message and not over its menu", asyn
   ).toBeVisible();
 });
 
-test("shows the whole name of the project on an iPhone", async ({
+test("shows the dates and the name of the project whole on an iPhone", async ({
   page,
   isMobile,
 }) => {
@@ -203,9 +203,16 @@ test("shows the whole name of the project on an iPhone", async ({
   await panel.getByRole("button", { name }).click();
   const chosen = panel.getByRole("button", { name: `Projet : ${name}` });
   const due = panel.getByRole("button", { name: "Échéance" });
+  const dates = panel.getByRole("group", { name: "Prévu le" });
   for (const width of [375, 320]) {
     await page.setViewportSize({ width, height: 667 });
     await expect(chosen.locator("svg")).toBeVisible();
+    for (const button of await dates.getByRole("button").all()) {
+      expect(
+        await button.evaluate((box) => box.scrollWidth - box.clientWidth),
+        `${await button.innerText()} at ${width} px`,
+      ).toBe(0);
+    }
     const box = (await chosen.boundingBox())!;
     const above = (await due.boundingBox())!;
     expect(box.y).toBeGreaterThanOrEqual(above.y + above.height);
