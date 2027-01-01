@@ -387,7 +387,7 @@ const MATCH_ICONS = {
 const WORDS = new Intl.ListFormat("fr");
 
 const matchText = (match: TitleMatch, today: CivilDate): string => {
-  if (match.kind === "priority") return `Priorité ${match.priority}`;
+  if (match.kind === "priority") return `Priorité\u00a0${match.priority}`;
   const { kind, date } = match;
   if (kind === "due") return `Échéance ${formatDay(date, today)}`;
   const relative = relativeDay(date, today);

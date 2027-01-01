@@ -97,7 +97,7 @@ it("answers to the arrows as soon as the todos show", async () => {
 });
 
 it("answers while the menu that was closed leaves", async () => {
-  const release = keepClosedPanels();
+  keepClosedPanels();
   const [read] = await show([{ title: "Un" }]);
   press("ArrowDown");
   press("r");
@@ -113,7 +113,6 @@ it("answers while the menu that was closed leaves", async () => {
   await waitFor(async () =>
     expect(await read!()).toMatchObject({ status: "waiting" }),
   );
-  release();
 });
 
 it("undoes with Z as soon as the message shows", async () => {
