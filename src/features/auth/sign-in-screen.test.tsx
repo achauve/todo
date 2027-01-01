@@ -32,7 +32,10 @@ beforeEach(async () => {
   router.replace.mockClear();
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 async function askForCode(address = EMAIL) {
   fireEvent.change(await screen.findByLabelText("Adresse e-mail"), {
@@ -231,6 +234,60 @@ describe("on a device that is not open", () => {
         revocationPending: false,
       }),
     );
+  });
+
+  it("asks again by itself once the server refused, less and less often", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await openDevice(db, EMAIL);
+    await signOutDevice(db);
+    const refused = { status: 503, body: { error: "unavailable" } };
+    const routes = mockRoutes({ signOut: [refused, refused, refused, {}] });
+    render(<SignInScreen />);
+    const asked = (count: number) =>
+      vi.waitFor(async () => {
+        expect(routes.sentTo("signOut")).toHaveLength(count);
+        // The failure is known, and the next one is planned.
+        expect(vi.getTimerCount()).toBe(1);
+      });
+    await asked(1);
+    for (const [count, delay] of [
+      [1, 2_000],
+      [2, 4_000],
+    ] as const) {
+      vi.advanceTimersByTime(delay - 1);
+      expect(routes.sentTo("signOut")).toHaveLength(count);
+      vi.advanceTimersByTime(1);
+      await asked(count + 1);
+    }
+    vi.advanceTimersByTime(8_000);
+    await vi.waitFor(async () =>
+      expect(await readDeviceState(db)).toMatchObject({
+        revocationPending: false,
+      }),
+    );
+    // Confirmed: nothing is planned, and nothing makes it ask again.
+    await vi.waitFor(() => expect(vi.getTimerCount()).toBe(0));
+    window.dispatchEvent(new Event("online"));
+    vi.advanceTimersByTime(600_000);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(routes.sentTo("signOut")).toHaveLength(4);
+  });
+
+  it("asks again at once when the page is back, never twice at a time", async () => {
+    await openDevice(db, EMAIL);
+    await signOutDevice(db);
+    const routes = mockRoutes({ signOut: ["offline", {}] });
+    render(<SignInScreen />);
+    await waitFor(() => expect(routes.sentTo("signOut")).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("online"));
+    await waitFor(async () =>
+      expect(await readDeviceState(db)).toMatchObject({
+        revocationPending: false,
+      }),
+    );
+    expect(routes.sentTo("signOut")).toHaveLength(2);
   });
 
   it("does not end the session a code is about to open", async () => {

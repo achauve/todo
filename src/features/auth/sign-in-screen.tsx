@@ -15,11 +15,10 @@ import {
 import { SpaceShape } from "@/components/app-shell/space-shape";
 import { Button } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/app";
-import { requestSignIn, signOut, verifySignIn } from "@/lib/auth/client";
+import { requestSignIn, verifySignIn } from "@/lib/auth/client";
 import { CODE_LENGTH, CODE_VALIDITY_MINUTES } from "@/lib/auth/protocol";
 import { getLocalDb } from "@/lib/local-db/db";
 import {
-  confirmRevocation,
   openDevice,
   signOutDevice,
   type DeviceState,
@@ -39,6 +38,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { PAGE, PAGE_TITLE } from "./styles";
+import { useRevocation, useSessionHold } from "./use-revocation";
 
 const LABEL = "mb-1.5 block text-sm font-semibold";
 const FIELD =
@@ -82,6 +82,7 @@ export function SignInScreen() {
   }, [isOpen, router]);
 
   useRevocation(state, challenge !== null);
+  const whenSessionHeld = useSessionHold(challenge !== null);
 
   if (state === undefined || state.lock === "open") return null;
 
@@ -114,6 +115,7 @@ export function SignInScreen() {
   /** Gives whether the code opened the device. */
   async function submitCode(challengeId: string, code: string) {
     setIsBusy(true);
+    await whenSessionHeld();
     const result = await verifySignIn({ challengeId, code });
     if (result.ok) {
       try {
@@ -186,32 +188,6 @@ export function SignInScreen() {
       ) : null}
     </SignInPage>
   );
-}
-
-/**
- * Signed out without the server knowing yet (offline, server down, page
- * closed too soon): the session is ended as soon as it can be, so that the
- * cookie left on this device no longer opens it. Not while a code is being
- * typed: the session it opens would be the one ended.
- */
-function useRevocation(state: DeviceState | undefined, isSigningIn: boolean) {
-  const isPending =
-    state?.lock === "signedOut" && state.revocationPending && !isSigningIn;
-  // A layout effect: the sign-out has stopped by the time the field for the code
-  // shows. After it, a sign-out could still leave for a moment.
-  useLayoutEffect(() => {
-    if (!isPending) return;
-    const givenUp = new AbortController();
-    const revoke = async () => {
-      if (await signOut(givenUp.signal)) await confirmRevocation(getLocalDb());
-    };
-    void revoke();
-    window.addEventListener("online", revoke);
-    return () => {
-      givenUp.abort();
-      window.removeEventListener("online", revoke);
-    };
-  }, [isPending]);
 }
 
 function DeviceNotice({ state }: { state: DeviceState }) {

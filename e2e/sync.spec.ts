@@ -80,13 +80,13 @@ test("two devices keep both versions of what each changed offline", async ({
 }) => {
   await signIn(phone, database);
   const other = await browser.newContext();
+  const now = new Date().toISOString();
+  const todo = sampleTodo({ title: "Un", statusAt: now, notedAt: now });
   try {
     const mac = await other.newPage();
     await signIn(mac, database);
 
     await phone.context().setOffline(true);
-    const now = new Date().toISOString();
-    const todo = sampleTodo({ title: "Un", statusAt: now, notedAt: now });
     const fields = Object.fromEntries(
       Object.keys(TABLES.todos.columns).map((name) => [
         name,
@@ -120,5 +120,11 @@ test("two devices keep both versions of what each changed offline", async ({
     ).toEqual(expect.arrayContaining([null, todo.id]));
   } finally {
     await other.close();
+    // The other tests sign in to the same account: the banner of this conflict
+    // would move their screen during a click.
+    await database.query(
+      "update todos set deleted_at = now() where id = $1 or conflict_of = $1",
+      [todo.id],
+    );
   }
 });
