@@ -1,4 +1,5 @@
 /* Page des fondations : couleurs, typographie, composants et états. */
+import { ALL, markdown } from "./note.mjs";
 import { write, prio, LATE, TODAY, DONE, check, row, filter, page } from "./commun.mjs";
 /* ------------------------------------------------------------- Fondations */
 
@@ -58,5 +59,7 @@ ${demo("Priorité : P0 pleine, P1 au trait noir, P2 au trait gris, rien sinon", 
 <div class="demo demo--wide"><p>Ligne : à faire, échéance du jour, en retard, focus clavier, faite</p><div>
 ${row({ title: "Acheter une ampoule pour l'entrée", space: "perso" })}${row(T)}${row(LATE[0], { late: true })}${row(TODAY[4], { cls: "row--focus" })}${row(DONE[0], { done: true })}</div></div>
 </div>
+<h2>Note mise en forme</h2>
+<div class="themes">${["light", "dark"].map((t) => `<div class="${t} theme md">${markdown(ALL)}</div>`).join("")}</div>
 </main>`));
 

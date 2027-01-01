@@ -1,6 +1,6 @@
 # Design
 
-Design system et maquettes : Aujourd'hui et saisie rapide (ticket #2), Boîte de réception, À venir, En attente, Terminés et recherche (ticket #3), détail, Projets, conflits, connexion, réglages et raccourcis (ticket #4), priorités (ticket #66). Les maquettes sont du HTML et du CSS statiques : ni build, ni réseau.
+Design system et maquettes : Aujourd'hui et saisie rapide (ticket #2), Boîte de réception, À venir, En attente, Terminés et recherche (ticket #3), détail, Projets, conflits, connexion, réglages et raccourcis (ticket #4), priorités (ticket #66), note en Markdown (ticket #77). Les maquettes sont du HTML et du CSS statiques : ni build, ni réseau.
 
 ## Ouvrir les maquettes
 
@@ -29,7 +29,7 @@ Double-cliquez sur [`mockups/index.html`](mockups/index.html) : tous les écrans
 
 Dans une page ouverte seule, le bouton « Maquette » change l'écran, le thème et l'état de synchronisation. L'URL fait la même chose : `aujourdhui.html?vue=report&theme=dark&etat=hors-ligne`. Les principaux boutons répondent au clic ; dans les menus de report, seul « Demain » répond.
 
-Pour modifier une page, éditez son module dans `tools/` (`aujourdhui.mjs`, `listes.mjs`, `gestion.mjs`, `compte.mjs`, `fondations.mjs`, ou `commun.mjs` pour la coque et les composants), puis lancez :
+Pour modifier une page, éditez son module dans `tools/` (`aujourdhui.mjs`, `listes.mjs`, `gestion.mjs`, `compte.mjs`, `fondations.mjs`, `note.mjs` pour la note, ou `commun.mjs` pour la coque et les composants), puis lancez :
 
 ```bash
 node design/tools/build.mjs
@@ -104,19 +104,43 @@ Les todos sont fictifs. La date de référence est le jeudi 14 janvier 2027.
 ### Recherche
 
 - Elle porte sur les titres et les notes, terminés compris, sans tenir compte des accents ni des majuscules. Elle répond à chaque lettre, hors ligne aussi.
-- Les todos à faire et en attente passent avant les terminés. Si le mot est dans la note, l'extrait s'affiche.
+- Les todos à faire et en attente passent avant les terminés. Si le mot est dans la note, l'extrait s'affiche, sans les signes du Markdown.
 - Le filtre s'applique, et le bas de la liste dit combien de résultats il masque.
 - Sans résultat, un bouton ajoute le texte cherché comme todo.
 - « Fermer » ou Échap revient à l'écran précédent.
 
 ### Détail d'un todo
 
-- Toucher le titre d'un todo ouvre son détail : plein écran sur mobile, à droite de la liste sur desktop. Le retour garde la position dans la liste.
+- Toucher la ligne d'un todo, n'importe où sauf sur ses boutons, ouvre son détail : plein écran sur mobile, à droite de la liste sur desktop. Le retour garde la position dans la liste.
 - Tout s'enregistre au fur et à mesure, sans bouton. Un titre vidé reprend sa valeur précédente.
 - « En attente » se choisit ici, ou avec `W` sur desktop. « Fait » coche le todo et ferme le détail.
 - Changer l'espace d'un todo rangé dans un projet le sort du projet. Le message le dit et propose « Annuler ».
-- Toucher la note l'ouvre en écriture. Toucher un lien l'ouvre dans un nouvel onglet. Seules les adresses `http` et `https` deviennent des liens.
 - Supprimer est immédiat, sans confirmation, avec « Annuler » pendant 6 secondes.
+
+### Note
+
+Place :
+
+- Le détail fait la hauteur de l'écran. La note prend tout ce qui reste sous les champs, lue, en écriture ou vide.
+- Une note plus longue défile dans son cadre : les champs du haut ne bougent pas. Le cadre ne fait jamais moins de 14 rem (224 px) ; s'il reste moins de place, c'est tout le détail qui défile.
+
+Passer de la lecture à l'écriture :
+
+- Toucher la note, ou « Modifier », l'ouvre en écriture. Une note vide s'ouvre en touchant son cadre. Sélectionner du texte ne l'ouvre pas.
+- Le curseur se place à la fin de la ligne touchée, ou à la fin de la note avec « Modifier ».
+- Sur mobile, la note en écriture prend tout l'écran jusqu'au clavier, avec le titre du todo en rappel. « OK », ou fermer le clavier, revient à la lecture et rend les champs. Le retour enregistre aussi.
+- Sur desktop, le cadre garde sa place et sa taille. « OK », Échap ou un clic ailleurs revient à la lecture. Un second Échap ferme le détail.
+- Le texte s'enregistre au fur et à mesure. « OK » ne fait que revenir à la lecture : il n'y a rien à annuler.
+
+Mise en forme, en lecture seulement :
+
+- Titres, gras, italique, barré, listes, cases à cocher, citation, code, lien et séparateur. Le détail complet est dans `detail.html?vue=note-markdown` et en bas des fondations.
+- Les titres d'une note restent plus petits que celui du todo. À partir du niveau 3, ils ont tous le même aspect.
+- Une case se coche en lecture, sans ouvrir la note. Le geste remplace `[ ]` par `[x]` dans le texte, et inversement. Retoucher la case l'annule : pas de message. Toucher le texte de la ligne ouvre la note.
+- La case d'une note est petite et à l'encre, jamais bleue ni verte : elle ne se confond pas avec celle d'un todo.
+- Toucher un lien l'ouvre dans un nouvel onglet. Seules les adresses `http` et `https` deviennent des liens. Une image s'affiche comme un lien, sans être chargée. Le HTML s'affiche comme du texte.
+- Un simple retour à la ligne reste un retour à la ligne. Des espaces en début de ligne ne font pas un bloc de code, et `---` est toujours un séparateur, jamais un titre : les notes déjà écrites ne changent pas d'aspect par surprise.
+- Un bloc de code trop large défile seul, de gauche à droite.
 
 ### Projets
 
