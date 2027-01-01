@@ -69,13 +69,17 @@ it("writes the line of a route that throws, and lets it throw", async () => {
 });
 
 it("keeps apart two calls at the same time", async () => {
-  const slow = withCallLog("/api/sync/push", async (call) => {
+  const secondEnded = Promise.withResolvers<void>();
+  const route = withCallLog("/api/sync/push", async (call) => {
     const received = Number(call.headers.get("x-count"));
-    await new Promise((resolve) => setTimeout(resolve, 10 / received));
+    await (received === 1 ? secondEnded.promise : null);
     noteCall({ received });
     return new Response();
   });
-  await Promise.all([1, 2].map((n) => slow(request({ "x-count": `${n}` }))));
+  const first = route(request({ "x-count": "1" }));
+  await route(request({ "x-count": "2" }));
+  secondEnded.resolve();
+  await first;
   const counts = written.info.mock.calls.map(
     ([line]) => JSON.parse(line).received,
   );
