@@ -22,7 +22,7 @@ test("keeps the filter from one screen to the next, and once opened again", asyn
     .filter({ visible: true });
   const pressed = filter.locator('[aria-pressed="true"]');
   await expect(pressed).toHaveText("Tout");
-  await filter.getByRole("button", { name: "Perso" }).click();
+  await filter.getByRole("button", { name: "Perso", exact: true }).click();
   await goTo(page, isMobile, "À venir");
   await expect(page).toHaveURL("/a-venir");
   await expect(pressed).toHaveText("Perso");
@@ -45,7 +45,7 @@ test("fits the screen, with targets a finger can hit", async ({
     ),
   ).toBe(0);
   const targets = page.locator("a, button").filter({ visible: true });
-  expect(await targets.count()).toBe(10);
+  expect(await targets.count()).toBe(14);
   for (const target of await targets.all()) {
     const box = (await target.boundingBox())!;
     expect(box.height, await target.innerText()).toBeGreaterThanOrEqual(44);

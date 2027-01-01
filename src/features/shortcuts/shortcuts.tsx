@@ -23,7 +23,12 @@ import {
 } from "@/components/app-shell/navigation";
 import { openSearchFromApp } from "@/components/app-shell/search-link";
 import { shortcutKey } from "@/lib/shortcuts";
-import { showNextSpaceFilter } from "@/lib/space-filter";
+import {
+  showEveryPriority,
+  showNextSpaceFilter,
+  togglePriorityFilter,
+} from "@/lib/filters";
+import { PRIORITIES, type Priority } from "@/lib/model/schema";
 
 import { ShortcutsHelp } from "./shortcuts-help";
 
@@ -37,7 +42,16 @@ export const SCREEN_KEYS: readonly (readonly [string, Screen])[] = [
   ["p", PROJECTS],
 ];
 
-/** Between G and the letter of the screen. */
+/**
+ * After P: the priority that the key of a digit names. Read by its place, as a
+ * French keyboard asks for Shift to type a digit.
+ */
+const priorityAt = (code: string): Priority | undefined =>
+  PRIORITIES.find((priority) =>
+    [`Digit${priority[1]}`, `Numpad${priority[1]}`].includes(code),
+  );
+
+/** Between G or P and the key that follows. */
 export const SEQUENCE_MS = 1_500;
 
 type OpenHelp = (opener: HTMLElement | null) => void;
@@ -56,8 +70,8 @@ export function Shortcuts({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
-  /** When G was pressed, if the next key is the one of a screen. */
-  const sequenceStart = useRef<number | null>(null);
+  /** G or P, when it was the last key pressed: the next one goes with it. */
+  const sequence = useRef<{ key: string; at: number } | null>(null);
 
   const openHelp = useCallback<OpenHelp>((from) => {
     opener.current = from;
@@ -66,17 +80,34 @@ export function Shortcuts({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     /** Whether the key was for us. */
-    const handle = (key: string, isAfterG: boolean): boolean => {
-      const screen = isAfterG
-        ? SCREEN_KEYS.find(([letter]) => letter === key)?.[1]
-        : undefined;
+    const handle = (
+      key: string,
+      code: string,
+      first: string | undefined,
+    ): boolean => {
+      const screen =
+        first === "g"
+          ? SCREEN_KEYS.find(([letter]) => letter === key)?.[1]
+          : undefined;
       if (screen !== undefined) {
         router.push(screen.href);
         return true;
       }
+      if (first === "p") {
+        const priority = priorityAt(code);
+        if (priority !== undefined) {
+          togglePriorityFilter(priority);
+          return true;
+        }
+        if (key === "t") {
+          showEveryPriority();
+          return true;
+        }
+      }
       switch (key) {
         case "g":
-          sequenceStart.current = performance.now();
+        case "p":
+          sequence.current = { key, at: performance.now() };
           return true;
         case "/":
           if (pathname === SEARCH_PAGE) {
@@ -100,13 +131,15 @@ export function Shortcuts({ children }: { children: ReactNode }) {
     const onKeyDown = (event: KeyboardEvent) => {
       // On its way to another key.
       if (event.key === "Shift") return;
-      const start = sequenceStart.current;
-      sequenceStart.current = null;
+      const last = sequence.current;
+      sequence.current = null;
       const key = shortcutKey(event);
       if (key === null) return;
-      const isAfterG =
-        start !== null && performance.now() - start < SEQUENCE_MS;
-      if (!handle(key, isAfterG)) return;
+      const first =
+        last !== null && performance.now() - last.at < SEQUENCE_MS
+          ? last.key
+          : undefined;
+      if (!handle(key, event.code, first)) return;
       event.preventDefault();
       event.stopPropagation();
     };

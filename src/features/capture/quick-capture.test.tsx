@@ -12,7 +12,11 @@ import { clearCapture, readCapture } from "@/lib/local-db/capture-store";
 import { getLocalDb } from "@/lib/local-db/db";
 import { openDevice } from "@/lib/local-db/device";
 import { createProject } from "@/lib/local-db/gestures";
-import { setSpaceFilter } from "@/lib/space-filter";
+import {
+  clearFilters,
+  setSpaceFilter,
+  togglePriorityFilter,
+} from "@/lib/filters";
 
 import { AddButton } from "./add-button";
 import { QuickCapture } from "./quick-capture";
@@ -34,7 +38,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   vi.useRealTimers();
-  act(() => setSpaceFilter("all"));
+  act(clearFilters);
   clearCapture();
   await Promise.all(db.tables.map((table) => table.clear()));
 });
@@ -99,6 +103,52 @@ describe("adding", () => {
         { plannedOn: null, space: "perso" },
       ]),
     );
+  });
+
+  it("gives the least urgent priority of the filter", async () => {
+    togglePriorityFilter("P0");
+    togglePriorityFilter("P1");
+    show();
+    expect(button("Priorité : P1")).toBeVisible();
+    type("Appeler Paul");
+    enter();
+    expect(
+      await screen.findByText("Ajouté pour aujourd’hui : Appeler Paul"),
+    ).toBeVisible();
+    expect(await todos()).toMatchObject([{ priority: "P1" }]);
+  });
+
+  it("says that the filters hide the todo just added, and why", async () => {
+    router.pathname = "/boite-de-reception";
+    setSpaceFilter("pro");
+    togglePriorityFilter("P0");
+    show();
+    type("Appeler Paul p1");
+    enter();
+    expect(
+      await screen.findByText(
+        "Ajouté en P1, masqué par le filtre : Appeler Paul",
+      ),
+    ).toBeVisible();
+    press("Annuler");
+    await waitFor(() => expect(title()).toHaveValue("Appeler Paul p1"));
+    expect((await todos())[0]?.deletedAt).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Perso" }));
+    enter();
+    expect(
+      await screen.findByText(
+        "Ajouté en Perso et en P1, masqué par les filtres : Appeler Paul",
+      ),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("radio", { name: "Perso" }));
+    type("Réserver");
+    enter();
+    expect(
+      await screen.findByText(
+        "Ajouté en Perso, masqué par le filtre : Réserver",
+      ),
+    ).toBeVisible();
   });
 
   it("starts from the last space used when both are shown", async () => {

@@ -301,7 +301,7 @@ function Panel({ item }: { item: PlacedTodo }) {
       </PostponeMenu>
       <PriorityMenu
         current={todo.priority}
-        onSelect={(priority) => actions.setPriority(todo, priority)}
+        onSelect={(priority) => actions.setPriority(item, priority)}
         triggerClassName={FIELD_BUTTON}
       >
         <FieldLabel icon={ChevronsUp} name="Priorité" />

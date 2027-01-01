@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/app-shell/empty-state";
 import { UPCOMING } from "@/components/app-shell/navigation";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { useUndo } from "@/components/undo";
+import { nothingText } from "@/features/todos/filter-text";
 import { MaskedEmptyState, MaskedHint } from "@/features/todos/masked-hint";
 import { TodoGroup, TodoList } from "@/features/todos/todo-list";
 import type { RowMenu } from "@/features/todos/todo-row";
@@ -37,19 +38,16 @@ function UpcomingList() {
   );
   const { heldIds } = useUndo();
   const actions = useTodoActions(today);
-  const { shown, spaceName, maskedCount, maskedName } = useFiltered(
-    todos ?? [],
-  );
+  const { shown, masked } = useFiltered(todos ?? []);
   // Nothing for the moment it takes to read: no empty state that blinks.
   if (todos === undefined) return null;
 
   const groups = groupUpcoming(shown, today, heldIds);
   if (groups.length === 0) {
-    return spaceName !== null && maskedCount > 0 ? (
+    return masked.count > 0 ? (
       <MaskedEmptyState
-        title={`Rien à venir en ${spaceName}`}
-        count={maskedCount}
-        spaceName={maskedName}
+        title={nothingText(masked.filters, "à venir")}
+        masked={masked}
       />
     ) : (
       <EmptyState title="Rien à venir">
@@ -76,7 +74,7 @@ function UpcomingList() {
           />
         ))}
       </TodoList>
-      <MaskedHint count={maskedCount} spaceName={maskedName} />
+      <MaskedHint masked={masked} />
     </>
   );
 }

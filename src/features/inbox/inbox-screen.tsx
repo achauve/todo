@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/app-shell/empty-state";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { useUndo } from "@/components/undo";
 import { countOpen } from "@/features/todos/day-groups";
+import { nothingText } from "@/features/todos/filter-text";
 import { MaskedEmptyState, MaskedHint } from "@/features/todos/masked-hint";
 import { TodoGroup, TodoList } from "@/features/todos/todo-list";
 import type { Mark } from "@/features/todos/todo-row";
@@ -43,19 +44,16 @@ function InboxList() {
     () => ({ title: "Prévoir", projects: listProjects(projects) }),
     [projects],
   );
-  const { shown, spaceName, maskedCount, maskedName } = useFiltered(
-    todos ?? [],
-  );
+  const { shown, masked } = useFiltered(todos ?? []);
   // Nothing for the moment it takes to read: no empty state that blinks.
   if (todos === undefined) return null;
 
   const groups = groupByWeek(shown, today, heldIds);
   if (groups.length === 0) {
-    return spaceName !== null && maskedCount > 0 ? (
+    return masked.count > 0 ? (
       <MaskedEmptyState
-        title={`Rien en ${spaceName} dans la boîte`}
-        count={maskedCount}
-        spaceName={maskedName}
+        title={`${nothingText(masked.filters)} dans la boîte`}
+        masked={masked}
       />
     ) : (
       <EmptyState title="La boîte est vide" isComplete>
@@ -89,7 +87,7 @@ function InboxList() {
           />
         ))}
       </TodoList>
-      <MaskedHint count={maskedCount} spaceName={maskedName} />
+      <MaskedHint masked={masked} />
     </>
   );
 }

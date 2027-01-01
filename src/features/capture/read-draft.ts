@@ -10,7 +10,6 @@ export const EMPTY_DRAFT: CaptureDraft = {
   title: "",
   ignored: [],
   dueOn: null,
-  priority: null,
   space: null,
   projectId: null,
 };
@@ -24,6 +23,8 @@ export interface DraftContext {
   /** Planned day when the person chose none: it depends on the screen. */
   startDate: CivilDate | null;
   startSpace: Space;
+  /** The one of the filter, when the person chose none. */
+  startPriority: Priority | null;
   /** The project whose screen is open: the todo goes there. */
   startProjectId: string | null;
   /** Undefined until the local database has answered. */
@@ -48,7 +49,14 @@ export interface ReadDraft {
  */
 export function readDraft(
   draft: CaptureDraft,
-  { today, startDate, startSpace, startProjectId, projects }: DraftContext,
+  {
+    today,
+    startDate,
+    startSpace,
+    startPriority,
+    startProjectId,
+    projects,
+  }: DraftContext,
 ): ReadDraft {
   const parsed = parseTitle(draft.title, today, {
     ignored: draft.ignored,
@@ -71,7 +79,9 @@ export function readDraft(
       parsed.plannedOn ??
       (draft.plannedOn === undefined ? startDate : draft.plannedOn),
     dueOn: parsed.dueOn ?? draft.dueOn,
-    priority: parsed.priority ?? draft.priority ?? null,
+    priority:
+      parsed.priority ??
+      (draft.priority === undefined ? startPriority : draft.priority),
     space,
     project,
     place: isUnread
@@ -119,13 +129,18 @@ export function chooseDate(
     : { ...next, dueOn: chosen };
 }
 
-/** A priority chosen in the list takes the place of the one in the title. */
+/**
+ * A priority chosen in the list takes the place of the one in the title. Kept
+ * even when it is the one of the filter, which may change before the todo is
+ * added.
+ */
 export const choosePriority = (
   draft: CaptureDraft,
   read: ReadDraft,
   priority: Priority | null,
 ): CaptureDraft =>
-  priority === read.priority
+  priority === read.priority &&
+  read.matches.some((match) => match.kind === "priority")
     ? draft
     : { ...ignoreKind(draft, read, "priority"), priority };
 

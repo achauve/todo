@@ -16,7 +16,11 @@ import { formatDay } from "@/lib/dates/format";
 import { localToday } from "@/lib/dates/use-today";
 import { sampleProject, sampleTodo } from "@/lib/model/samples";
 import type { Todo } from "@/lib/model/schema";
-import { setSpaceFilter } from "@/lib/space-filter";
+import {
+  clearFilters,
+  setSpaceFilter,
+  togglePriorityFilter,
+} from "@/lib/filters";
 
 import { TodayScreen } from "./today-screen";
 
@@ -35,7 +39,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   vi.useRealTimers();
-  act(() => setSpaceFilter("all"));
+  act(clearFilters);
   await Promise.all(db.tables.map((table) => table.clear()));
 });
 
@@ -192,6 +196,34 @@ it("says what the filter hides, and shows it again", async () => {
   expect(await box("Deux (Perso)")).toBeVisible();
 });
 
+it("combines both filters, and tells the late todos they hide", async () => {
+  await show(
+    { title: "Un", plannedOn: TODAY, priority: "P0" },
+    { title: "Deux", plannedOn: YESTERDAY, priority: "P1" },
+    { title: "Trois", dueOn: YESTERDAY },
+    { title: "Quatre", plannedOn: TODAY, space: "perso", priority: "P0" },
+  );
+  await box("Un (Pro)");
+  act(() => togglePriorityFilter("P0"));
+  expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+  expect(
+    screen.getByText(/^2 todos masqués par le filtre, dont 2 en retard\./),
+  ).toBeVisible();
+  act(() => setSpaceFilter("pro"));
+  expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+  expect(
+    screen.getByText(/^3 todos masqués par les filtres, dont 2 en retard\./),
+  ).toBeVisible();
+
+  act(() => togglePriorityFilter("P0"));
+  act(() => togglePriorityFilter("P2"));
+  expect(
+    screen.getByRole("heading", { name: "Aucun P2 en Pro aujourd’hui" }),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Tout afficher" }));
+  expect(screen.getAllByRole("checkbox")).toHaveLength(4);
+});
+
 it("tells an empty day from a finished one and from a filtered one", async () => {
   const [todo] = await show({
     title: "Un",
@@ -204,7 +236,7 @@ it("tells an empty day from a finished one and from a filtered one", async () =>
   await db.todos.update(todo!.id, { deletedAt: null });
   act(() => setSpaceFilter("perso"));
   expect(await heading("Rien en Perso aujourd’hui")).toBeVisible();
-  act(() => setSpaceFilter("all"));
+  act(clearFilters);
   await db.todos.update(todo!.id, {
     status: "done",
     statusAt: new Date().toISOString(),

@@ -13,6 +13,7 @@ import {
   updateTodo,
   type PlaceChoice,
 } from "@/lib/local-db/gestures";
+import type { Filtered } from "@/lib/filters";
 import type { PlacedTodo } from "@/lib/local-db/reads";
 import { formatDay } from "@/lib/dates/format";
 import type { CivilDate } from "@/lib/model/civil-date";
@@ -26,6 +27,7 @@ import type {
 import { setTask } from "@/lib/note-tasks";
 
 import { postponedText } from "./postpone";
+import { hiddenText, hidingOnScreen } from "./screen-filters";
 import { screenOf } from "./screen-of";
 
 export interface TodoActions {
@@ -38,7 +40,7 @@ export interface TodoActions {
   /** Changes the due date. `null` removes it. */
   setDue: (todo: Todo, date: CivilDate | null) => void;
   /** `null` removes it. */
-  setPriority: (todo: Todo, priority: Priority | null) => void;
+  setPriority: (item: PlacedTodo, priority: Priority | null) => void;
   /** The todo takes the space of its project, and keeps it without one. */
   moveToProject: (item: PlacedTodo, project: Project | null) => void;
   /** Out of its project, which is in the other space. */
@@ -54,6 +56,13 @@ const statusText = ({ title }: Todo, status: TodoStatus): string =>
   status === "waiting"
     ? "Mis en attente, à retrouver dans En attente"
     : `${status === "done" ? "Fait" : "À faire"} : ${title}`;
+
+/**
+ * « , masqué par le filtre », for a todo that a change takes out of the list:
+ * its detail stays open over a list where it no longer is.
+ */
+const leavingText = (before: PlacedTodo, after: Filtered): string =>
+  hidingOnScreen(before).length === 0 ? hiddenText(hidingOnScreen(after)) : "";
 
 /** The gestures of the rows and of the detail. Each one is said, and can be undone. */
 export function useTodoActions(today: CivilDate): TodoActions {
@@ -74,12 +83,14 @@ export function useTodoActions(today: CivilDate): TodoActions {
         });
       });
     const move = (
-      { todo, space, project }: PlacedTodo,
+      item: PlacedTodo,
       place: PlaceChoice,
+      next: Space,
       text: string,
     ) =>
       run(async () => {
         const db = getLocalDb();
+        const { todo, space, project } = item;
         const before: PlaceChoice | null =
           project !== null
             ? { projectId: project.id }
@@ -90,7 +101,7 @@ export function useTodoActions(today: CivilDate): TodoActions {
           return;
         }
         showUndo({
-          text,
+          text: `${text}${leavingText(item, { todo, space: next })}`,
           undo: () => updateTodo(db, todo.id, { place: before }),
         });
       });
@@ -136,28 +147,43 @@ export function useTodoActions(today: CivilDate): TodoActions {
             undo: () => updateTodo(db, todo.id, { dueOn: todo.dueOn }),
           });
         }),
-      setPriority: (todo, priority) =>
+      setPriority: (item, priority) =>
         run(async () => {
           const db = getLocalDb();
+          const { todo, space } = item;
           if (!(await updateTodo(db, todo.id, { priority }))) return;
+          const leaving = leavingText(item, { todo: { priority }, space });
+          const text =
+            priority === null
+              ? "Priorité retirée"
+              : `${leaving === "" ? "Priorité" : "Passé en"} ${priority}`;
           showUndo({
-            text:
-              priority === null ? "Priorité retirée" : `Priorité ${priority}`,
+            text: `${text}${leaving}`,
             undo: () => updateTodo(db, todo.id, { priority: todo.priority }),
           });
         }),
       moveToProject: (item, project) => {
         if (project !== null) {
-          move(item, { projectId: project.id }, `Rangé dans ${project.name}`);
+          move(
+            item,
+            { projectId: project.id },
+            project.space,
+            `Rangé dans ${project.name}`,
+          );
         } else if (item.space !== null && item.project !== null) {
-          move(item, { space: item.space }, `Sorti de ${item.project.name}`);
+          move(
+            item,
+            { space: item.space },
+            item.space,
+            `Sorti de ${item.project.name}`,
+          );
         }
       },
       moveToSpace: (item, space) => {
         const from =
           item.project === null ? "" : ` et sorti de ${item.project.name}`;
         const name = space === "pro" ? "Pro" : "Perso";
-        move(item, { space }, `Passé en ${name}${from}`);
+        move(item, { space }, space, `Passé en ${name}${from}`);
       },
       change: (todo, texts) =>
         run(async () => {

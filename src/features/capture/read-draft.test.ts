@@ -24,6 +24,7 @@ const context = (changes: Partial<DraftContext> = {}): DraftContext => ({
   today: THURSDAY,
   startDate: THURSDAY,
   startSpace: "pro",
+  startPriority: null,
   startProjectId: null,
   projects: new Map([[project.id, project]]),
   ...changes,
@@ -121,6 +122,27 @@ describe("the priority", () => {
       priority: null,
     });
   });
+});
+
+it("starts from the priority of the filter, which the title and the person beat", () => {
+  const filtered = { startPriority: "P1" } as const;
+  const draft = typed("Appeler Paul");
+  expect(read(draft, filtered).priority).toBe("P1");
+  const written = typed("Appeler Paul p2");
+  const readWritten = read(written, filtered);
+  expect(readWritten.priority).toBe("P2");
+  // « Ignorer » puts back the one of the filter.
+  expect(
+    read(ignoreMatches(written, readWritten.matches), filtered).priority,
+  ).toBe("P1");
+  const without = choosePriority(draft, read(draft, filtered), null);
+  expect(read(without, filtered).priority).toBeNull();
+  // Chosen while it was already the one shown: a filter set later keeps it.
+  for (const startPriority of ["P1", null] as const) {
+    const before = { startPriority };
+    const chosen = choosePriority(draft, read(draft, before), startPriority);
+    expect(read(chosen, { startPriority: "P0" }).priority).toBe(startPriority);
+  }
 });
 
 it("takes off the date chosen when it is pressed again", () => {

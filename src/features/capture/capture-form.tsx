@@ -16,6 +16,7 @@ import {
   PRIORITY_HINTS,
   PriorityMark,
 } from "@/features/todos/priority-mark";
+import { hiddenText, hidingOnScreen } from "@/features/todos/screen-filters";
 import { addDays } from "@/lib/dates/civil-date";
 import { formatDay, relativeDay } from "@/lib/dates/format";
 import { addCaptured, undoCaptured } from "@/lib/local-db/capture";
@@ -44,6 +45,7 @@ import {
   nextMonday,
   readDraft,
   type DraftContext,
+  type ReadDraft,
 } from "./read-draft";
 import { TitleField } from "./title-field";
 
@@ -397,16 +399,28 @@ const matchText = (match: TitleMatch, today: CivilDate): string => {
 };
 
 function addedText(
-  { title, plannedOn, dueOn }: ReturnType<typeof readDraft>,
+  { title, plannedOn, dueOn, priority, space }: ReadDraft,
   today: CivilDate,
 ): string {
   const parts = ["Ajouté"];
+  // First, what makes the filters hide it.
+  const hiding = hidingOnScreen({ space, todo: { priority } });
+  const reasons = [
+    hiding.includes("space") ? `en ${SPACE_LABELS[space]}` : null,
+    hiding.includes("priorities")
+      ? priority === null
+        ? "sans priorité"
+        : `en ${priority}`
+      : null,
+  ].filter((reason) => reason !== null);
+  if (reasons.length > 0) parts.push(` ${reasons.join(" et ")}`);
   if (plannedOn !== null) {
     parts.push(
       ` pour ${relativeDay(plannedOn, today) ?? formatDay(plannedOn, today)}`,
     );
   }
   if (dueOn !== null) parts.push(`, échéance ${formatDay(dueOn, today)}`);
+  parts.push(hiddenText(hiding));
   return `${parts.join("")} : ${title}`;
 }
 

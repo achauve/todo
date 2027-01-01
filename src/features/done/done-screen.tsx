@@ -6,9 +6,10 @@ import { useRef } from "react";
 import { EmptyState } from "@/components/app-shell/empty-state";
 import { DONE } from "@/components/app-shell/navigation";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { nothingText } from "@/features/todos/filter-text";
 import { MaskedEmptyState, MaskedHint } from "@/features/todos/masked-hint";
 import { TodoGroup, TodoList } from "@/features/todos/todo-list";
-import { useFiltered } from "@/features/todos/use-filtered";
+import { countAll, useFiltered } from "@/features/todos/use-filtered";
 import { useTodoActions } from "@/features/todos/use-todo-actions";
 import { formatDay } from "@/lib/dates/format";
 import { useToday } from "@/lib/dates/use-today";
@@ -28,8 +29,6 @@ export function DoneScreen() {
   );
 }
 
-const countAll = (todos: readonly PlacedTodo[]) => todos.length;
-
 /** Its month is in the title of its group. */
 const doneMark = (item: PlacedTodo) => {
   const day = doneDay(item);
@@ -45,21 +44,21 @@ function DoneList() {
   const todos = useLiveQuery(readDone);
   const actions = useTodoActions(today);
   const list = useRef<HTMLDivElement>(null);
-  const { shown, spaceName, maskedCount, maskedName } = useFiltered(
-    todos ?? [],
-    countAll,
-  );
+  const { shown, masked } = useFiltered(todos ?? [], { count: countAll });
   const sorted = sortDone(shown);
   const { first, hasMore, showMore } = useFirstOnes(sorted);
   // Nothing for the moment it takes to read: no empty state that blinks.
   if (todos === undefined) return null;
 
   if (shown.length === 0) {
-    return spaceName !== null && maskedCount > 0 ? (
+    return masked.count > 0 ? (
       <MaskedEmptyState
-        title={`Rien de terminé en ${spaceName}`}
-        count={maskedCount}
-        spaceName={maskedName}
+        title={
+          masked.filters.priorities.length === 0
+            ? nothingText(masked.filters, "de terminé")
+            : nothingText(masked.filters, "terminé")
+        }
+        masked={masked}
       />
     ) : (
       <EmptyState title="Rien de terminé">
@@ -85,7 +84,7 @@ function DoneList() {
         ))}
       </TodoList>
       {hasMore ? <OlderButton list={list} onShow={showMore} /> : null}
-      <MaskedHint count={maskedCount} spaceName={maskedName} />
+      <MaskedHint masked={masked} />
     </div>
   );
 }

@@ -14,7 +14,11 @@ import { getLocalDb } from "@/lib/local-db/db";
 import { openDevice } from "@/lib/local-db/device";
 import { sampleProject, sampleTodo } from "@/lib/model/samples";
 import type { Project, Todo } from "@/lib/model/schema";
-import { setSpaceFilter } from "@/lib/space-filter";
+import {
+  clearFilters,
+  setSpaceFilter,
+  togglePriorityFilter,
+} from "@/lib/filters";
 
 import { ProjectsScreen } from "./projects-screen";
 
@@ -36,7 +40,7 @@ beforeEach(async () => {
   await openDevice(db, "camille@example.test");
 });
 afterEach(async () => {
-  act(() => setSpaceFilter("all"));
+  act(clearFilters);
   await Promise.all(db.tables.map((table) => table.clear()));
 });
 
@@ -82,6 +86,67 @@ it("lists the projects of the filter, with what is left to do", async () => {
   expect(screen.queryByText("Refonte du site")).toBeNull();
   expect(screen.getByText("Vacances")).toBeVisible();
   expect(screen.queryByText("Archivés")).toBeNull();
+});
+
+it("keeps every project under a priority, which only changes the counts", async () => {
+  const archived = sampleProject({
+    name: "Salon",
+    space: "pro",
+    archived: true,
+  });
+  await show(
+    [SITE, sampleProject({ name: "Vacances", space: "perso" }), archived],
+    [inSite({ priority: "P0" }), inSite({ priority: "P1" }), inSite()],
+  );
+  const link = await screen.findByRole("link", { name: /^Refonte/ });
+  await press("Archivés 1");
+  act(() => togglePriorityFilter("P0"));
+  expect(link).toHaveTextContent("1 P0 à faire");
+  expect(screen.getByRole("link", { name: /^Salon/ })).toHaveTextContent(
+    "Aucun P0 à faire",
+  );
+  act(() => togglePriorityFilter("P1"));
+  expect(link).toHaveTextContent("2 P0 ou P1 à faire");
+  act(() => togglePriorityFilter("P2"));
+  expect(link).toHaveTextContent("2 avec priorité");
+  expect(screen.getByRole("link", { name: "Vacances" })).toBeVisible();
+});
+
+it("filters a project by priority, never by space", async () => {
+  await show(
+    [SITE],
+    [
+      inSite({ title: "Un", priority: "P0" }),
+      inSite({ title: "Deux", status: "waiting" }),
+      inSite({ title: "Trois", status: "done", priority: "P1" }),
+    ],
+    SITE,
+  );
+  const row = (name: RegExp) => screen.queryByRole("checkbox", { name });
+  await screen.findByRole("checkbox", { name: "Un (Pro)" });
+  const levels = () =>
+    screen.queryByRole("group", { name: "Priorités affichées" });
+  expect(row(/^Deux/)).toBeVisible();
+  act(() => setSpaceFilter("perso"));
+  expect(row(/^Un/)).toBeVisible();
+  expect(screen.queryByText(/masqué/)).toBeNull();
+  // On mobile, it only shows when it filters, and without the space.
+  expect(levels()).toBeNull();
+
+  act(() => togglePriorityFilter("P0"));
+  expect(levels()).toBeVisible();
+  expect(screen.queryByRole("group", { name: "Espace affiché" })).toBeNull();
+  expect(row(/^Un/)).toBeVisible();
+  expect(row(/^Deux/)).toBeNull();
+  expect(screen.getByText(/^2 todos masqués par le filtre\./)).toBeVisible();
+
+  act(() => togglePriorityFilter("P0"));
+  act(() => togglePriorityFilter("P2"));
+  expect(
+    screen.getByRole("heading", { name: "Aucun P2 dans ce projet" }),
+  ).toBeVisible();
+  await press("Tout afficher");
+  expect(row(/^Deux/)).toBeVisible();
 });
 
 it("creates a project, but not twice the same name in a space", async () => {

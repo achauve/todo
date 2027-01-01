@@ -186,9 +186,9 @@ it("reads a project with its todos in every state, and counts the open ones", as
   expect(await readProject(db, gone.id)).toBeNull();
   expect(await readProject(db, newId())).toBeNull();
   expect(
-    (await readProjectList(db)).map(({ project: { name }, openCount }) => [
+    (await readProjectList(db)).map(({ project: { name }, open }) => [
       name,
-      openCount,
+      open.length,
     ]),
   ).toEqual([
     ["Ancien", 0],

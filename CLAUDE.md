@@ -47,7 +47,7 @@ src/app/             Routes, layout racine (langue, thème, viewport), globals.c
 src/features/        Écrans, un dossier par domaine
 src/features/detail/  Détail d'un todo, ouvert depuis tous les écrans
 src/features/todos/  Ligne, groupes et liste de todos, communs à tous les écrans, avec leurs gestes
-src/components/app-shell/  Coque : navigation, en-tête d'écran, filtre d'espace, état de la synchro, état vide
+src/components/app-shell/  Coque : navigation, en-tête d'écran, filtres, état de la synchro, état vide
 src/components/pwa/  Installation et mises à jour
 src/components/ui/   Composants shadcn/ui, créés par `pnpm dlx shadcn@latest add <composant>`
 src/db/              Postgres, côté serveur uniquement : connexion, migrations SQL (`migrations/`), données de démonstration, commandes (`cli/`)
@@ -110,7 +110,8 @@ Décrite dans `docs/adr/0002-sync-conflicts.md`.
 
 - Un écran est une page statique de `src/app/(app)/`, qui commence par `PageHeader`. Ajouter son chemin à `scripts/screens.mjs`, sinon il ne s'ouvre pas hors ligne ; un test compare la liste aux pages. Une adresse avec paramètre (`/projets/[id]`) n'est pas prérendue : passer l'identifiant dans `?id=` (`projectHref` pour un projet), lu sous un `Suspense`.
 - Le menu est dans `src/components/app-shell/navigation.ts`.
-- Le filtre se lit avec `useSpaceFilter` et s'applique avec `isInFilter`, à l'espace donné par `placeOf`.
+- Les deux filtres, espace et priorités, sont dans `src/lib/filters.ts` (`useFilters`), mémorisés sur l'appareil. `hidingFilters` décide seul si un todo passe (`isTodoShown`), avec l'espace donné par `placeOf` : ne jamais comparer `todo.priority` ou l'espace dans un écran. Un écran de todos filtre avec `useFiltered` et dit ce qui est masqué avec `MaskedHint` ou `MaskedEmptyState` ; dans un projet, seule la priorité filtre (`isInProject`). Les conflits à trier ne sont jamais filtrés.
+- Un geste qui peut sortir un todo de la liste le dit avec `hidingOnScreen` et `hiddenText` (`src/features/todos/screen-filters.ts`).
 - Une lecture de la base locale passe par `useLiveQuery` (`src/lib/local-db/use-live-query.ts`), avec une fonction stable d'un rendu à l'autre.
 - Le service worker n'existe que dans un build de production : `pnpm build && pnpm start`. Aucune réponse d'API n'est gardée par lui. Une nouvelle version attend « Mettre à jour » : la page ne se recharge jamais seule.
 - Raccourcis clavier : une touche se lit avec `shortcutKey` (`src/lib/shortcuts.ts`), inactif pendant la saisie et sous un panneau, et s'écrit dans l'aide (`src/features/shortcuts/shortcuts-help.tsx`).
