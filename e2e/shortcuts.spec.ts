@@ -14,8 +14,17 @@ test("goes through the day from the keyboard, offline", async ({
   await page.clock.install({ time: new Date(2027, 0, 14, 10) });
   await openWith(page, {
     todos: [
-      sampleTodo({ title: "Appeler la banque", plannedOn: "2027-01-14" }),
-      sampleTodo({ title: "Relire le contrat", plannedOn: "2027-01-14" }),
+      // Noted one after the other, or their order would change at each run.
+      sampleTodo({
+        title: "Appeler la banque",
+        plannedOn: "2027-01-14",
+        notedAt: new Date(2027, 0, 4, 9).toISOString(),
+      }),
+      sampleTodo({
+        title: "Relire le contrat",
+        plannedOn: "2027-01-14",
+        notedAt: new Date(2027, 0, 4, 10).toISOString(),
+      }),
     ],
   });
   await waitForServiceWorker(page);
