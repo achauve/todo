@@ -110,4 +110,28 @@ describe("checkProductionEnvironment", () => {
       "APP_URL is of no use in production: delete it",
     ]);
   });
+
+  it("warns of what keeps errors or source maps from Sentry, and stops nothing", () => {
+    const sentry = {
+      NEXT_PUBLIC_SENTRY_DSN: "https://key@o0.ingest.example.test/1",
+      SENTRY_ORG: "example-organisation",
+      SENTRY_PROJECT: "example-project",
+      SENTRY_AUTH_TOKEN: "sntrys_fake_token",
+    };
+    expect(check(sentry)).toEqual({ problems: [], warnings: [] });
+    expect(
+      check({ NEXT_PUBLIC_SENTRY_DSN: sentry.NEXT_PUBLIC_SENTRY_DSN }),
+    ).toEqual({ problems: [], warnings: [] });
+
+    const wrong = check({ ...sentry, NEXT_PUBLIC_SENTRY_DSN: "sntrys_wrong" });
+    expect(wrong.problems).toEqual([]);
+    expect(wrong.warnings).toEqual([
+      expect.stringContaining("NEXT_PUBLIC_SENTRY_DSN"),
+    ]);
+    expect(wrong.warnings[0]).not.toContain("sntrys_wrong");
+
+    const partial = check({ ...sentry, SENTRY_ORG: "" });
+    expect(partial.problems).toEqual([]);
+    expect(partial.warnings).toEqual([expect.stringContaining("SENTRY_ORG")]);
+  });
 });

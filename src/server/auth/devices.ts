@@ -13,7 +13,8 @@ import {
   type Disconnected,
 } from "@/lib/auth/protocol";
 import { answer, readSmallJson, refuseForeignRequest } from "@/server/http";
-import { logFailure } from "@/server/log";
+import { reportFailure } from "@/server/log";
+import { shortSessionId } from "@/server/observability/failure-report";
 
 import { refusedSession, requireSession, type Session } from "./session";
 import { disconnectSessions, listSessions } from "./store";
@@ -45,31 +46,35 @@ export function createDeviceRoutes(
 
   /** Our own pages only, then the guard, then the request. */
   async function handle(
+    route: string,
     request: Request,
     run: (session: Session) => Promise<Response>,
   ): Promise<Response> {
     const foreign = refuseForeignRequest(request);
     if (foreign !== null) return foreign;
+    let device: string | undefined;
     try {
-      return await run(await guard(request));
+      const session = await guard(request);
+      device = shortSessionId(session.id);
+      return await run(session);
     } catch (error) {
       const refused = refusedSession(error);
       if (refused !== null) return refused;
-      logFailure("Devices: the request failed", error);
+      reportFailure("Devices: the request failed", error, { route, device });
       return answer(503, { error: AUTH_ERRORS.unavailable });
     }
   }
 
   return {
     list: (request) =>
-      handle(request, async (session) => {
+      handle("/api/auth/devices", request, async (session) => {
         const devices: Devices = {
           devices: await bounded((tx) => listSessions(tx, session, now())),
         };
         return answer(200, devices);
       }),
     disconnect: (request) =>
-      handle(request, async (session) => {
+      handle("/api/auth/devices/disconnect", request, async (session) => {
         const body = disconnectRequestSchema.safeParse(
           await readSmallJson(request, MAX_BODY_BYTES),
         );
