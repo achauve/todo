@@ -64,6 +64,8 @@ export function SignInScreen() {
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  /** The code the server will not take: sending it again is of no use. */
+  const [refusedCode, setRefusedCode] = useState<string | null>(null);
 
   // Signed in here, in another tab, or already.
   const isOpen = state?.lock === "open";
@@ -92,6 +94,7 @@ export function SignInScreen() {
     setIsBusy(false);
     if (result.ok) {
       setError(null);
+      setRefusedCode(null);
       setChallenge({
         id: result.challengeId,
         email: target.trim(),
@@ -122,6 +125,12 @@ export function SignInScreen() {
       }
     }
     setIsBusy(false);
+    if (
+      !result.ok &&
+      (result.reason === "invalidCode" || result.reason === "expired")
+    ) {
+      setRefusedCode(code);
+    }
     setError(
       result.ok
         ? null
@@ -143,6 +152,7 @@ export function SignInScreen() {
         challenge={challenge}
         error={error}
         isBusy={isBusy}
+        refusedCode={refusedCode}
         onSubmit={(code) => void submitCode(challenge.id, code)}
         onResend={() => void askForCode(challenge.email)}
         onChangeAddress={() => {
@@ -301,6 +311,7 @@ function CodeStep({
   challenge,
   error,
   isBusy,
+  refusedCode,
   onSubmit,
   onResend,
   onChangeAddress,
@@ -308,6 +319,7 @@ function CodeStep({
   challenge: Challenge;
   error: string | null;
   isBusy: boolean;
+  refusedCode: string | null;
   onSubmit: (code: string) => void;
   onResend: () => void;
   onChangeAddress: () => void;
@@ -325,6 +337,8 @@ function CodeStep({
     field.current?.focus();
     field.current?.select();
   }, [error, isBusy]);
+  const canSubmit =
+    !isBusy && code.length === CODE_LENGTH && code !== refusedCode;
   const check = (typed: string) => {
     isChecked.current = true;
     onSubmit(typed);
@@ -342,7 +356,7 @@ function CodeStep({
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!isBusy && code.length === CODE_LENGTH) check(code);
+          if (canSubmit) check(code);
         }}
       >
         <div>
@@ -376,7 +390,7 @@ function CodeStep({
           />
         </div>
         <FormError id={`${id}-error`} error={error} />
-        <Button type="submit" disabled={isBusy || code.length !== CODE_LENGTH}>
+        <Button type="submit" disabled={!canSubmit}>
           Se connecter
         </Button>
       </form>

@@ -2,7 +2,7 @@
 
 import type { Project, Space } from "@/lib/model/schema";
 
-import { isListed, readProjects } from "./reads";
+import { byName, isListed, readProjects } from "./reads";
 import { useLiveQuery } from "./use-live-query";
 
 /**
@@ -19,7 +19,7 @@ export const listProjects = (
 ): Project[] =>
   [...(projects?.values() ?? [])]
     .filter((project) => isListed(project) && !project.archived)
-    .sort((a, b) => a.name.localeCompare(b.name, "fr"));
+    .sort(byName);
 
 /** Those of the space of the todo, then the others. */
 export const ownSpaceFirst = (

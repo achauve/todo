@@ -173,19 +173,19 @@ function Archived({ items }: { items: readonly ListedProject[] }) {
               className="flex items-center gap-3 border-b border-border py-2.5"
             >
               <SpaceShape space={project.space} className="mx-1" />
-              <div className="min-w-0 flex-1 wrap-anywhere">
-                <Link
-                  href={projectHref(project.id)}
-                  className="font-medium hover:underline"
-                >
+              <Link
+                href={projectHref(project.id)}
+                className="group flex min-h-11 min-w-0 flex-1 flex-col justify-center wrap-anywhere lg:min-h-0"
+              >
+                <span className="font-medium group-hover:underline">
                   {project.name}
-                </Link>
-                <p className="text-sm text-muted-foreground">
+                </span>
+                <span className="text-sm text-muted-foreground">
                   {openCount === 0
                     ? "Rien à faire"
                     : `${openCount} ${openCount > 1 ? "todos" : "todo"} encore à faire`}
-                </p>
-              </div>
+                </span>
+              </Link>
               <Button
                 variant="outline"
                 aria-label={`Désarchiver ${project.name}`}

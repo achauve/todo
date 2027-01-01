@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { sampleTodo } from "../src/lib/model/samples";
+import { sampleProject, sampleTodo } from "../src/lib/model/samples";
 
 import { openSignedIn } from "./device";
 import { goTo } from "./navigation";
@@ -185,4 +185,36 @@ test("adds to the list of the day, over its message and not over its menu", asyn
   await expect(
     page.getByRole("checkbox", { name: "Trois (Pro)" }),
   ).toBeVisible();
+});
+
+test("shows the whole name of the project on an iPhone", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "The size of an iPhone");
+  const name = "Refonte du site de l’association des parents d’élèves";
+  await openWith(page, {
+    projects: [sampleProject({ name, space: "pro" })],
+    todos: [],
+  });
+  await open(page);
+  const panel = page.getByRole("dialog");
+  await panel.getByRole("button", { name: "Projet" }).click();
+  await panel.getByRole("button", { name }).click();
+  const chosen = panel.getByRole("button", { name: `Projet : ${name}` });
+  const due = panel.getByRole("button", { name: "Échéance" });
+  for (const width of [375, 320]) {
+    await page.setViewportSize({ width, height: 667 });
+    await expect(chosen.locator("svg")).toBeVisible();
+    const box = (await chosen.boundingBox())!;
+    const above = (await due.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(above.y + above.height);
+    expect(box.height).toBeGreaterThanOrEqual(43.9);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(
+      await chosen
+        .locator("span")
+        .evaluate((text) => text.scrollWidth - text.clientWidth),
+    ).toBe(0);
+  }
 });
