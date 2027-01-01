@@ -17,6 +17,7 @@ import {
 import { migrate } from "@/db/migrate";
 import { openTestDatabase, type TestDatabase } from "@/db/testing";
 import { devicesSchema } from "@/lib/auth/protocol";
+import { withCallLog } from "@/server/observability/call-log";
 
 import {
   AuthConfigError,
@@ -464,6 +465,20 @@ describe("a session", () => {
     expect(response.headers.get("set-cookie")).toContain("Max-Age=0");
     expect(await stateOf(cookie)).toBe("refused");
     expect(await stateOf(other)).toBe("open");
+  });
+
+  it("names its device in the log of its sign-out", async () => {
+    const write = vi.spyOn(console, "info").mockImplementation(() => {});
+    const cookie = await signIn();
+    const signOut = withCallLog("/api/auth/logout", auth.signOut);
+    await signOut(post({}, { cookie }));
+    await signOut(post({}, { cookie }));
+    const lines = write.mock.calls.map(([line]) => JSON.parse(String(line)));
+    write.mockRestore();
+    expect(lines.map(({ status, device }) => [status, device])).toEqual([
+      [200, expect.stringMatching(/^[0-9a-f]{8}$/)],
+      [200, undefined],
+    ]);
   });
 
   it("is replaced when the same browser signs in again", async () => {

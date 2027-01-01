@@ -7,6 +7,8 @@ import {
   readDeviceState,
   signOutDevice,
 } from "@/lib/local-db/device";
+import { attachMonitor } from "@/lib/monitoring/identity";
+import { fakeMonitor } from "@/lib/monitoring/testing";
 import { newId } from "@/lib/model/ids";
 import { sampleProject, sampleTodo } from "@/lib/model/samples";
 import type { Todo } from "@/lib/model/schema";
@@ -286,4 +288,26 @@ describe("what starts a sync", () => {
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(calls).toEqual([]);
   });
+});
+
+it("tells Sentry what was written here, then what a sync moved", async () => {
+  const gesture = vi.fn();
+  const moved: object[] = [];
+  attachMonitor(
+    fakeMonitor({
+      gesture,
+      sync: async (run) => moved.push(await run()),
+    }),
+  );
+  await createTodo(db, { title: "Rapport annuel", place: PLACE });
+  expect(gesture.mock.calls).toEqual([["create todos", expect.any(Number)]]);
+  onPull = (cursor) =>
+    json({
+      rows: { todos: [sampleTodo({ serverVersion: 5 })] },
+      cursor: Math.max(cursor, 5),
+      hasMore: false,
+    });
+  await engine.sync();
+  await vi.waitFor(() => expect(moved).toEqual([{ sent: 1, received: 1 }]));
+  attachMonitor(fakeMonitor());
 });

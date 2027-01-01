@@ -22,6 +22,7 @@ import {
   type ColumnDef,
   type TableName,
 } from "@/lib/model/tables";
+import { noteGesture } from "@/lib/monitoring/identity";
 import type { PushedMutation } from "@/lib/sync/protocol";
 
 import type { LocalDb } from "./db";
@@ -103,6 +104,8 @@ export function write<Result>(
 ): Promise<Result> {
   const now = (options.now ?? new Date()).toISOString();
   const gestureId = newId();
+  const startedAt = Date.now();
+  const written = new Set<string>();
   const rows = (table: TableName) => db.table<AnyRow, string>(table);
 
   const existing = async (table: TableName, id: string) => {
@@ -126,6 +129,7 @@ export function write<Result>(
     mutation: Pick<PushedMutation, "table" | "type" | "fields">,
     before: AnyRow,
   ) => {
+    written.add(`${mutation.type} ${mutation.table}`);
     // A change that still waits hides the value of the server: this gesture,
     // made on what the screen shows, knows no more than that change did.
     const pending = await db.mutations
@@ -217,7 +221,7 @@ export function write<Result>(
     },
   };
 
-  return db.transaction(
+  const done = db.transaction(
     "rw",
     [...TABLE_NAMES.map((table) => db.table(table)), db.mutations, db.meta],
     // Dexie keeps the transaction alive across `await` only in an async
@@ -227,4 +231,8 @@ export function write<Result>(
       return gesture(context);
     },
   );
+  return done.then((result) => {
+    if (written.size > 0) noteGesture([...written].join(", "), startedAt);
+    return result;
+  });
 }

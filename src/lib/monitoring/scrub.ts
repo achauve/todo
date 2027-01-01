@@ -122,17 +122,33 @@ const ADDRESS_IN_TEXT = /\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>]+/gi;
 // What an e-mail address is made of, its `@` included.
 const ADDRESS_CHARACTERS = /[^\s<>"'()[\]]+/g;
 const PATH_WITH_QUERY = /(\/[\w\-./%~]*)[?#][^\s"'<>]+/g;
-const NAMED_SECRET =
-  /\b(token|jeton|secret|password|cookie|authorization|apikey|api_key)(=|:\s*)[^\s"'&;,]+/gi;
-const LONG_RUN = /[A-Za-z0-9_-]{32,}/g;
+// Parameters alone, without the path they belong to: `?todo=…`.
+const LONE_QUERY = /[?#][\w.~%-]+=[^\s"'<>]*/g;
+// A header holds several values: all of them go, to the end of the line.
+const HEADER = /\b((?:set-)?cookie|authorization)["']?\s*[=:].*/gi;
+const BEARER = /\b(bearer)\s+[^\s"',;]+/gi;
+/** `name=value`, `name: value` or `"name": "value"`, for a name like this. */
+const assigned = (name: string, flags: string) =>
+  new RegExp(
+    `\\b(${name})["']?\\s*[=:]\\s*(?:"[^"]*"?|'[^']*'?|[^\\s"'&;,]+)`,
+    flags,
+  );
+const NAMED_SECRET = assigned(
+  "[\\w-]*(?:token|jeton|secret|password|api[_-]?key)[\\w-]*",
+  "gi",
+);
+const VARIABLE = assigned("[A-Z][A-Z\\d]*(?:_[A-Z\\d]+)+", "g");
+// Not a name of the code or of Postgres: `idle_in_transaction_…`.
+const LONG_RUN = /(?<![\w-])(?![a-z]+(?:_[a-z]+)+(?![\w-]))[\w-]{32,}/g;
 // Chromium and Firefox, then WebKit.
 const UNREAD_JSON = /is not valid JSON|JSON\.parse:|JSON Parse error/i;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * A text of an error or of the trail of actions, cleaned: an e-mail address,
- * an address with its parameters, a named secret (`jeton=…`) and a string of
- * 32 characters or more that looks like a token are replaced. Browsers quote
+ * an address with its parameters, a named secret (`jeton=…`), a variable of the
+ * environment and a string of 32 characters or more that looks like a token are
+ * replaced. Browsers quote
  * the text they failed to read as JSON, which can be a draft: that sentence is
  * replaced whole.
  */
@@ -141,9 +157,13 @@ export function scrubText(text: string): string {
   if (UNREAD_JSON.test(text)) return "A text is not valid JSON";
   const addressesCut = boundedText(text)
     .replace(ADDRESS_IN_TEXT, (address) => scrubUrl(address))
-    .replace(PATH_WITH_QUERY, "$1");
+    .replace(PATH_WITH_QUERY, "$1")
+    .replace(LONE_QUERY, "");
   return withoutAddresses(addressesCut)
-    .replace(NAMED_SECRET, (_match, name: string) => `${name}=${SECRET}`)
+    .replace(HEADER, `$1=${SECRET}`)
+    .replace(BEARER, `$1 ${SECRET}`)
+    .replace(NAMED_SECRET, `$1=${SECRET}`)
+    .replace(VARIABLE, `$1=${SECRET}`)
     .replace(LONG_RUN, (run) => (UUID.test(run) ? run : TOKEN));
 }
 
@@ -190,7 +210,7 @@ function afterBracket(text: string, from: number): number {
   return text.length;
 }
 
-const METHODS = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/;
+export const METHODS = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/;
 
 /**
  * A step of the trail of actions, rebuilt from a closed list, or `null` to
@@ -343,7 +363,7 @@ export function scrubBrowserEvent(
   return clean;
 }
 
-function asRecord(value: unknown): Record<string, unknown> | undefined {
+export function asRecord(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === "object"
     ? (value as Record<string, unknown>)
     : undefined;

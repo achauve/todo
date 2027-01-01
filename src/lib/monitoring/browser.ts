@@ -1,7 +1,8 @@
 /**
  * Sentry in the browser: the errors nobody caught, the promises rejected, the
- * screens that could not be shown, and the trail of actions before them. No
- * replay, no session tracking, no console.
+ * screens that could not be shown, and the trail of actions before them; the
+ * traces of the page loads, the navigations, the gestures and the syncs; the
+ * console and the syncs as logs. No replay, no session tracking.
  *
  * A chunk of its own: `src/instrumentation-client.ts` loads it only when the
  * environment gives a project address. The service worker precaches it with
@@ -10,13 +11,15 @@
 import * as Sentry from "@sentry/nextjs";
 
 import { followDevice } from "./follow-device";
-import { attachMonitor, lastForgetAt } from "./identity";
+import { attachMonitor, lastForgetAt, type Monitor } from "./identity";
 import {
   SIGN_IN_PATH,
   scrubBreadcrumb,
   scrubBrowserEvent,
   scrubUrl,
 } from "./scrub";
+import { keptItems, scrubLog, scrubTransaction } from "./scrub-telemetry";
+import { watchConsole } from "./watch-console";
 
 /** The integrations kept among the defaults: errors and their causes only. */
 const KEPT_INTEGRATIONS = new Set([
@@ -39,20 +42,115 @@ const offlineTransport = Sentry.makeBrowserOfflineTransport(
 
 type Transport = typeof offlineTransport;
 
+const holdsAnError = ([, items]: Parameters<
+  ReturnType<Transport>["send"]
+>[0]): boolean => items.some(([{ type }]) => type === "event");
+
 /**
  * Errors met offline wait in IndexedDB, in a database of their own, and leave
  * when the network is back. One that was being sent during a sign-out is not
  * put back: the SDK dates an envelope when it is made, and again each time it
- * leaves the queue, which the sign-out empties.
+ * leaves the queue, which the sign-out empties. Traces and logs do not wait:
+ * they would push the errors out of the queue.
  */
-const makeTransport: Transport = (options) =>
-  offlineTransport({
+const makeTransport: Transport = (options) => {
+  const transport = offlineTransport({
     ...options,
     maxQueueSize: MAX_QUEUED,
     flushAtStartup: true,
-    shouldStore: ([{ sent_at }]) =>
-      Date.parse(String(sent_at)) > lastForgetAt(),
+    shouldStore: (envelope) =>
+      holdsAnError(envelope) &&
+      Date.parse(String(envelope[0].sent_at)) > lastForgetAt(),
   });
+  return {
+    ...transport,
+    send: async (envelope) => {
+      const kept = keptItems(envelope);
+      return kept === undefined ? {} : transport.send(kept);
+    },
+  };
+};
+
+const onSignInScreen = () =>
+  scrubUrl(window.location.pathname) === SIGN_IN_PATH;
+
+type Span = ReturnType<typeof Sentry.startInactiveSpan>;
+
+/** Whether a device is signed in: no trace and no log leaves otherwise. */
+let isSignedIn = false;
+/** The last gesture no sync has sent yet: the next ones join its trace. */
+let waitingGesture: Span | undefined;
+let currentSync: Span | undefined;
+
+/**
+ * A step at the top of a trace: that of `previous`, or a new one. It is never
+ * the active step of the page: what runs at the same time has nothing to do
+ * with it.
+ */
+function startStep(
+  options: { name: string; op: string; startTime?: number },
+  previous: Span | undefined,
+): Span {
+  return previous === undefined
+    ? Sentry.startNewTrace(() => Sentry.startInactiveSpan(options))
+    : Sentry.startInactiveSpan({
+        ...options,
+        parentSpan: previous,
+        forceTransaction: true,
+      });
+}
+
+const monitor: Monitor = {
+  identify(device) {
+    isSignedIn = true;
+    Sentry.setUser({ id: device });
+  },
+  forget() {
+    isSignedIn = false;
+    waitingGesture = undefined;
+    Sentry.setUser(null);
+    Sentry.getCurrentScope().clearBreadcrumbs();
+    Sentry.getIsolationScope().clearBreadcrumbs();
+  },
+  report(error) {
+    Sentry.captureException(error);
+  },
+  navigate(url, type) {
+    Sentry.captureRouterTransitionStart(url, type);
+  },
+  gesture(name, startedAt) {
+    const step = startStep(
+      { name, op: "ui.action", startTime: startedAt / 1000 },
+      waitingGesture,
+    );
+    step.end();
+    waitingGesture ??= step;
+  },
+  async sync(run) {
+    const step = startStep({ name: "sync", op: "sync" }, waitingGesture);
+    waitingGesture = undefined;
+    currentSync = step;
+    try {
+      const counts = await run();
+      step.setAttributes(counts);
+      if (Object.values(counts).some((count) => count > 0)) {
+        Sentry.withActiveSpan(step, () => {
+          Sentry.logger.info("Sync done", counts);
+        });
+      }
+    } catch {
+      step.setStatus({ code: 2, message: "internal_error" });
+    } finally {
+      currentSync = undefined;
+      step.end();
+    }
+  },
+  inSync(send) {
+    // `send` returns nothing: the step is active while the request starts, not
+    // until its answer.
+    if (currentSync !== undefined) Sentry.withActiveSpan(currentSync, send);
+  },
+};
 
 /** Starts Sentry. Does nothing without a project address. */
 export function startBrowserMonitoring(): void {
@@ -81,28 +179,35 @@ export function startBrowserMonitoring(): void {
         xhr: false,
         sentry: false,
       }),
+      Sentry.browserTracingIntegration({
+        // Its steps are not on the list of what leaves (`scrubTransaction`).
+        enableInp: false,
+        linkPreviousTrace: "off",
+      }),
     ],
+    tracesSampleRate: 1,
+    traceLifecycle: "static",
+    // The identifiers of the trace go to our own routes, and nowhere else.
+    tracePropagationTargets: [/^\/api\//],
+    beforeSendTransaction: (event) => {
+      const isPrivate =
+        !isSignedIn ||
+        (event.start_timestamp ?? 0) * 1000 <= lastForgetAt() ||
+        scrubUrl(event.transaction ?? "") === SIGN_IN_PATH;
+      return isPrivate ? null : scrubTransaction(event);
+    },
+    beforeSendLog: (log) =>
+      isSignedIn && !onSignInScreen() ? scrubLog(log) : null,
     maxBreadcrumbs: 30,
     beforeBreadcrumb: (breadcrumb) => scrubBreadcrumb(breadcrumb),
-    beforeSend: (event) => {
-      const page = scrubUrl(window.location.pathname);
-      return scrubBrowserEvent(
-        { ...event, request: { url: page } },
-        { onSignInScreen: page === SIGN_IN_PATH },
-      );
-    },
+    beforeSend: (event) =>
+      scrubBrowserEvent(
+        { ...event, request: { url: window.location.pathname } },
+        { onSignInScreen: onSignInScreen() },
+      ),
     transport: makeTransport,
   });
-  attachMonitor({
-    identify: (device) => Sentry.setUser({ id: device }),
-    forget: () => {
-      Sentry.setUser(null);
-      Sentry.getCurrentScope().clearBreadcrumbs();
-      Sentry.getIsolationScope().clearBreadcrumbs();
-    },
-    report: (error) => {
-      Sentry.captureException(error);
-    },
-  });
+  watchConsole((level, message) => Sentry.logger[level](message));
+  attachMonitor(monitor);
   followDevice();
 }

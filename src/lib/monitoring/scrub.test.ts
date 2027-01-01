@@ -112,6 +112,22 @@ describe("an address of a page", () => {
 });
 
 describe("a text", () => {
+  it.each([
+    ["AUTH_SECRET=abcdefgh is wrong", "AUTH_SECRET=[removed] is wrong"],
+    ["DATABASE_URL: abcdefgh", "DATABASE_URL=[removed]"],
+    ['{"password": "hunter 2"}', '{"password=[removed]}'],
+    ["Authorization: Bearer abc123", "Authorization=[removed]"],
+    ["sent with Bearer abc123 twice", "sent with Bearer [removed] twice"],
+    ["cookie: a=1; b=2", "cookie=[removed]"],
+    ["opened ?todo=3f2a then #jeton=abc", "opened  then "],
+    [
+      `idle_in_transaction_session_timeout ${TOKEN}`,
+      "idle_in_transaction_session_timeout [token]",
+    ],
+  ])("loses the secret or the parameter of %j", (text, clean) => {
+    expect(scrubText(text)).toBe(clean);
+  });
+
   it("goes whole when a browser quotes what it could not read as JSON", () => {
     for (const message of [
       `Unexpected token 'R', "Rapport annuel" is not valid JSON`,
@@ -124,7 +140,7 @@ describe("a text", () => {
 
   it("loses an address, a link with its parameters, a named secret, a token", () => {
     const cleaned = scrubText(
-      `Cannot read ${EMAIL}; ${LINK}; see /connexion#jeton=${TOKEN} and /recherche?q=x; jeton=${TOKEN}; cookie: sid=abc; ${TOKEN}`,
+      `Cannot read ${EMAIL}; ${LINK}; see /connexion#jeton=${TOKEN} and /recherche?q=x; jeton=${TOKEN}; ${TOKEN}; cookie: sid=abc`,
     );
     // The name of a named secret stays, its value does not.
     expect(cleaned).not.toContain(TOKEN);

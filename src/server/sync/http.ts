@@ -9,8 +9,10 @@ import {
   MIN_CLIENT_SCHEMA_VERSION,
   SYNC_ERRORS,
   SYNC_SCHEMA_VERSION,
+  countRows,
   pullRequestSchema,
   pushRequestSchema,
+  type MutationResult,
 } from "@/lib/sync/protocol";
 import {
   refusedSession,
@@ -24,6 +26,7 @@ import {
   refuseForeignRequest,
 } from "@/server/http";
 import { reportFailure } from "@/server/log";
+import { noteCall } from "@/server/observability/call-log";
 import { shortSessionId } from "@/server/observability/failure-report";
 
 import { readChanges } from "./pull";
@@ -53,6 +56,7 @@ async function handle<Body>(
   try {
     const session = await requireSession(request, { counts: step, db });
     device = shortSessionId(session.id);
+    noteCall({ device });
   } catch (error) {
     const refusal = refusedSession(error);
     if (refusal !== null) return refusal;
@@ -108,7 +112,16 @@ export function handlePush(request: Request, db?: Db): Promise<Response> {
       await connection.query(
         `set local statement_timeout = ${PUSH_LOCK_TIMEOUT_MS}`,
       );
-      return processPush(connection, body);
+      noteCall({ received: body.mutations.length });
+      const response = await processPush(connection, body);
+      const count = (wanted: MutationResult["status"]) =>
+        response.results.filter(({ status }) => status === wanted).length;
+      noteCall({
+        applied: count("applied"),
+        conflicts: count("conflict"),
+        rejected: count("rejected"),
+      });
+      return response;
     },
     db,
   );
@@ -124,7 +137,9 @@ export function handlePull(request: Request, db?: Db): Promise<Response> {
       await connection.query(
         "set transaction isolation level repeatable read read only",
       );
-      return readChanges(connection, cursor);
+      const response = await readChanges(connection, cursor);
+      noteCall({ rows: countRows(response.rows) });
+      return response;
     },
     db,
   );

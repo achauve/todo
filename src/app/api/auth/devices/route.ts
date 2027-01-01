@@ -1,10 +1,11 @@
 import { createDeviceRoutes } from "@/server/auth/devices";
+import { withCallLog } from "@/server/observability/call-log";
 
 const routes = createDeviceRoutes();
 
 /** Seconds: past it, the host stops the function. */
 export const maxDuration = 60;
 
-export function POST(request: Request): Promise<Response> {
-  return routes.list(request);
-}
+export const POST = withCallLog("/api/auth/devices", (request) =>
+  routes.list(request),
+);

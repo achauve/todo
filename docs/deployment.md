@@ -88,9 +88,9 @@ Puis, dans l'application :
 4. Dans les outils de développement du navigateur, onglet **Network**, la première ligne porte `content-security-policy`, `x-robots-tag: noindex…` et `strict-transport-security`. Cette dernière vient de Vercel. `curl` peut recevoir à la place une page de contrôle de Vercel.
 5. L'onglet **Console** ne montre aucune erreur « Content Security Policy ».
 
-### 7. Suivre les erreurs dans Sentry (facultatif)
+### 7. Suivre l'application dans Sentry (facultatif)
 
-Sentry reçoit les erreurs des appareils et du serveur. Sans les variables ci-dessous, l'application fonctionne pareil et n'envoie rien.
+Sentry reçoit les erreurs, les temps de réponse et les journaux des appareils et du serveur. Sans les variables ci-dessous, l'application fonctionne pareil et n'envoie rien.
 
 1. Dans Sentry, créez un projet **Next.js**, par exemple `todo`, à part de celui de `courses`. Passez l'assistant d'installation : le code est déjà dans le dépôt.
 2. **Settings → Projects → todo → Client Keys (DSN)** : copiez la DSN, l'adresse du projet.
@@ -109,13 +109,21 @@ Sentry reçoit les erreurs des appareils et du serveur. Sans les variables ci-de
 
 Les libellés de Sentry et de Vercel peuvent avoir changé.
 
-**Ce qui part :** le type de l'erreur, l'endroit du code, la version, la page sans ses paramètres, les derniers gestes (quel type de bouton, jamais son texte) et un identifiant court de l'appareil. Le navigateur envoie aussi sa propre phrase d'erreur, nettoyée des adresses et des jetons, sauf sur l'écran de connexion. Le serveur n'envoie jamais la sienne.
+**Ce qui part pour une erreur :** le type de l'erreur, l'endroit du code, la version, la page sans ses paramètres, les derniers gestes (quel type de bouton, jamais son texte) et un identifiant court de l'appareil. Le navigateur envoie aussi sa propre phrase d'erreur, nettoyée des adresses et des jetons, sauf sur l'écran de connexion. Le serveur n'envoie jamais la sienne.
+
+**Ce qui part le reste du temps :**
+
+- **Traces** : chaque chargement, changement d'écran, geste qui écrit et cycle de synchro, avec sa durée. Un geste, l'appel au serveur qui suit et les requêtes à la base sont dans la même trace. Une requête y est écrite comme dans le code, avec `$1` à la place des valeurs.
+- **Journaux du serveur** : une ligne par appel, réussi ou non, avec la route, le statut, la durée, l'identifiant court de l'appareil et, pour la synchro, des nombres (modifications reçues, appliquées, en conflit, refusées, lignes renvoyées). La même ligne est dans les journaux de Vercel, même sans Sentry.
+- **Journaux des appareils** : les messages de la console écrits par le code, sans ce qui les accompagne, et une ligne pour chaque synchro qui a envoyé ou reçu quelque chose.
+
+Les traces et les journaux d'un appareil ne partent que s'il est connecté, et jamais depuis l'écran de connexion. Ceux qui sont faits hors ligne sont perdus.
 
 Avec le jeton, chaque déploiement envoie aussi le code source de l'application, déjà public, et sa version.
 
 **Ce qui ne part jamais :** vos todos, notes, projets et recherches, votre adresse e-mail, les codes, les cookies et le contenu des requêtes.
 
-Un même appareil porte un identifiant pour ses propres erreurs et un autre pour celles du serveur. Ils changent à chaque connexion.
+Un même appareil porte un identifiant pour ce qu'il envoie et un autre pour ce qu'envoie le serveur : c'est la trace qui relie les deux. Ils changent à chaque connexion.
 
 Une erreur survenue hors ligne part au retour du réseau. Se déconnecter efface celles qui attendent encore.
 
@@ -214,7 +222,7 @@ Pour annuler la restauration, refaites toute cette marche à suivre, avec **From
 | `src/deployment/production-env.ts`   | Règles du contrôle, dont celles de `readAuthConfig`. Une nouvelle variable obligatoire s'y ajoute, avec le tableau de l'étape 5 |
 | `src/db/connection.ts`               | TLS strict pour toute connexion, adresse directe pour les migrations                                                            |
 | `src/deployment/security-headers.ts` | En-têtes de sécurité, dont la Content-Security-Policy                                                                           |
-| `src/deployment/sentry.ts`           | Sentry dans le build : version, cartes de sources de Next.js envoyées puis retirées du site                                                |
+| `src/deployment/sentry.ts`           | Sentry dans le build : version, cartes de sources de Next.js envoyées puis retirées du site                                     |
 
 La Content-Security-Policy n'autorise que notre propre origine, et celle du projet Sentry pour les envois s'il est configuré : une ressource ou un appel vers un autre site est bloqué tant que la politique ne le permet pas. `e2e/security-headers.spec.ts` le vérifie sur chaque page de `scripts/screens.mjs`. Le serveur de développement n'applique pas cette politique.
 

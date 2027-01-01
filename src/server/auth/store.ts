@@ -234,16 +234,19 @@ export async function createSession(
   );
 }
 
+/** Ends a session. Returns its identifier, if it was open. */
 export async function revokeSession(
   db: Db,
   tokenHash: string,
   now: Date,
-): Promise<void> {
-  await db.query(
+): Promise<string | undefined> {
+  const { rows } = await db.query<{ id: string }>(
     `update auth_sessions set revoked_at = $2
-     where token_hash = $1 and revoked_at is null`,
+     where token_hash = $1 and revoked_at is null
+     returning id`,
     [tokenHash, now],
   );
+  return rows[0]?.id;
 }
 
 export interface PaceLimits {

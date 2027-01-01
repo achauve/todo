@@ -10,6 +10,7 @@ import {
 
 import { followDevice } from "./follow-device";
 import { attachMonitor, forgetDevice } from "./identity";
+import { fakeMonitor } from "./testing";
 
 const db = getLocalDb();
 const SHORT = /^[0-9a-f]{8}$/;
@@ -18,11 +19,12 @@ let stop: () => void;
 
 beforeEach(() => {
   seen = [];
-  attachMonitor({
-    identify: (device) => seen.push(device),
-    forget: () => seen.push(null),
-    report: () => {},
-  });
+  attachMonitor(
+    fakeMonitor({
+      identify: (device) => seen.push(device),
+      forget: () => seen.push(null),
+    }),
+  );
   stop = followDevice();
 });
 
