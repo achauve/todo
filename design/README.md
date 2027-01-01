@@ -82,36 +82,52 @@ Dans la barre latérale, `sidebar-accent` remplace `secondary`. P0, P1 et P2 gar
 
 ### Grand écran
 
-Rien ne change jusqu'à 1280 px. Au-delà, le contenu n'a plus de largeur maximale : les listes et la recherche vont jusqu'au bord droit, à 24 px.
+Rien ne change jusqu'à 1280 px. Au-delà, le contenu n'a plus de largeur maximale : les listes et la recherche vont jusqu'à 24 px du bord droit.
 
-- **Colonnes d'une liste.** Elles grandissent ensemble, pour que l'œil n'ait pas un seul grand vide à traverser entre le titre et l'échéance. Les pourcentages sont ceux de la largeur de la liste ; les minimums sont les largeurs d'un écran de 1280 px.
-
-| Colonne | Largeur |
+| Largeur de l'écran | Ce qui change |
 | --- | --- |
-| Case | 28 px |
-| Titre | La place qui reste ; son texte passe à la ligne après 768 px |
-| Projet | `max(10rem, 40% - 15rem)` |
-| Prévu | `max(6rem, 16% - 4rem)` |
-| Échéance | `max(6.5rem, 16% - 3.5rem)` |
-| Actions | 112 px |
+| Au-delà de 1280 px | Les colonnes des listes, le détail et le champ de recherche de l'en-tête grandissent de façon continue, sans saut |
+| À partir de 1440 px | Projets et Réglages sur deux colonnes, écrans vides centrés, champ de l'écran Recherche sur toute la largeur, textes limités |
+| À partir de 1800 px | Liste complète à côté du détail, Projets et Réglages sur trois colonnes, conflits côte à côte |
 
-- **Suivre une ligne.** Un filet sous chaque ligne, fond `muted` au survol sur toute la largeur, et le même fond sur le todo ouvert dans le détail.
-- **Détail.** Largeur `clamp(25rem, 31.25vw, 42rem)` : 400 px à 1280, 450 à 1440, 600 à 1920, 672 au plus. La note garde des lignes de 90 caractères environ.
-- **Liste à côté du détail.** Jusqu'à 1799 px, elle garde seulement le titre et l'échéance, sans la recherche. À partir de 1800 px, elle garde toutes ses colonnes, ses actions et la recherche.
-- **Champ de recherche de l'en-tête.** `clamp(15rem, 18.75vw, 24rem)`. Dans l'écran Recherche, à partir de 1440 px, le champ prend toute la largeur.
-- **Textes.** À partir de 1440 px, l'extrait d'une note trouvée s'arrête à 768 px, le texte d'un écran vide à 512 px.
-- **Menu d'une ligne ou d'un projet.** Accroché au bord droit du contenu, à 24 px du bord de l'écran.
+Il n'y a pas de seuil à 1920 px : les valeurs de cette largeur, plus bas, viennent des formules.
+
+**Colonnes d'une liste.** Elles grandissent ensemble, pour que l'œil n'ait pas un seul grand vide à traverser entre le titre et l'échéance. Les pourcentages sont ceux de la largeur de la liste, pas de l'écran. Les mêmes formules servent à côté du détail à partir de 1800 px.
+
+| Colonne | Largeur | Écran de 1280 | 1440 | 1920 | 2560 | 1920, détail ouvert | 2560, détail ouvert |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Case | `1.75rem` | 28 | 28 | 28 | 28 | 28 | 28 |
+| Titre | `minmax(0, 1fr)` | 500 | 544 | 680 | 858 | 510 | 670 |
+| Projet | `max(10rem, 40% - 15rem)` | 160 | 224 | 416 | 672 | 176 | 403 |
+| Prévu | `max(6rem, 16% - 4rem)` | 96 | 122 | 198 | 301 | 102 | 193 |
+| Échéance | `max(6.5rem, 16% - 3.5rem)` | 104 | 130 | 206 | 309 | 110 | 201 |
+| Actions | `7rem` | 112 | 112 | 112 | 112 | 112 | 112 |
+
+**Suivre une ligne.** Un filet sous chaque ligne, fond `muted` au survol sur toute la largeur, et le même fond sur le todo ouvert dans le détail.
+
+**Détail.** Largeur `clamp(25rem, 31.25vw, 42rem)` : 400 px à 1280, 450 à 1440, 600 à 1920, 672 au plus, atteints à 2150 px. La note y fait 90 caractères par ligne environ, au plus.
+
+**Liste à côté du détail.** De 1024 à 1799 px, elle garde seulement le titre et l'échéance, sans la recherche ni les actions. À partir de 1800 px, elle garde toutes ses colonnes, ses actions et la recherche.
+
+**Recherche.** Le champ de l'en-tête fait `clamp(15rem, 18.75vw, 24rem)` : 240 px à 1280, 360 à 1920, 384 au plus. Dans l'écran Recherche, le champ fait 480 px au plus ; à partir de 1440 px, il prend la place entre le titre et « Fermer ».
+
+**Textes.** À partir de 1440 px, le titre d'un todo et l'extrait d'une note trouvée passent à la ligne après 768 px (`48rem`). Le texte d'un écran vide s'arrête à 512 px (`32rem`), à toutes les largeurs.
+
+**Menu d'une ligne ou d'un projet.** Accroché à 24 px du bord droit de l'écran ; à 16 px dans le détail.
 
 Les écrans qui ne sont pas des listes de todos passent en colonnes :
 
-| Écran | À partir de 1440 px | À partir de 1800 px |
+| Écran | De 1440 à 1799 px | À partir de 1800 px |
 | --- | --- | --- |
 | Projets | Pro, Perso ; Archivés dessous | Pro, Perso, Archivés |
-| Réglages | Compte puis Clavier à gauche, Appareils à droite | Compte, Appareils, Clavier |
-| Conflits | Un conflit par ligne, 832 px au plus | Autant de conflits par ligne que possible, 704 px au moins chacun : deux à 1920 px, trois à 2560 px |
-| Écran vide | Centré dans la largeur, texte aligné à gauche | Pareil |
+| Réglages | Compte puis Clavier à gauche, Appareils connectés à droite | Compte, Appareils connectés, Clavier |
+| Conflits | Un par ligne, comme avant | `repeat(auto-fill, minmax(44rem, 1fr))` : deux par ligne à 1920 px, trois à 2560 px |
+| Écran vide | Bloc de 576 px (`36rem`) centré dans la largeur, à 18 % de la hauteur de l'écran sous l'en-tête, texte aligné à gauche | Pareil |
 
-Une colonne fait 768 px au plus, avec 40 px entre deux. L'ordre de lecture au clavier ne change pas. La connexion, la saisie rapide et les boîtes de dialogue gardent leur largeur et restent centrées.
+- Projets et Réglages : colonnes de même largeur, 768 px (`48rem`) au plus. « Nouveau projet » reste seul sur sa ligne, au-dessus.
+- 40 px (`2.5rem`) entre deux colonnes. Les deux versions d'un conflit font 832 px (`52rem`) au plus ensemble, à toutes les largeurs.
+- L'ordre du code et du clavier ne change pas : Compte, Appareils connectés, Clavier.
+- La connexion, la saisie rapide et les boîtes de dialogue gardent leur largeur et restent centrées.
 
 ### Aujourd'hui
 

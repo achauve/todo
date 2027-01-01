@@ -2,7 +2,7 @@
 import { write, prio, priorityOptions, icon, shape, SPACES, DENTIST, TRAIN, LATE, TODAY, BUSY_TODAY, DONE, row, list, shell, emptyState, cols, FILTERS, filterKey, isShown, noneOf, maskedHint, maskedText, plural, vues, doneGroup, scrim, reportMenu, plusSheet, keyboard, calendar, projectPicker, page } from "./commun.mjs";
 /* ------------------------------------------------------------------- Écran */
 
-function screen({ key, space = "tout", priorities = [], late = LATE, today = TODAY, done = DONE, doneOpen = false, checked, swiped, menuOn, focused, empty, message = "", over = "", hidden = true, escape = "", opens = "", centered = false }) {
+function screen({ key, space = "tout", priorities = [], late = LATE, today = TODAY, done = DONE, doneOpen = false, checked, swiped, menuOn, focused, empty, message = "", over = "", hidden = true, escape = "", opens = "" }) {
   const mine = isShown(space, priorities);
   const [l, d, f] = [late, today, done].map((x) => x.filter(mine));
   const count = l.length + d.length - (checked ? 1 : 0);
@@ -30,7 +30,7 @@ function screen({ key, space = "tout", priorities = [], late = LATE, today = TOD
       ${list(d.map((t) => draw(t, false)))}
     </section>` : ""}`;
   const html = shell({
-    centered, key, space, priorities, count, message, over, hidden, escape, current: "today", title: "Aujourd'hui", sub: "jeudi 14 janvier",
+    key, space, priorities, count, message, over, hidden, escape, current: "today", title: "Aujourd'hui", sub: "jeudi 14 janvier",
     body: `${body}${f.length ? doneGroup(f, doneOpen) : ""}${empty ? "" : maskedHint(masked, hidden1, "todo", hiddenLate, both)}`,
   });
   // Dans ces écrans, un todo ouvre le détail à côté de la même liste.
@@ -78,7 +78,6 @@ export const TODAY_VIEWS = [
   { key: "liste", label: "Tout" },
   { key: "courte", label: "Liste courte", late: [], today: TODAY.slice(0, 3), done: [], opens: "liste-courte", desktopOnly: true },
   { key: "longue", label: "Liste longue", today: BUSY_TODAY, opens: "liste-longue", desktopOnly: true },
-  { key: "variante-large", label: "Variante : contenu centré, 1 600 px au plus", today: BUSY_TODAY, opens: "liste-longue", centered: true, skip: true },
   { key: "pro", label: "Filtre Pro", space: "pro" },
   { key: "perso", label: "Filtre Perso", space: "perso" },
   ...["tout", "pro", "perso"].flatMap((space) => FILTERS.map((priorities) => {

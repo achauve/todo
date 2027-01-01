@@ -571,8 +571,6 @@ button.note__box { display: flex; }
   .settings--account > section:nth-child(2) { grid-row: 1; }
   .conflicts { display: grid; grid-template-columns: repeat(auto-fill, minmax(44rem, 1fr)); gap: 1rem 2.5rem; align-items: start; }
 }
-/* Variante : contenu limité à 1600 px et centré. */
-@media (min-width: 64rem) { .app--centered .main { width: 100%; max-width: 100rem; margin: 0 auto; } }
 
 /* ================================================================ Outil de revue */
 .mk { position: fixed; right: 0.75rem; top: 0.5rem; z-index: 100; font-size: 0.75rem; line-height: 1rem; }

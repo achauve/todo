@@ -78,7 +78,6 @@ const WIDE = [
   ["Conflits à trier", "conflits.html?vue=liste"],
   ["Réglages", "reglages.html?vue=compte"],
   ["Écran vide", "aujourdhui.html?vue=vide"],
-  ["Variante : contenu centré, 1 600 px au plus", "aujourdhui.html?vue=variante-large", [[2560, 1440]]],
 ];
 const wideId = (src) => src.replace(".html?vue=", "-");
 write("grand-ecran.html", `<!doctype html>
@@ -104,8 +103,8 @@ iframe { display: block; border: 0; transform-origin: 0 0; }
 <p>Chaque écran à 1 440, 1 920 et 2 560 px de large, réduit à la largeur de cette fenêtre. Le lien au-dessus d'un cadre l'ouvre seul, à la taille de votre écran. Les todos sont fictifs.</p>
 <nav><a href="?theme=light">Clair</a><a href="?theme=dark">Sombre</a></nav>
 <nav>${WIDE.map(([title, src]) => `<a href="#${wideId(src)}">${title}</a>`).join("")}</nav>
-${WIDE.map(([title, src, sizes = [[1440, 900], [1920, 1080], [2560, 1440]]]) => `<h2 id="${wideId(src)}">${title}</h2>
-${sizes.map(([w, h]) => `<figure><figcaption><a href="${src}">${title}, ${w} px</a></figcaption><div class="fit" style="max-width:${w}px"><iframe data-src="${src}" width="${w}" height="${h}" title="${title}, ${w} px" loading="lazy"></iframe></div></figure>`).join("\n")}`).join("\n")}
+${WIDE.map(([title, src]) => `<h2 id="${wideId(src)}">${title}</h2>
+${[[1440, 900], [1920, 1080], [2560, 1440]].map(([w, h]) => `<figure><figcaption><a href="${src}">${title}, ${w} px</a></figcaption><div class="fit" style="max-width:${w}px"><iframe data-src="${src}" width="${w}" height="${h}" title="${title}, ${w} px" loading="lazy"></iframe></div></figure>`).join("\n")}`).join("\n")}
 <script>
 var theme = new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light";
 document.documentElement.classList.toggle("dark", theme === "dark");

@@ -20,7 +20,7 @@ iframe { display: block; border: 0; transform-origin: 0 0; }
 <h1>Grand écran</h1>
 <p>Chaque écran à 1 440, 1 920 et 2 560 px de large, réduit à la largeur de cette fenêtre. Le lien au-dessus d’un cadre l’ouvre seul, à la taille de votre écran. Les todos sont fictifs.</p>
 <nav><a href="?theme=light">Clair</a><a href="?theme=dark">Sombre</a></nav>
-<nav><a href="#aujourdhui-longue">Liste longue</a><a href="#detail-liste-longue">Liste longue, détail ouvert</a><a href="#aujourdhui-courte">Liste courte</a><a href="#detail-liste-courte">Liste courte, détail ouvert</a><a href="#recherche-resultats">Recherche</a><a href="#projets-archives">Projets</a><a href="#conflits-liste">Conflits à trier</a><a href="#reglages-compte">Réglages</a><a href="#aujourdhui-vide">Écran vide</a><a href="#aujourdhui-variante-large">Variante : contenu centré, 1 600 px au plus</a></nav>
+<nav><a href="#aujourdhui-longue">Liste longue</a><a href="#detail-liste-longue">Liste longue, détail ouvert</a><a href="#aujourdhui-courte">Liste courte</a><a href="#detail-liste-courte">Liste courte, détail ouvert</a><a href="#recherche-resultats">Recherche</a><a href="#projets-archives">Projets</a><a href="#conflits-liste">Conflits à trier</a><a href="#reglages-compte">Réglages</a><a href="#aujourdhui-vide">Écran vide</a></nav>
 <h2 id="aujourdhui-longue">Liste longue</h2>
 <figure><figcaption><a href="aujourdhui.html?vue=longue">Liste longue, 1440 px</a></figcaption><div class="fit" style="max-width:1440px"><iframe data-src="aujourdhui.html?vue=longue" width="1440" height="900" title="Liste longue, 1440 px" loading="lazy"></iframe></div></figure>
 <figure><figcaption><a href="aujourdhui.html?vue=longue">Liste longue, 1920 px</a></figcaption><div class="fit" style="max-width:1920px"><iframe data-src="aujourdhui.html?vue=longue" width="1920" height="1080" title="Liste longue, 1920 px" loading="lazy"></iframe></div></figure>
@@ -57,8 +57,6 @@ iframe { display: block; border: 0; transform-origin: 0 0; }
 <figure><figcaption><a href="aujourdhui.html?vue=vide">Écran vide, 1440 px</a></figcaption><div class="fit" style="max-width:1440px"><iframe data-src="aujourdhui.html?vue=vide" width="1440" height="900" title="Écran vide, 1440 px" loading="lazy"></iframe></div></figure>
 <figure><figcaption><a href="aujourdhui.html?vue=vide">Écran vide, 1920 px</a></figcaption><div class="fit" style="max-width:1920px"><iframe data-src="aujourdhui.html?vue=vide" width="1920" height="1080" title="Écran vide, 1920 px" loading="lazy"></iframe></div></figure>
 <figure><figcaption><a href="aujourdhui.html?vue=vide">Écran vide, 2560 px</a></figcaption><div class="fit" style="max-width:2560px"><iframe data-src="aujourdhui.html?vue=vide" width="2560" height="1440" title="Écran vide, 2560 px" loading="lazy"></iframe></div></figure>
-<h2 id="aujourdhui-variante-large">Variante : contenu centré, 1 600 px au plus</h2>
-<figure><figcaption><a href="aujourdhui.html?vue=variante-large">Variante : contenu centré, 1 600 px au plus, 2560 px</a></figcaption><div class="fit" style="max-width:2560px"><iframe data-src="aujourdhui.html?vue=variante-large" width="2560" height="1440" title="Variante : contenu centré, 1 600 px au plus, 2560 px" loading="lazy"></iframe></div></figure>
 <script>
 var theme = new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light";
 document.documentElement.classList.toggle("dark", theme === "dark");

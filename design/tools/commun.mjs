@@ -185,9 +185,9 @@ export const dock = (space, current, count, priorities = []) => {
 
 // La coque d'un écran. `over` : panneau posé par-dessus, le fond devient inerte. `aside` : détail,
 // à côté de la liste sur desktop, à sa place sur mobile. `conflicts` : nombre de conflits à trier. `gone` : projet retiré de la barre latérale.
-export function shell({ key, current, space = "tout", title, sub = "", count, body, message = "", over = "", hidden = true, escape = "", header = "", noDock = false, aside = "", undo, conflicts = 0, noFilter = false, gone = "", priorities = [], centered = false }) {
+export function shell({ key, current, space = "tout", title, sub = "", count, body, message = "", over = "", hidden = true, escape = "", header = "", noDock = false, aside = "", undo, conflicts = 0, noFilter = false, gone = "", priorities = [] }) {
   return `<div data-ecran="${key}" ${hidden ? "hidden" : ""} data-nouveau="saisie.html?vue=vide" ${escape ? `data-echap="${escape}"` : ""}>
-  <div class="app${aside ? " app--split" : ""}${centered ? " app--centered" : ""}" ${over ? "inert" : ""}>
+  <div class="app${aside ? " app--split" : ""}" ${over ? "inert" : ""}>
   ${sidebar(space, current, count, conflicts, gone, priorities)}
   <main class="main">
     ${header || `<header class="top"><h1>${title}${sub ? ` <span>${sub}</span>` : ""}</h1>
