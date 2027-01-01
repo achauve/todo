@@ -90,7 +90,10 @@ export function markdown(source) {
     else if (line.startsWith("- ")) out.push(`<ul>${take(/^- /).map((l) => `<li>${inline(l.slice(2))}</li>`).join("")}</ul>`);
     else if (/^\d+\. /.test(line)) {
       const items = [];
-      for (const l of take(/^(\d+\. | {3}- )/)) l.startsWith(" ") ? items.at(-1).sub.push(l.slice(5)) : items.push({ text: l.replace(/^\d+\. /, ""), sub: [] });
+      for (const l of take(/^(\d+\. | {3}- )/)) {
+        if (l.startsWith(" ")) items.at(-1).sub.push(l.slice(5));
+        else items.push({ text: l.replace(/^\d+\. /, ""), sub: [] });
+      }
       out.push(`<ol>${items.map((i) => `<li>${inline(i.text)}${i.sub.length ? `<ul>${i.sub.map((s) => `<li>${inline(s)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ol>`);
     } else out.push(`<p>${take(/^(?!#{1,3} |---$|```|> |- |\d+\. )./).map(inline).join("<br>")}</p>`);
   }
