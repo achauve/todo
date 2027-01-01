@@ -16,7 +16,8 @@ import { formatDay } from "@/lib/dates/format";
 import type { PlacedTodo } from "@/lib/local-db/reads";
 import { ownSpaceFirst } from "@/lib/local-db/use-projects";
 import type { CivilDate } from "@/lib/model/civil-date";
-import type { Project, Space, TodoStatus } from "@/lib/model/schema";
+import type { Project, Space } from "@/lib/model/schema";
+import type { TextRange } from "@/lib/text-search";
 import { cn } from "@/lib/utils";
 
 import { openTodo, useOpenTodoId } from "./open-todo";
@@ -37,27 +38,29 @@ const SPACE_NAMES: Record<Space, string> = { pro: "Pro", perso: "Perso" };
 function DoneCheckbox({
   title,
   space,
-  status,
+  isDone,
+  isWaiting,
   onChange,
 }: {
   title: string;
   /** Null while its project has not reached this device. */
   space: Space | null;
-  status: TodoStatus;
+  isDone: boolean;
+  isWaiting: boolean;
   onChange: (isDone: boolean) => void;
 }) {
-  const isDone = status === "done";
-  const Icon = status === "waiting" ? Hourglass : Check;
-  const said = [
-    space === null ? null : SPACE_NAMES[space],
-    status === "waiting" ? "en attente" : null,
-  ].filter((part) => part !== null);
+  const details = [
+    ...(space === null ? [] : [SPACE_NAMES[space]]),
+    ...(isWaiting ? ["en attente"] : []),
+  ];
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={isDone}
-      aria-label={said.length === 0 ? title : `${title} (${said.join(", ")})`}
+      aria-label={
+        details.length === 0 ? title : `${title} (${details.join(", ")})`
+      }
       onClick={() => onChange(!isDone)}
       className={cn(
         "group/check grid size-11 flex-none place-items-center lg:h-9 lg:w-7 lg:justify-items-start",
@@ -76,21 +79,24 @@ function DoneCheckbox({
           space === "perso" && "group-hover/check:bg-perso-soft",
         )}
       >
-        <Icon
-          aria-hidden="true"
-          className={cn(
-            "size-3.5 lg:size-3",
-            status === "waiting" ? "stroke-[2.5]" : "stroke-3",
-            status === "open" && "invisible",
-            status === "waiting"
-              ? "text-current"
-              : space === null
+        {isWaiting ? (
+          <Hourglass
+            aria-hidden="true"
+            className="size-3.5 stroke-[2.5] lg:size-3"
+          />
+        ) : (
+          <Check
+            aria-hidden="true"
+            className={cn(
+              "invisible size-3.5 stroke-3 group-aria-checked/check:visible lg:size-3",
+              space === null
                 ? "text-background"
                 : space === "pro"
                   ? "text-pro-foreground"
                   : "text-perso-foreground",
-          )}
-        />
+            )}
+          />
+        )}
       </span>
     </button>
   );
@@ -99,19 +105,62 @@ function DoneCheckbox({
 /** A longer word, like an address, may break: the mark follows it as it can. */
 const LONGEST_KEPT_WORD = 24;
 
+/** A part of a text, where what the search found is marked. */
+function MarkedText({
+  text,
+  ranges = [],
+  from = 0,
+  to = text.length,
+}: {
+  text: string;
+  ranges?: readonly TextRange[];
+  from?: number;
+  to?: number;
+}) {
+  const parts: ReactNode[] = [];
+  let position = from;
+  for (const range of ranges) {
+    const start = Math.max(range.start, position);
+    const end = Math.min(range.end, to);
+    if (start >= end) continue;
+    parts.push(
+      text.slice(position, start),
+      <mark
+        key={start}
+        className="rounded-[2px] bg-secondary font-semibold text-foreground shadow-[inset_0_-2px_0_var(--foreground)]"
+      >
+        {text.slice(start, end)}
+      </mark>,
+    );
+    position = end;
+  }
+  return (
+    <>
+      {parts}
+      {text.slice(position, to)}
+    </>
+  );
+}
+
 /** The mark of a note stays with the last word: never alone on its line. */
-function TitleWithNote({ title }: { title: string }) {
+function TitleWithNote({
+  title,
+  ranges,
+}: {
+  title: string;
+  ranges?: readonly TextRange[];
+}) {
   const start = title.lastIndexOf(" ") + 1;
   const last = title.slice(start);
   return (
     <>
-      {title.slice(0, start)}
+      <MarkedText text={title} ranges={ranges} to={start} />
       <span
         className={
           last.length <= LONGEST_KEPT_WORD ? "whitespace-nowrap" : undefined
         }
       >
-        {last}
+        <MarkedText text={title} ranges={ranges} from={start} />
         <StickyNote
           aria-hidden="true"
           className="ml-1 inline size-4 stroke-[1.75] align-[-0.125rem] text-muted-foreground"
@@ -135,6 +184,13 @@ export interface Mark {
   isLate?: boolean;
 }
 
+/** What the search found in a todo. */
+export interface FoundText {
+  title: readonly TextRange[];
+  /** The part of the note that holds what the title does not. */
+  excerpt: { text: string; ranges: readonly TextRange[] } | null;
+}
+
 /** A gesture in one click. */
 export interface QuickAction {
   label: string;
@@ -154,25 +210,62 @@ export interface RowMenu {
 
 const REPORT: RowMenu = { title: "Reporter" };
 
+interface RowProps {
+  item: PlacedTodo;
+  today: CivilDate;
+  /** The day that goes without saying where the row is: not repeated. */
+  impliedDay?: CivilDate;
+  /** The day of the group: a todo is recalled there when it is due. */
+  reminderDay?: CivilDate;
+  /** The month of the group, `AAAA-MM`: its dates do not repeat it. */
+  month?: string;
+  mark?: (item: PlacedTodo) => Mark | undefined;
+  found?: (item: PlacedTodo) => FoundText | undefined;
+  /**
+   * Among done todos only: nothing is struck, the dates it had no longer
+   * count, and unticking says where the todo goes back.
+   */
+  isHistory?: boolean;
+  quick?: QuickAction;
+  /** Null for a screen where the day of a todo does not count. */
+  menu?: RowMenu | null;
+  /** False where every todo is in the same project. */
+  hasProject?: boolean;
+  actions: TodoActions;
+}
+
 /** The dates and the project: under the title, or in columns on desktop. */
 function Details({
   item: { todo, project: ownProject },
   today,
   impliedDay,
+  reminderDay,
+  month,
+  isHistory,
   hasProject,
   mark,
-}: {
-  item: PlacedTodo;
-  today: CivilDate;
-  impliedDay: CivilDate | undefined;
-  hasProject: boolean;
+}: Pick<
+  RowProps,
+  | "item"
+  | "today"
+  | "impliedDay"
+  | "reminderDay"
+  | "month"
+  | "isHistory"
+  | "hasProject"
+> & {
   mark: Mark | undefined;
 }) {
   const project = hasProject ? ownProject : null;
+  const write = (date: CivilDate) =>
+    formatDay(date, month && date.startsWith(month) ? date : today, "compact");
+  const isInDatedGroup = reminderDay !== undefined || month !== undefined;
   const isDone = todo.status === "done";
-  const { dueOn } = todo;
+  const dueOn = isHistory ? null : todo.dueOn;
   const plannedOn =
-    mark !== undefined || todo.plannedOn === impliedDay ? null : todo.plannedOn;
+    mark !== undefined || isHistory || todo.plannedOn === impliedDay
+      ? null
+      : todo.plannedOn;
   if (!mark && plannedOn === null && dueOn === null && project === null) {
     return null;
   }
@@ -205,10 +298,23 @@ function Details({
         >
           <Sun aria-hidden="true" className={cn(META_ICON, "lg:hidden")} />
           <span className="sr-only">Prévu</span>{" "}
-          {formatDay(plannedOn, today, "compact")}
+          {plannedOn === today && !isInDatedGroup
+            ? "aujourd’hui"
+            : write(plannedOn)}
         </span>
       )}
-      {dueOn === null ? null : (
+      {dueOn === null ? null : dueOn === reminderDay ? (
+        <span
+          className={cn(
+            META,
+            "font-semibold text-foreground max-lg:order-first lg:col-start-5",
+          )}
+        >
+          <Flag aria-hidden="true" className={META_ICON} />
+          <span className="lg:sr-only">Échéance</span>{" "}
+          <span className="max-lg:hidden">ce jour</span>
+        </span>
+      ) : (
         <span
           className={cn(
             META,
@@ -218,7 +324,7 @@ function Details({
         >
           <Flag aria-hidden="true" className={META_ICON} />
           <span className="sr-only">Échéance</span>{" "}
-          {dueOn === today ? "aujourd’hui" : formatDay(dueOn, today, "compact")}
+          {dueOn === today ? "aujourd’hui" : write(dueOn)}
         </span>
       )}
       {project === null ? null : (
@@ -282,35 +388,25 @@ export function TodoRow({
   item,
   today,
   impliedDay,
+  reminderDay,
+  month,
   mark,
+  found,
+  isHistory = false,
   quick,
   menu = REPORT,
   hasProject = true,
-  isHistory = false,
   actions,
-}: {
-  item: PlacedTodo;
-  today: CivilDate;
-  /** The day that goes without saying where the row is: not repeated. */
-  impliedDay?: CivilDate;
-  mark?: (item: PlacedTodo) => Mark | undefined;
-  quick?: QuickAction;
-  /** Null when the screen has none. */
-  menu?: RowMenu | null;
-  /** False where every todo is in the same project. */
-  hasProject?: boolean;
-  /** Among done todos only, the titles are not crossed out. */
-  isHistory?: boolean;
-  actions: TodoActions;
-}) {
+}: RowProps) {
   const { todo, space } = item;
   const isDone = todo.status === "done";
   const isOpened = useOpenTodoId() === todo.id;
+  const text = found?.(item);
   const postpone = (date: CivilDate | null) => actions.postpone([todo], date);
   const toTomorrow = () => postpone(tomorrowOf(today));
   return (
     <SwipeToTomorrow
-      isEnabled={!isDone}
+      isEnabled={!isDone && menu !== null}
       onSwipe={toTomorrow}
       className={cn(
         COLUMNS,
@@ -321,8 +417,13 @@ export function TodoRow({
       <DoneCheckbox
         title={todo.title}
         space={space}
-        status={todo.status}
-        onChange={(next) => actions.setDone(todo, next)}
+        isDone={isDone}
+        isWaiting={todo.status === "waiting"}
+        onChange={(next) =>
+          isHistory && !next
+            ? actions.resume(item)
+            : actions.setDone(todo, next)
+        }
       />
       <div className="min-h-11 min-w-0 flex-1 py-2.75 lg:contents">
         <button
@@ -336,10 +437,10 @@ export function TodoRow({
             isDone && !isHistory && "text-muted-foreground line-through",
           )}
         >
-          {todo.note === null ? (
-            todo.title
+          {todo.note === null || text?.excerpt ? (
+            <MarkedText text={todo.title} ranges={text?.title} />
           ) : (
-            <TitleWithNote title={todo.title} />
+            <TitleWithNote title={todo.title} ranges={text?.title} />
           )}
         </button>
         <Details
@@ -347,8 +448,16 @@ export function TodoRow({
           today={today}
           impliedDay={impliedDay}
           hasProject={hasProject}
+          reminderDay={reminderDay}
+          month={month}
+          isHistory={isHistory}
           mark={mark?.(item)}
         />
+        {text?.excerpt ? (
+          <p className="mt-0.5 text-sm/5 wrap-anywhere text-muted-foreground lg:col-[2/-1] lg:-mt-1.5 lg:mb-2 lg:text-[0.8125rem]/4.5">
+            <MarkedText {...text.excerpt} />
+          </p>
+        ) : null}
       </div>
       {isDone ? null : (
         <div

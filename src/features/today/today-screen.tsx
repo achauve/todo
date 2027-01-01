@@ -1,11 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback } from "react";
 
 import { EmptyState } from "@/components/app-shell/empty-state";
+import { UPCOMING } from "@/components/app-shell/navigation";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { buttonVariants } from "@/components/ui/button";
 import { useUndo } from "@/components/undo";
-import { countOpen, groupDay } from "@/features/todos/day-groups";
+import {
+  countOpen,
+  firstUpcoming,
+  groupDay,
+} from "@/features/todos/day-groups";
 import { MaskedEmptyState, MaskedHint } from "@/features/todos/masked-hint";
 import { tomorrowOf } from "@/features/todos/postpone";
 import { PostponeMenu } from "@/features/todos/postpone-menu";
@@ -16,14 +23,14 @@ import {
 } from "@/features/todos/todo-list";
 import { useFiltered } from "@/features/todos/use-filtered";
 import { useTodoActions } from "@/features/todos/use-todo-actions";
-import { formatDay } from "@/lib/dates/format";
+import { formatDay, relativeDay } from "@/lib/dates/format";
 import { useToday } from "@/lib/dates/use-today";
 import type { LocalDb } from "@/lib/local-db/db";
-import { readDay } from "@/lib/local-db/reads";
+import { readDay, readUpcoming } from "@/lib/local-db/reads";
 import { useLiveQuery } from "@/lib/local-db/use-live-query";
 import type { CivilDate } from "@/lib/model/civil-date";
 
-/** The screen of the day. Its last details come with ticket #16. */
+/** The screen of the day. */
 export function TodayScreen() {
   const today = useToday();
   return (
@@ -68,10 +75,7 @@ function Day({ today }: { today: CivilDate }) {
           aujourd’hui.
         </EmptyState>
       ) : (
-        <EmptyState title="Rien de prévu aujourd’hui">
-          Les todos prévus aujourd’hui et les échéances du jour s’afficheront
-          ici.
-        </EmptyState>
+        <NothingPlanned today={today} />
       )}
       <TodoList hasHeadings={!isEmpty}>
         {late.length === 0 ? null : (
@@ -131,5 +135,40 @@ function Day({ today }: { today: CivilDate }) {
         <MaskedHint count={maskedCount} spaceName={maskedName} />
       )}
     </>
+  );
+}
+
+/** Nothing for the day: what comes next, as the filter shows it. */
+function NothingPlanned({ today }: { today: CivilDate }) {
+  const upcoming = useLiveQuery(
+    useCallback((db: LocalDb) => readUpcoming(db, today), [today]),
+  );
+  const { shown } = useFiltered(upcoming ?? []);
+  if (upcoming === undefined) return null;
+
+  const next = firstUpcoming(shown, today);
+  if (next === undefined) {
+    return (
+      <EmptyState title="Rien de prévu aujourd’hui">
+        Les todos prévus aujourd’hui et les échéances du jour s’afficheront ici.
+      </EmptyState>
+    );
+  }
+  const day = relativeDay(next.date, today) ?? formatDay(next.date, today);
+  return (
+    <EmptyState
+      title="Rien de prévu aujourd’hui"
+      action={
+        <Link
+          href={UPCOMING.href}
+          className={buttonVariants({ variant: "outline" })}
+        >
+          Voir {UPCOMING.label}
+        </Link>
+      }
+    >
+      Prochain todo : {day},{" "}
+      <span className="wrap-anywhere">« {next.item.todo.title} »</span>.
+    </EmptyState>
   );
 }

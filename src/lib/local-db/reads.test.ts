@@ -5,7 +5,14 @@ import { sampleProject, sampleTodo } from "@/lib/model/samples";
 import type { Todo } from "@/lib/model/schema";
 
 import { createLocalDb, type LocalDb } from "./db";
-import { readDay, readInbox, readProject, readProjectList } from "./reads";
+import {
+  readCounted,
+  readDay,
+  readInbox,
+  readProject,
+  readProjectList,
+  readUpcoming,
+} from "./reads";
 
 const DAY = "2027-01-14";
 const NOW = new Date(2027, 0, 14, 9).toISOString();
@@ -62,6 +69,71 @@ it("gives the place, a deleted project keeping only its space", async () => {
       expect.objectContaining({ space: "pro", project: null }),
     ]),
   );
+});
+
+it("counts for each screen what it shows", async () => {
+  const kept = sampleProject();
+  const gone = sampleProject({ deletedAt: NOW });
+  await db.projects.bulkAdd([kept, gone]);
+  const rows: [string, Partial<Todo>][] = [
+    ["planned", { plannedOn: DAY }],
+    ["late and due", { plannedOn: "2026-12-30", dueOn: DAY }],
+    ["planned later, due today", { plannedOn: "2027-02-01", dueOn: DAY }],
+    ["planned later", { plannedOn: "2027-01-15" }],
+    ["without a date", {}],
+    ["in a project", { space: null, projectId: kept.id }],
+    ["of a deleted project", { space: null, projectId: gone.id }],
+    ["of a project not received", { space: null, projectId: newId() }],
+    ["waiting", { plannedOn: DAY, status: "waiting" }],
+    ["waiting, without a date", { status: "waiting" }],
+    ["done", { plannedOn: DAY, status: "done" }],
+    ["deleted", { deletedAt: NOW }],
+  ];
+  await db.todos.bulkAdd(
+    rows.map(([title, changes]) => sampleTodo({ title, ...changes })),
+  );
+  const counted = await readCounted(db, DAY);
+  const named = (list: keyof typeof counted) =>
+    counted[list].map(({ todo }) => todo.title).sort();
+  expect(named("today")).toEqual([
+    "late and due",
+    "planned",
+    "planned later, due today",
+  ]);
+  expect(named("inbox")).toEqual(["of a deleted project", "without a date"]);
+  expect(named("waiting")).toEqual(["waiting", "waiting, without a date"]);
+});
+
+it("reads once what is planned or due later", async () => {
+  await db.todos.bulkAdd([
+    sampleTodo({ title: "both", plannedOn: "2027-01-15", dueOn: "2027-01-20" }),
+    sampleTodo({ title: "due", plannedOn: DAY, dueOn: "2027-01-20" }),
+    sampleTodo({ title: "today", plannedOn: DAY }),
+    sampleTodo({
+      title: "done today",
+      plannedOn: "2027-01-15",
+      status: "done",
+      statusAt: NOW,
+    }),
+    sampleTodo({
+      title: "done yesterday",
+      plannedOn: "2027-01-15",
+      status: "done",
+      statusAt: YESTERDAY,
+    }),
+    sampleTodo({
+      title: "waiting",
+      plannedOn: "2027-01-15",
+      status: "waiting",
+    }),
+    sampleTodo({ title: "deleted", plannedOn: "2027-01-15", deletedAt: NOW }),
+  ]);
+  const read = await readUpcoming(db, DAY);
+  expect(read.map(({ todo }) => todo.title).sort()).toEqual([
+    "both",
+    "done today",
+    "due",
+  ]);
 });
 
 it("keeps in the inbox what has neither a date nor a project", async () => {

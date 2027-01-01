@@ -1,7 +1,13 @@
 /** How the days are written, in French. */
 import type { CivilDate } from "@/lib/model/civil-date";
 
-import { addDays, addMonths, mondayOf, weekdayOf } from "./civil-date";
+import {
+  addDays,
+  addMonths,
+  daysBetween,
+  mondayOf,
+  weekdayOf,
+} from "./civil-date";
 
 const WEEKDAYS = [
   "lundi",
@@ -74,9 +80,14 @@ export function formatDay(
 
 /**
  * A day gone by: « aujourd’hui », « hier », « mar. 12 » since the Monday of last
- * week, then « 29 déc. ». The year shows once it could be mistaken.
+ * week, then « 29 déc. ». The year shows once it could be mistaken, or from
+ * the first of January on with `hasYear`.
  */
-export function formatPastDay(date: CivilDate, today: CivilDate): string {
+export function formatPastDay(
+  date: CivilDate,
+  today: CivilDate,
+  { hasYear = false }: { hasYear?: boolean } = {},
+): string {
   if (date === today) return "aujourd’hui";
   if (date === addDays(today, -1)) return "hier";
   const [year, month, day] = date.split("-").map(Number) as [
@@ -92,14 +103,33 @@ export function formatPastDay(date: CivilDate, today: CivilDate): string {
   if (!isRecent || date.slice(0, 7) !== today.slice(0, 7)) {
     words.push(SHORT_MONTHS[month - 1]!);
   }
-  if (date <= addMonths(today, -12)) words.push(String(year));
+  if (
+    date <= addMonths(today, -12) ||
+    (hasYear && !isRecent && date.slice(0, 4) !== today.slice(0, 4))
+  ) {
+    words.push(String(year));
+  }
   return words.join(" ");
 }
 
-/** « janvier 2027 ». */
-export function formatMonth(month: string): string {
+/**
+ * For how long something lasts: « aujourd’hui », « 23 jours », « 6 semaines »
+ * from four weeks on, « 2 mois » from two months on.
+ */
+export function formatSince(date: CivilDate, today: CivilDate): string {
+  const days = daysBetween(date, today);
+  if (days <= 0) return "aujourd’hui";
+  if (days < 28) return `${days} ${days > 1 ? "jours" : "jour"}`;
+  let months = 1;
+  while (addMonths(date, months + 1) <= today) months++;
+  return months > 1 ? `${months} mois` : `${Math.floor(days / 7)} semaines`;
+}
+
+/** « janvier 2027 », or « janvier » alone when `today` is in the same year. */
+export function formatMonth(month: string, today?: CivilDate): string {
   const [year, number] = month.split("-").map(Number) as [number, number];
-  return `${MONTHS[number - 1]} ${year}`;
+  const name = MONTHS[number - 1]!;
+  return today?.startsWith(`${month.slice(0, 4)}-`) ? name : `${name} ${year}`;
 }
 
 /** « aujourd’hui », « demain », or null for any other day. */
