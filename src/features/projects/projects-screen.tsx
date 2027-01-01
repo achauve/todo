@@ -17,7 +17,7 @@ import { useLiveQuery } from "@/lib/local-db/use-live-query";
 import { SPACES } from "@/lib/model/schema";
 import { isInFilter, useSpaceFilter } from "@/lib/space-filter";
 
-import { ProjectForm } from "./project-dialogs";
+import { ProjectForm } from "./project-form";
 import { ProjectScreen } from "./project-screen";
 import { spaceName } from "./project-text";
 import { useProjectActions } from "./use-project-actions";

@@ -17,6 +17,7 @@ import { useCallback, useRef, useState } from "react";
 import { EmptyState } from "@/components/app-shell/empty-state";
 import { PROJECTS } from "@/components/app-shell/navigation";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { ConfirmDialog } from "@/components/panel";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useUndo } from "@/components/undo";
 import { useOpenCapture } from "@/features/capture/capture-context";
@@ -41,7 +42,7 @@ import { useProjects } from "@/lib/local-db/use-projects";
 import type { Project } from "@/lib/model/schema";
 import { cn } from "@/lib/utils";
 
-import { ConfirmDialog, ProjectForm } from "./project-dialogs";
+import { ProjectForm } from "./project-form";
 import { groupProject } from "./project-groups";
 import {
   archiveText,

@@ -1,12 +1,16 @@
 "use client";
 
-import { Dialog } from "@base-ui/react/dialog";
 import { TriangleAlert } from "lucide-react";
-import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useId, useState } from "react";
 
+import {
+  Panel,
+  PANEL_ACTIONS,
+  PANEL_TEXT,
+  type Opener,
+} from "@/components/panel";
 import { SpacePicker } from "@/components/space-picker";
 import { Button } from "@/components/ui/button";
-import { useAboveKeyboard } from "@/features/capture/use-above-keyboard";
 import { isListed } from "@/lib/local-db/reads";
 import {
   PROJECT_NAME_MAX_LENGTH,
@@ -15,66 +19,6 @@ import {
 } from "@/lib/model/schema";
 
 import { spaceName } from "./project-text";
-
-/** The button that takes the focus back. */
-type Opener = RefObject<HTMLButtonElement | null>;
-
-const ACTIONS = "mt-1 grid grid-cols-2 gap-2 lg:flex lg:justify-end";
-const HELP = "text-[0.9375rem]/5.5 text-muted-foreground lg:text-sm/5";
-
-/** A sheet from the bottom on mobile, a window on desktop. */
-function Panel({
-  title,
-  opener,
-  onClose,
-  children,
-}: {
-  title: string;
-  opener: Opener;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <Dialog.Root
-      open
-      onOpenChange={(isOpen) => {
-        if (!isOpen) onClose();
-      }}
-    >
-      <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-20 bg-overlay" />
-        <PanelPopup title={title} opener={opener}>
-          {children}
-        </PanelPopup>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
-
-function PanelPopup({
-  title,
-  opener,
-  children,
-}: {
-  title: string;
-  opener: Opener;
-  children: ReactNode;
-}) {
-  const popup = useRef<HTMLDivElement>(null);
-  useAboveKeyboard(popup);
-  return (
-    <Dialog.Popup
-      ref={popup}
-      finalFocus={opener}
-      className="fixed inset-x-0 bottom-(--below,0px) z-21 grid max-h-[calc(100dvh-var(--below,0px)-env(safe-area-inset-top))] gap-3 overflow-y-auto rounded-t-xl bg-popover px-4 pt-5 pb-[calc(1rem+max(0px,env(safe-area-inset-bottom)-var(--below,0px)))] text-popover-foreground shadow-(--elevation) outline-none lg:inset-x-auto lg:top-36 lg:bottom-auto lg:left-1/2 lg:w-108 lg:-translate-x-1/2 lg:rounded-[0.625rem] lg:p-5"
-    >
-      <Dialog.Title className="text-lg/6 font-semibold wrap-anywhere">
-        {title}
-      </Dialog.Title>
-      {children}
-    </Dialog.Popup>
-  );
-}
 
 const isSameName = (a: string, b: string) =>
   a.trim().localeCompare(b.trim(), "fr", { sensitivity: "accent" }) === 0;
@@ -157,12 +101,12 @@ export function ProjectForm({
           </p>
           <SpacePicker value={space} onChange={setSpace} />
         </div>
-        <p className={HELP}>
+        <p className={PANEL_TEXT}>
           {project === undefined
             ? "Les todos rangés dans un projet prennent son espace."
             : "Si vous changez l’espace, ses todos suivent."}
         </p>
-        <div className={ACTIONS}>
+        <div className={PANEL_ACTIONS}>
           <Button variant="outline" onClick={onClose}>
             Annuler
           </Button>
@@ -171,42 +115,6 @@ export function ProjectForm({
           </Button>
         </div>
       </form>
-    </Panel>
-  );
-}
-
-/** Asks before it acts. The focus starts on what changes nothing. */
-export function ConfirmDialog({
-  title,
-  text,
-  action,
-  isDestructive = false,
-  opener,
-  onConfirm,
-  onClose,
-}: {
-  title: string;
-  text: string;
-  action: string;
-  isDestructive?: boolean;
-  opener: Opener;
-  onConfirm: () => void;
-  onClose: () => void;
-}) {
-  return (
-    <Panel title={title} opener={opener} onClose={onClose}>
-      <Dialog.Description className={HELP}>{text}</Dialog.Description>
-      <div className={ACTIONS}>
-        <Button variant="outline" onClick={onClose}>
-          Annuler
-        </Button>
-        <Button
-          variant={isDestructive ? "destructive" : "primary"}
-          onClick={onConfirm}
-        >
-          {action}
-        </Button>
-      </div>
     </Panel>
   );
 }
