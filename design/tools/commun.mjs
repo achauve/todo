@@ -98,11 +98,17 @@ export function row(t, { late = false, done = false, cls = "", menuOpen = false,
 }
 export const list = (items) => `<ul>${items.map((r) => `<li>${r}</li>`).join("\n")}</ul>`;
 
-export const filter = (current) => `<div class="filter" role="group" aria-label="Espace affiché">
-      <button type="button" aria-pressed="${current === "tout"}" data-aller="liste">Tout</button>
-      <button type="button" aria-pressed="${current === "pro"}" data-aller="pro">${shape("pro", current === "pro")}Pro</button>
-      <button type="button" aria-pressed="${current === "perso"}" data-aller="perso">${shape("perso", current === "perso")}Perso</button>
-    </div>`;
+// Les deux filtres : l'espace, puis la priorité. Retoucher la priorité choisie la retire.
+// `only` : la priorité seule, dans un projet, où l'espace est déjà connu.
+export const filterKey = (space, priority = "") => [space === "tout" ? "" : space, priority.toLowerCase()].filter(Boolean).join("-") || "liste";
+export const filter = (space, priority = "", only = false) => `<div class="filters${only ? " filters--only" : ""}">${only ? "" : `<div class="filter" role="group" aria-label="Espace affiché">
+      ${["tout", "pro", "perso"].map((s) => `<button type="button" aria-pressed="${space === s}" data-aller="${filterKey(s, priority)}">${s === "tout" ? "Tout" : shape(s, space === s) + SPACES[s]}</button>`).join("\n")}
+    </div>`}
+    <div class="filter filter--prio" role="group" aria-label="Priorité affichée">
+      ${["P0", "P1", "P2"].map((p) => `<button type="button" aria-pressed="${priority === p}" data-aller="${filterKey(space, priority === p ? "" : p)}">${prio(p)}</button>`).join("\n")}
+    </div></div>`;
+// Ce que les filtres laissent voir.
+export const isShown = (space, priority = "") => (t) => (space === "tout" || t.space === space) && (!priority || priorityOf(t) === priority);
 
 const SCREENS = {
   today: { label: "Aujourd'hui", short: "Aujourd'hui", ic: "sun", to: "aujourdhui.html?vue=liste", count: () => 11 },
@@ -111,16 +117,16 @@ const SCREENS = {
   waiting: { label: "En attente", ic: "hourglass", to: "en-attente.html?vue=liste", count: (space) => WAITING[space] },
   done: { label: "Terminés", ic: "circle-check", to: "termines.html?vue=liste" },
 };
-const TODAY_COUNT = { tout: 11, pro: 6, perso: 5 };
-const countOf = (id, space, current, count) => (id === current && count !== undefined ? count : id === "today" ? TODAY_COUNT[space] : SCREENS[id].count?.(space));
+// Aucun todo fictif de la boîte ni d'En attente n'a de priorité : leurs compteurs disparaissent avec le filtre.
+const countOf = (id, space, current, count, priority) => (id === current && count !== undefined ? count : id === "today" ? [...LATE, ...TODAY].filter(isShown(space, priority)).length : priority ? 0 : SCREENS[id].count?.(space));
 
-export const sidebar = (space, current, count, conflicts = 0, gone = "") => {
-  const item = (id) => `<a href="#" ${id === current ? `aria-current="page"` : ""} data-aller="${SCREENS[id].to}">${icon(SCREENS[id].ic)}<span>${SCREENS[id].label}</span>${countOf(id, space, current, count) ? `<b>${countOf(id, space, current, count)}</b>` : ""}</a>`;
+export const sidebar = (space, current, count, conflicts = 0, gone = "", priority = "") => {
+  const item = (id) => `<a href="#" ${id === current ? `aria-current="page"` : ""} data-aller="${SCREENS[id].to}">${icon(SCREENS[id].ic)}<span>${SCREENS[id].label}</span>${countOf(id, space, current, count, priority) ? `<b>${countOf(id, space, current, count, priority)}</b>` : ""}</a>`;
   const projects = PROJECTS.filter((p) => p.name !== gone && (space === "tout" || p.space === space));
   return `<div class="side">
     <div class="brand"><i>${shape("pro")}${shape("perso", true)}</i>Todo</div>
     <button type="button" class="btn btn--primary" data-aller="saisie.html?vue=vide">${icon("plus", "icon--sm")}Ajouter un todo<kbd>N</kbd></button>
-    ${filter(space)}
+    ${filter(space, priority)}
     <nav class="nav" aria-label="Écrans">
       ${Object.keys(SCREENS).map(item).join("\n")}
       ${conflicts ? `<a href="#" class="nav__conflict" ${current === "conflicts" ? `aria-current="page"` : ""} data-aller="conflits.html?vue=liste">${icon("copy")}<span>Conflits à trier</span><b>${conflicts}</b></a>` : ""}
@@ -137,9 +143,9 @@ export const sidebar = (space, current, count, conflicts = 0, gone = "") => {
 };
 
 // En attente et Terminés sont derrière l'onglet « Plus », qui devient alors l'onglet courant.
-export const dock = (space, current, count) => {
+export const dock = (space, current, count, priority = "") => {
   const tab = (label, ic, n, on, to) => `<a href="#" ${on ? `aria-current="page"` : ""} ${to ? `data-aller="${to}"` : ""}>${icon(ic)}${label}${n ? `<b>${n}<span class="sr"> todos</span></b>` : ""}</a>`;
-  const screenTab = (id) => tab(SCREENS[id].short, SCREENS[id].ic, countOf(id, space, current, count), id === current, SCREENS[id].to);
+  const screenTab = (id) => tab(SCREENS[id].short, SCREENS[id].ic, countOf(id, space, current, count, priority), id === current, SCREENS[id].to);
   return `<div class="dock only-mobile">
     <button type="button" class="addbar" data-aller="saisie.html?vue=vide">${icon("plus")}Ajouter un todo</button>
     <nav class="tabs" aria-label="Écrans">
@@ -150,10 +156,10 @@ export const dock = (space, current, count) => {
 
 // La coque d'un écran. `over` : panneau posé par-dessus, le fond devient inerte. `aside` : détail,
 // à côté de la liste sur desktop, à sa place sur mobile. `conflicts` : nombre de conflits à trier. `gone` : projet retiré de la barre latérale.
-export function shell({ key, current, space = "tout", title, sub = "", count, body, message = "", over = "", hidden = true, escape = "", header = "", noDock = false, aside = "", undo, conflicts = 0, noFilter = false, gone = "" }) {
+export function shell({ key, current, space = "tout", title, sub = "", count, body, message = "", over = "", hidden = true, escape = "", header = "", noDock = false, aside = "", undo, conflicts = 0, noFilter = false, gone = "", priority = "" }) {
   return `<div data-ecran="${key}" ${hidden ? "hidden" : ""} data-nouveau="saisie.html?vue=vide" ${escape ? `data-echap="${escape}"` : ""}>
   <div class="app${aside ? " app--split" : ""}" ${over ? "inert" : ""}>
-  ${sidebar(space, current, count, conflicts, gone)}
+  ${sidebar(space, current, count, conflicts, gone, priority)}
   <main class="main">
     ${header || `<header class="top"><h1>${title}${sub ? ` <span>${sub}</span>` : ""}</h1>
       <button type="button" class="iconbtn only-mobile" aria-label="Rechercher" data-aller="recherche.html?vue=ouverte">${icon("search")}</button>
@@ -161,11 +167,11 @@ export function shell({ key, current, space = "tout", title, sub = "", count, bo
     </header>`}
     <p class="offline only-mobile">${icon("cloud-off", "icon--sm")}Hors ligne. 2 modifications à envoyer.</p>
     ${conflicts && current !== "conflicts" ? `<a href="#" class="notice only-mobile" data-aller="conflits.html?vue=liste">${icon("copy", "icon--sm")}<span>${plural(conflicts, "conflit")} à trier</span>${icon("chevron-right", "icon--sm")}</a>` : ""}
-    ${noFilter ? "" : `<div class="toolbar only-mobile">${filter(space)}</div>`}
+    ${noFilter && !priority ? "" : `<div class="toolbar only-mobile">${filter(space, priority, noFilter)}</div>`}
     ${body}
   </main>
   ${aside}
-  ${noDock || aside ? "" : dock(space, current, count)}
+  ${noDock || aside ? "" : dock(space, current, count, priority)}
   </div>
   ${message ? toast(message, undo) : ""}
   ${over}
@@ -174,7 +180,9 @@ export function shell({ key, current, space = "tout", title, sub = "", count, bo
 
 export const emptyState = ({ title, text, action = "", full = false }) => `<section class="empty"><div class="empty__mark">${shape("pro", full)}${shape("perso", full)}</div><h2>${title}</h2><p>${text}</p>${action}</section>`;
 export const cols = (...names) => `<div class="cols only-desktop" aria-hidden="true"><span>Todo</span>${names.map((n) => `<span>${n}</span>`).join("")}</div>`;
-export const maskedHint = (n, other, word = "todo") => (n ? `<p class="hint">${plural(n, word)} ${SPACES[other]} ${n > 1 ? "masqués" : "masqué"} par le filtre. <a href="#" class="link" data-aller="liste">Tout afficher</a></p>` : "");
+// La même phrase sous la liste et dans l'écran vide : combien, dont en retard, et par combien de filtres.
+export const maskedText = (n, late, both) => `${n > 1 ? "masqués" : "masqué"} par ${both ? "les filtres" : "le filtre"}${late ? `, dont ${late} en retard` : ""}.`;
+export const maskedHint = (n, other, word = "todo", late = 0, both = false) => (n ? `<p class="hint">${plural(n, word)}${other ? ` ${SPACES[other]}` : ""} ${maskedText(n, late, both)} <a href="#" class="link" data-aller="liste">Tout afficher</a></p>` : "");
 export const vues = (views) => views.map((v) => `${v.key}:${v.label}`).join("|");
 
 // `undo` : écran où mène « Annuler » ; null quand le geste ne s'annule pas.

@@ -59,6 +59,16 @@ kbd { min-width: 1.25rem; padding: 0 0.3125rem; border: 1px solid var(--border);
 .filter { display: flex; padding: 2px; border-radius: calc(var(--radius) + 2px); background: var(--secondary); }
 .filter button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 2.75rem; padding: 0 0.625rem; border: 1px solid transparent; border-radius: var(--radius); color: var(--muted-foreground); font-size: 0.9375rem; font-weight: 500; }
 .filter button[aria-pressed="true"] { border-color: var(--input); background: var(--background); color: var(--foreground); font-weight: 650; }
+/* Espace et priorité sur une seule ligne sur mobile. La marque n'a son cadre que choisie. */
+.filters { display: flex; gap: 0.5rem; }
+.filters > .filter:not(.filter--prio) { flex: 1; }
+.filters > .filter:not(.filter--prio) button { flex: 1 1 auto; min-width: 2.75rem; padding: 0 0.25rem; }
+.filter--prio button { flex: none; width: 2.75rem; padding: 0; }
+.filter .prio { margin: 0; }
+.filter [aria-pressed="false"] .prio { border-color: transparent; background: none; color: var(--muted-foreground); }
+.filters--only .filter--prio { flex: 1; }
+.filters--only .filter--prio button { flex: 1; }
+@media (max-width: 22.49rem) { .filters .shape { display: none; } } /* moins de 360 px */
 
 /* ---------------------------------------------- Coque */
 .app { min-height: 100vh; min-height: 100dvh; }
@@ -369,6 +379,8 @@ button.note__box { display: flex; }
   .side .btn--primary { justify-content: flex-start; width: 100%; min-height: 2.125rem; padding: 0 0.5rem; font-size: 0.875rem; }
   .side .btn--primary kbd { margin-left: auto; border-color: transparent; background: color-mix(in srgb, var(--primary-foreground) 16%, var(--primary)); color: var(--primary-foreground); }
   .filter button { min-height: 1.75rem; padding: 0 0.25rem; font-size: 0.8125rem; }
+  .filters { flex-direction: column; gap: 0.375rem; }
+  .filter--prio button { flex: 1; width: auto; }
   .side .filter { background: var(--sidebar-accent); }
   .nav a { display: flex; align-items: center; gap: 0.5rem; min-height: 1.875rem; padding: 0 0.5rem; border-radius: var(--radius); }
   .nav a:hover { background: var(--sidebar-accent); }

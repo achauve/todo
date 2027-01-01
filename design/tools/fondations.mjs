@@ -37,7 +37,8 @@ write("fondations.html", page("Fondations", `<style>
 <div class="demos">
 ${demo("Pro : case carrée, bleue", `<div>${chk("pro", false)}${chk("pro", false, "is-hover")}${chk("pro", true)}<span>à faire, survol, fait</span></div>`)}
 ${demo("Perso : case ronde, verte", `<div>${chk("perso", false)}${chk("perso", false, "is-hover")}${chk("perso", true)}<span>à faire, survol, fait</span></div>`)}
-${demo("Filtre", filter("pro"))}
+${demo("Filtres : espace, puis priorité", filter("pro"))}
+${demo("Filtres actifs : Pro et P0", filter("pro", "P0"))}
 </div>
 <h2>Typographie</h2>
 <div class="scroll"><table><tr><th>Rôle</th><th>Mobile</th><th>Desktop</th><th>Graisse</th></tr>

@@ -80,7 +80,7 @@ const settingsPage = build("Réglages et appareils", "reglages.html", [
 /* ------------------------------------------------------------- Raccourcis */
 
 const KEYS = [
-  ["Partout", [["N", "Ajouter un todo"], ["/", "Rechercher"], ["F", "Changer de filtre : Tout, Pro, Perso"], ["Z", "Annuler le dernier geste"], ["Échap", "Fermer"], ["?", "Afficher cette aide"]]],
+  ["Partout", [["N", "Ajouter un todo"], ["/", "Rechercher"], ["F", "Changer de filtre : Tout, Pro, Perso"], ["P", "Filtrer par priorité : P0, P1, P2, toutes"], ["Z", "Annuler le dernier geste"], ["Échap", "Fermer"], ["?", "Afficher cette aide"]]],
   ["Dans une liste", [["↑ ↓", "Passer d'un todo à l'autre"], ["Entrée", "Ouvrir"], ["C", "Cocher ou décocher"], ["D", "Reporter à demain"], ["S", "Reporter à la semaine prochaine"], ["R", "Choisir une autre date"], ["W", "Mettre en attente ou reprendre"]]],
   ["Changer d'écran", [["G A", "Aujourd'hui"], ["G B", "Boîte de réception"], ["G V", "À venir"], ["G W", "En attente"], ["G T", "Terminés"], ["G P", "Projets"]]],
 ];
