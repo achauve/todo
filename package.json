@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
-    "@sentry/nextjs": "11.29.0",
+    "@sentry/nextjs": "11.30.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "dexie": "^4.4.7",
@@ -64,7 +64,7 @@
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "4.3.5",
-    "tsx": "^4.23.16",
+    "tsx": "^4.23.18",
     "typescript": "^6",
     "vitest": "^5.1.2"
   }
