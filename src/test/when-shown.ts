@@ -27,3 +27,17 @@ export const pressNow = (key: string): boolean =>
   document.activeElement!.dispatchEvent(
     new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
   );
+
+/**
+ * A panel or a menu that closes stays in the page for a few frames, more on a
+ * slow device: here, until the function returned is called.
+ */
+export function keepClosedPanels(): () => void {
+  const before = Element.prototype.getAnimations;
+  Element.prototype.getAnimations = () => [
+    { playState: "running", finished: new Promise(() => {}) } as never,
+  ];
+  return () => {
+    Element.prototype.getAnimations = before;
+  };
+}

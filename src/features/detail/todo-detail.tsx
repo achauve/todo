@@ -47,6 +47,7 @@ import {
 } from "@/lib/local-db/use-projects";
 import type { CivilDate } from "@/lib/model/civil-date";
 import type { TodoStatus } from "@/lib/model/schema";
+import { hasOpenPanel } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 
 import { NoteField } from "./note-field";
@@ -170,9 +171,7 @@ function Panel({ item }: { item: PlacedTodo }) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       // What is over the detail closes first.
-      if (document.querySelector('[role="dialog"], [role="menu"]') !== null) {
-        return;
-      }
+      if (hasOpenPanel()) return;
       const { activeElement } = document;
       if (activeElement?.matches("textarea")) {
         (activeElement as HTMLElement).blur();
