@@ -85,8 +85,8 @@ const INTERVIEW = "Préparer l'entretien de Léa";
 // `mark` : le todo est là pour son échéance ; il figure aussi à son jour prévu, s'il en a un.
 const UPCOMING = [
   ["Demain", "vendredi 15 janvier", [
-    { title: "Appeler Paul", space: "pro" },
     { title: "Relancer l'imprimeur pour le devis", space: "pro", project: "Refonte du site", plan: "lun. 11", mark: true, late: true },
+    { title: "Appeler Paul", space: "pro" },
   ]],
   ["Samedi 16 janvier", "", [{ title: "Choisir le carrelage", space: "perso", project: "Travaux cuisine", note: true }]],
   ["Lundi 18 janvier", "", [

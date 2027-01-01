@@ -28,7 +28,14 @@ export const PROJECTS = [
   { name: "Vacances", space: "perso" },
 ];
 export const DENTIST = "Prendre rendez-vous chez le dentiste";
-export const CANTEEN = "Payer la cantine";
+export const TRAIN = "Réserver les billets de train de février";
+// Priorité par titre, pour qu'un todo ait la même sur toutes les pages. Les listes sont écrites déjà triées.
+const PRIORITY = {
+  "Relancer l'imprimeur pour le devis": "P1",
+  "Envoyer la version 2 du budget à Nadia": "P0",
+  "Réserver les billets de train de février": "P1",
+  "Rappeler le plombier": "P2",
+};
 export const LATE = [
   { title: "Relancer l'imprimeur pour le devis", space: "pro", project: "Refonte du site", plan: "lun. 11", due: "ven. 15" },
   { title: DENTIST, space: "perso", plan: "mar. 12" },
@@ -36,11 +43,11 @@ export const LATE = [
 ];
 export const TODAY = [
   { title: "Envoyer la version 2 du budget à Nadia", space: "pro", project: "Budget 2027", due: "aujourd'hui" },
-  { title: CANTEEN, space: "perso", project: "Administratif", due: "aujourd'hui" },
-  { title: "Valider les maquettes de la page d'accueil", space: "pro", project: "Refonte du site", due: "lun. 18", note: true },
-  { title: "Réserver les billets de train de février", space: "perso", project: "Vacances", due: "mer. 20", note: true },
-  { title: "Préparer l'ordre du jour de lundi", space: "pro" },
+  { title: TRAIN, space: "perso", project: "Vacances", due: "mer. 20", note: true },
   { title: "Rappeler le plombier", space: "perso", project: "Travaux cuisine" },
+  { title: "Payer la cantine", space: "perso", project: "Administratif", due: "aujourd'hui" },
+  { title: "Valider les maquettes de la page d'accueil", space: "pro", project: "Refonte du site", due: "lun. 18", note: true },
+  { title: "Préparer l'ordre du jour de lundi", space: "pro" },
   { title: "Répondre à Karim sur les horaires du support", space: "pro" },
   { title: "Acheter une ampoule pour l'entrée", space: "perso" },
 ];
@@ -55,6 +62,12 @@ export const WAITING = { tout: 3, pro: 2, perso: 1 };
 /* -------------------------------------------------------------- Composants */
 
 export const check = (t, done, attrs = "") => `<button type="button" class="check check--${t.space}${t.waiting && !done ? " check--waiting" : ""}" role="checkbox" aria-checked="${done}" aria-label="${plain(t.title)} (${SPACES[t.space]}${t.waiting && !done ? ", en attente" : ""})" ${attrs}><span>${icon(t.waiting && !done ? "hourglass" : "check")}</span></button>`;
+// La priorité, devant le titre : du texte, sans couleur. Rien quand il n'y en a pas.
+export const prio = (p) => (p ? `<span class="prio prio--${p.toLowerCase()}"><span class="sr">Priorité </span>${p}</span>` : "");
+export const priorityOf = (t) => t.priority ?? PRIORITY[t.title] ?? "";
+export const PRIORITIES = [["P0", "En premier"], ["P1", "Après les P0"], ["P2", "Après les P1"], ["", "Sans priorité"]];
+// Une seule liste pour choisir, changer et retirer. `to` : écran de chaque choix.
+export const priorityOptions = (current, to, role = "menuitemradio") => PRIORITIES.map(([p, text]) => `<button type="button" class="option${p ? "" : " option--sep"}" role="${role}" aria-checked="${p === current}" data-aller="${to(p)}">${p ? prio(p) : icon("x", "option__none")}<span>${text}</span>${p === current ? icon("check", "icon--sm") : ""}</button>`).join("\n");
 export const plain = (html) => html.replace(/<[^>]+>/g, "");
 
 // L'icône de note reste collée au dernier mot : jamais seule sur sa ligne.
@@ -79,7 +92,7 @@ export function row(t, { late = false, done = false, cls = "", menuOpen = false,
       </div>`;
   return `<div class="row${done ? " row--done" : ""}${menuOpen ? " row--active" : ""} ${cls}">
       ${check(t, done, `data-aller="${checkTo}"`)}
-      <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail">${t.note ? withNote(t.title) : t.title}</button>${info ? `<div class="row__meta">${info}</div>` : ""}${under}</div>
+      <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail">${prio(priorityOf(t))}${t.note ? withNote(t.title) : t.title}</button>${info ? `<div class="row__meta">${info}</div>` : ""}${under}</div>
       ${acts}
     </div>`;
 }
