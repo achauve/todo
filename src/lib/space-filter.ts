@@ -35,6 +35,12 @@ export function setSpaceFilter(filter: SpaceFilter): void {
   for (const listener of listeners) listener();
 }
 
+/** Tout, then Pro, then Perso, then Tout again. */
+export function showNextSpaceFilter(): void {
+  const next = SPACE_FILTERS.indexOf(read()) + 1;
+  setSpaceFilter(SPACE_FILTERS[next % SPACE_FILTERS.length]!);
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   // Changed in another tab.

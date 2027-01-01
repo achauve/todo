@@ -20,17 +20,13 @@ import {
 } from "@/lib/local-db/capture-store";
 import { getLocalDb } from "@/lib/local-db/db";
 import { useProjects } from "@/lib/local-db/use-projects";
+import { shortcutKey } from "@/lib/shortcuts";
 import { useSpaceFilter } from "@/lib/space-filter";
 
 import { CaptureContext, type OpenCapture } from "./capture-context";
 import { CaptureForm, type Picker } from "./capture-form";
 import { EMPTY_DRAFT } from "./read-draft";
 import { useAboveKeyboard } from "./use-above-keyboard";
-
-const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable ||
-    target.closest("input, textarea, select") !== null);
 
 /**
  * Quick capture, over any screen without leaving it. It opens with the buttons
@@ -61,11 +57,7 @@ export function QuickCapture({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "n" || event.repeat) return;
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isTyping(event.target)) return;
-      if (document.querySelector('[role="dialog"], [role="menu"]') !== null)
-        return;
+      if (shortcutKey(event) !== "n") return;
       event.preventDefault();
       open(document.activeElement as HTMLElement | null);
     };

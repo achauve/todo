@@ -2,6 +2,7 @@
 
 import { Plus } from "lucide-react";
 
+import { Kbd } from "@/components/kbd";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -35,12 +36,12 @@ export function AddButton({ place }: { place: "tabs" | "sidebar" }) {
       />
       Ajouter un todo
       {isInSidebar ? (
-        <kbd
+        <Kbd
           aria-hidden="true"
-          className="ml-auto min-w-5 rounded-sm bg-primary-foreground/16 px-1.25 text-center font-sans text-xs/4.5 font-medium"
+          className="ml-auto border-transparent bg-primary-foreground/16 text-inherit"
         >
           N
-        </kbd>
+        </Kbd>
       ) : null}
     </button>
   );

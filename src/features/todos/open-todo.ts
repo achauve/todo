@@ -59,6 +59,9 @@ export function closeTodo(): void {
   window.history.back();
 }
 
+/** The title of a row: a click opens it. */
+export const TITLE_BUTTON = "[data-todo-title]";
+
 /** The title of a row, where the focus comes back from the detail. */
 export const titleButtonOf = (id: string): HTMLElement | null =>
   document.querySelector(`[data-todo-title="${CSS.escape(id)}"]`);
