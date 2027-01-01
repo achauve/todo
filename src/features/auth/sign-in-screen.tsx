@@ -1,16 +1,22 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
   useId,
   useLayoutEffect,
+  useRef,
   useState,
   type FormEvent,
+  type ReactNode,
 } from "react";
 
+import { SpaceShape } from "@/components/app-shell/space-shape";
+import { Button } from "@/components/ui/button";
+import { APP_NAME } from "@/lib/app";
 import { requestSignIn, signOut, verifySignIn } from "@/lib/auth/client";
-import { CODE_LENGTH } from "@/lib/auth/protocol";
+import { CODE_LENGTH, CODE_VALIDITY_MINUTES } from "@/lib/auth/protocol";
 import { getLocalDb } from "@/lib/local-db/db";
 import {
   confirmRevocation,
@@ -27,11 +33,17 @@ import {
   INVALID_EMAIL,
   REQUEST_UNAVAILABLE,
   VERIFY_UNAVAILABLE,
-  codeSent,
   invalidCode,
   tooManyRequests,
 } from "./sign-in-text";
-import { BUTTON, FIELD, PAGE } from "./styles";
+import { cn } from "@/lib/utils";
+
+import { PAGE, PAGE_TITLE } from "./styles";
+
+const LABEL = "mb-1.5 block text-sm font-semibold";
+const FIELD =
+  "block min-h-11 w-full rounded-md border border-input bg-background px-3 text-base aria-invalid:border-destructive aria-invalid:outline-1 aria-invalid:outline-destructive";
+const NOTICE = "rounded-md bg-muted p-3 text-[0.9375rem] wrap-anywhere";
 
 /** The email that left: where the code goes with it. */
 interface Challenge {
@@ -43,8 +55,7 @@ interface Challenge {
 
 /**
  * Sign-in: the address, then the code of the email. The only page of a locked
- * device; an open one goes to the application. Plain on purpose: its design
- * comes with the mockups of ticket #4.
+ * device; an open one goes to the application.
  */
 export function SignInScreen() {
   const state = useDeviceState();
@@ -143,8 +154,7 @@ export function SignInScreen() {
   }
 
   return (
-    <main className={PAGE}>
-      <h1 className="text-2xl font-semibold">Connexion</h1>
+    <SignInPage title="Connexion">
       <DeviceNotice state={state} />
       <EmailForm
         address={address}
@@ -155,13 +165,16 @@ export function SignInScreen() {
       />
       {state.lock === "sessionRefused" ? (
         <ConfirmButton
-          label="Effacer cet appareil"
-          question="Effacer les todos de cet appareil ? Les modifications pas encore synchronisées seront perdues."
-          confirmLabel="Effacer"
+          variant="ghost"
+          title="Effacer les todos de cet appareil ?"
+          text="Les modifications pas encore synchronisées seront perdues. Le reste reviendra à la prochaine connexion."
+          action="Effacer"
           onConfirm={() => void signOutDevice(getLocalDb())}
-        />
+        >
+          Effacer cet appareil
+        </ConfirmButton>
       ) : null}
-    </main>
+    </SignInPage>
   );
 }
 
@@ -194,7 +207,7 @@ function useRevocation(state: DeviceState | undefined, isSigningIn: boolean) {
 function DeviceNotice({ state }: { state: DeviceState }) {
   if (state.lock === "sessionRefused") {
     return (
-      <p role="status">
+      <p role="status" className={NOTICE}>
         Votre session a expiré. Rien n&apos;est perdu&nbsp;: reconnectez-vous
         pour retrouver vos todos.
       </p>
@@ -202,7 +215,7 @@ function DeviceNotice({ state }: { state: DeviceState }) {
   }
   if (state.lock === "signedOut") {
     return (
-      <p role="status">
+      <p role="status" className={NOTICE}>
         {state.fromElsewhere
           ? "Cet appareil a été déconnecté depuis un autre."
           : "Vous êtes déconnecté."}{" "}
@@ -212,6 +225,28 @@ function DeviceNotice({ state }: { state: DeviceState }) {
     );
   }
   return null;
+}
+
+function SignInPage({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <main className={PAGE}>
+      <p className="mb-6 flex items-center gap-2 font-bold">
+        <span className="flex gap-0.5">
+          <SpaceShape space="pro" />
+          <SpaceShape space="perso" isFilled />
+        </span>
+        {APP_NAME}
+      </p>
+      <h1 className={PAGE_TITLE}>{title}</h1>
+      {children}
+    </main>
+  );
 }
 
 function EmailForm({
@@ -231,29 +266,33 @@ function EmailForm({
   return (
     <form
       noValidate
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-4"
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
         if (!isBusy) onSubmit();
       }}
     >
-      <label htmlFor={id}>Adresse e-mail</label>
-      <input
-        id={id}
-        type="email"
-        value={address}
-        onChange={(event) => onChange(event.target.value)}
-        autoComplete="email"
-        autoCapitalize="none"
-        spellCheck={false}
-        aria-invalid={error !== null}
-        aria-describedby={error === null ? undefined : `${id}-error`}
-        className={FIELD}
-      />
+      <div>
+        <label htmlFor={id} className={LABEL}>
+          Adresse e-mail
+        </label>
+        <input
+          id={id}
+          type="email"
+          value={address}
+          onChange={(event) => onChange(event.target.value)}
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          aria-invalid={error !== null}
+          aria-describedby={error === null ? undefined : `${id}-error`}
+          className={cn(FIELD, "lg:min-h-9 lg:text-[0.9375rem]")}
+        />
+      </div>
       <FormError id={`${id}-error`} error={error} />
-      <button type="submit" className={BUTTON} disabled={isBusy}>
+      <Button type="submit" disabled={isBusy}>
         Recevoir mon code
-      </button>
+      </Button>
     </form>
   );
 }
@@ -275,79 +314,103 @@ function CodeStep({
 }) {
   const id = useId();
   const [code, setCode] = useState("");
+  const field = useRef<HTMLInputElement>(null);
   const wait = useSecondsUntil(challenge.resendAt);
+  /** Whether the last thing asked was to check the code. */
+  const isChecked = useRef(false);
+  // Refused, the code stays, and the next key replaces it: a layout effect, so
+  // that no key comes between the message and the selection.
+  useLayoutEffect(() => {
+    if (error === null || isBusy || !isChecked.current) return;
+    field.current?.focus();
+    field.current?.select();
+  }, [error, isBusy]);
+  const check = (typed: string) => {
+    isChecked.current = true;
+    onSubmit(typed);
+  };
   return (
-    <main className={PAGE}>
-      <h1 className="text-2xl font-semibold">Consultez votre messagerie</h1>
+    <SignInPage title="Consultez votre messagerie">
       <p role="status" className="wrap-anywhere">
-        {codeSent(challenge.email)}
+        Si un compte existe pour{" "}
+        <strong className="font-semibold">{challenge.email}</strong>, un code à
+        six chiffres vient de lui être envoyé. Il est valable{" "}
+        {CODE_VALIDITY_MINUTES}&nbsp;minutes.
       </p>
       <form
         noValidate
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!isBusy && code.length === CODE_LENGTH) onSubmit(code);
+          if (!isBusy && code.length === CODE_LENGTH) check(code);
         }}
       >
-        <label htmlFor={id}>Code de connexion</label>
-        <input
-          id={id}
-          // The only thing to do here, once the email is read.
-          autoFocus
-          inputMode="numeric"
-          // iOS and macOS offer the code of the email they received.
-          autoComplete="one-time-code"
-          value={code}
-          onChange={(event) => {
-            const digits = event.target.value
-              .replace(/\D/g, "")
-              .slice(0, CODE_LENGTH);
-            setCode(digits);
-            if (digits.length === CODE_LENGTH && digits !== code && !isBusy) {
-              onSubmit(digits);
-            }
-          }}
-          aria-invalid={error !== null}
-          aria-describedby={error === null ? undefined : `${id}-error`}
-          className={FIELD}
-        />
+        <div>
+          <label htmlFor={id} className={LABEL}>
+            Code de connexion
+          </label>
+          <input
+            ref={field}
+            id={id}
+            // The only thing to do here, once the email is read.
+            autoFocus
+            inputMode="numeric"
+            // iOS and macOS offer the code of the email they received.
+            autoComplete="one-time-code"
+            value={code}
+            onChange={(event) => {
+              const digits = event.target.value
+                .replace(/\D/g, "")
+                .slice(0, CODE_LENGTH);
+              setCode(digits);
+              if (digits.length === CODE_LENGTH && digits !== code && !isBusy) {
+                check(digits);
+              }
+            }}
+            aria-invalid={error !== null}
+            aria-describedby={error === null ? undefined : `${id}-error`}
+            className={cn(
+              FIELD,
+              "text-2xl font-semibold tracking-[0.35em] tabular-nums",
+            )}
+          />
+        </div>
         <FormError id={`${id}-error`} error={error} />
-        <button
-          type="submit"
-          className={BUTTON}
-          disabled={isBusy || code.length !== CODE_LENGTH}
-        >
+        <Button type="submit" disabled={isBusy || code.length !== CODE_LENGTH}>
           Se connecter
-        </button>
+        </Button>
       </form>
-      <p>
+      <p className="text-sm text-muted-foreground">
         Rien reçu&nbsp;? Vérifiez l&apos;adresse et vos courriers indésirables.
       </p>
-      <button
-        type="button"
-        className={BUTTON}
-        disabled={isBusy || wait > 0}
-        onClick={onResend}
-      >
-        {wait > 0 ? `Renvoyer un code (dans ${wait} s)` : "Renvoyer un code"}
-      </button>
-      <button
-        type="button"
-        className={BUTTON}
-        // The session that the code is opening would be taken for the old one.
-        disabled={isBusy}
-        onClick={onChangeAddress}
-      >
-        Changer d&apos;adresse
-      </button>
-    </main>
+      <div className="grid gap-2">
+        <Button
+          variant="outline"
+          disabled={isBusy || wait > 0}
+          onClick={() => {
+            isChecked.current = false;
+            onResend();
+          }}
+        >
+          {wait > 0 ? `Renvoyer un code (dans ${wait} s)` : "Renvoyer un code"}
+        </Button>
+        <Button
+          variant="ghost"
+          // The session that the code is opening would be taken for the old one.
+          disabled={isBusy}
+          onClick={onChangeAddress}
+        >
+          Changer d&apos;adresse
+        </Button>
+      </div>
+    </SignInPage>
   );
 }
 
 function FormError({ id, error }: { id: string; error: string | null }) {
   return error === null ? null : (
-    <p id={id} role="alert" className="text-destructive">
+    <p id={id} role="alert" className="flex gap-1.5 text-sm text-destructive">
+      <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 flex-none" />
       {error}
     </p>
   );

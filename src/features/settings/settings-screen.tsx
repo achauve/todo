@@ -1,15 +1,20 @@
+import { SETTINGS } from "@/components/app-shell/navigation";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { InstallSection } from "@/components/pwa/install-section";
 import { AccountSection } from "@/features/auth/account-section";
+import { APP_COMMIT, APP_VERSION } from "@/lib/version";
 
-/** Plain on purpose: its design comes with the mockups of ticket #4. */
 export function SettingsScreen() {
   return (
     <>
-      <PageHeader title="Réglages" hasFilter={false} />
-      <div className="flex max-w-md flex-col gap-8 px-4 pt-2 lg:px-0">
+      <PageHeader title={SETTINGS.label} hasFilter={false} />
+      <div className="grid max-w-2xl gap-6 px-4 py-2 lg:px-0">
         <InstallSection />
         <AccountSection />
+        <p className="text-sm text-muted-foreground">
+          Version {APP_VERSION}
+          {APP_COMMIT === null ? null : ` (${APP_COMMIT})`}
+        </p>
       </div>
     </>
   );
