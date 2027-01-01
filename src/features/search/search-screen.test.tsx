@@ -23,6 +23,7 @@ const router = vi.hoisted(() => ({ back: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/recherche",
   useRouter: () => router,
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const db = getLocalDb();
@@ -129,6 +130,15 @@ it("adds what it did not find, without losing a todo being typed", async () => {
   );
   fireEvent.click(add);
   expect(title()).toHaveValue("Déjà tapé");
+});
+
+it("leaves Escape to the detail of a todo, when one is open", async () => {
+  const field = await search("x");
+  window.history.pushState(null, "", "?todo=1");
+  fireEvent.keyDown(field, { key: "Escape" });
+  window.history.replaceState(null, "", "/");
+  expect(router.replace).not.toHaveBeenCalled();
+  expect(field).toHaveValue("x");
 });
 
 it("leaves with Escape, to the day when nothing is behind", async () => {

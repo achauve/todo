@@ -21,7 +21,9 @@ import { useOpenCapture } from "@/features/capture/capture-context";
 import { doneDay } from "@/features/done/done-groups";
 import { OlderButton, useFirstOnes } from "@/features/done/older-button";
 import { MaskedEmptyState, MaskedHint } from "@/features/todos/masked-hint";
+import { isTodoOpen } from "@/features/todos/open-todo";
 import { TodoGroup, TodoList } from "@/features/todos/todo-list";
+import { WITHOUT_DETAIL } from "@/features/todos/todo-row";
 import { useTodoActions } from "@/features/todos/use-todo-actions";
 import { formatPastDay } from "@/lib/dates/format";
 import { useToday } from "@/lib/dates/use-today";
@@ -50,7 +52,8 @@ export function SearchScreen() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.isComposing) return;
       if (event.defaultPrevented) return;
-      // A panel or a menu over the screen closes first.
+      // The detail of a todo, a panel or a menu closes first.
+      if (isTodoOpen()) return;
       if (document.querySelector('[role="dialog"], [role="menu"]') !== null) {
         return;
       }
@@ -109,7 +112,7 @@ export function SearchScreen() {
             </button>
           )}
         </div>
-        <Button variant="ghost" onClick={close}>
+        <Button variant="ghost" className={WITHOUT_DETAIL} onClick={close}>
           Fermer
         </Button>
       </header>

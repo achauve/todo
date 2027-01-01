@@ -1,0 +1,240 @@
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { UndoProvider } from "@/components/undo";
+import { openTodo } from "@/features/todos/open-todo";
+import { addDays } from "@/lib/dates/civil-date";
+import { formatDay } from "@/lib/dates/format";
+import { localToday } from "@/lib/dates/use-today";
+import { getLocalDb } from "@/lib/local-db/db";
+import { openDevice } from "@/lib/local-db/device";
+import { sampleProject, sampleTodo } from "@/lib/model/samples";
+import type { Project, Todo } from "@/lib/model/schema";
+
+import { TodoDetail } from "./todo-detail";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
+const db = getLocalDb();
+const TODAY = localToday();
+
+beforeEach(async () => {
+  await openDevice(db, "camille@example.test");
+});
+afterEach(async () => {
+  window.history.replaceState(null, "", "/");
+  await Promise.all(db.tables.map((table) => table.clear()));
+});
+
+async function show(
+  changes: Partial<Todo> = {},
+  projects: Project[] = [],
+): Promise<Todo> {
+  const todo = sampleTodo({ title: "Relire le devis", ...changes });
+  await db.projects.bulkAdd(projects);
+  await db.todos.add(todo);
+  openTodo(todo.id);
+  render(
+    <UndoProvider>
+      <TodoDetail />
+    </UndoProvider>,
+  );
+  await screen.findByRole("region", { name: "Détail du todo" });
+  return todo;
+}
+
+const stored = (todo: Todo) => db.todos.get(todo.id);
+const press = async (name: string | RegExp) =>
+  fireEvent.click(await screen.findByRole("button", { name }));
+const choose = async (role: string, name: string | RegExp) =>
+  fireEvent.click(await screen.findByRole(role, { name }));
+
+it("saves the title as it is typed, but never an empty one", async () => {
+  const todo = await show();
+  const title = screen.getByRole("textbox", { name: "Titre" });
+  fireEvent.change(title, { target: { value: "Relire le\nbail" } });
+  await waitFor(async () =>
+    expect((await stored(todo))?.title).toBe("Relire le bail"),
+  );
+  fireEvent.change(title, { target: { value: "  " } });
+  fireEvent.blur(title);
+  await waitFor(() => expect(title).toHaveValue("Relire le bail"));
+  expect((await stored(todo))?.title).toBe("Relire le bail");
+});
+
+it("saves what was just typed when the app is left", async () => {
+  const todo = await show();
+  fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), {
+    target: { value: "Relire le bail" },
+  });
+  const visibility = vi
+    .spyOn(document, "visibilityState", "get")
+    .mockReturnValue("hidden");
+  fireEvent(document, new Event("visibilitychange"));
+  visibility.mockRestore();
+  await waitFor(async () =>
+    expect((await stored(todo))?.title).toBe("Relire le bail"),
+  );
+});
+
+it("opens the links of the note apart, and writes it when it is pressed", async () => {
+  const todo = await show({ note: "Voir https://example.com/devis." });
+  const link = screen.getByRole("link", { name: /^example\.com\/devis/ });
+  expect(link).toHaveAttribute("href", "https://example.com/devis");
+  expect(link).toHaveAttribute("target", "_blank");
+  expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  fireEvent.click(link);
+  expect(screen.queryByRole("textbox", { name: "Note" })).toBeNull();
+
+  fireEvent.click(screen.getByText(/^Voir/));
+  const note = screen.getByRole("textbox", { name: "Note" });
+  expect(note).toHaveFocus();
+  fireEvent.change(note, { target: { value: "" } });
+  fireEvent.blur(note);
+  await waitFor(async () => expect((await stored(todo))?.note).toBeNull());
+  expect(
+    await screen.findByRole("button", { name: "Ajouter une note" }),
+  ).toBeVisible();
+});
+
+it("changes both dates", async () => {
+  const yesterday = addDays(TODAY, -1);
+  const tomorrow = addDays(TODAY, 1);
+  const todo = await show({ plannedOn: yesterday });
+  await press(/^Prévu le.*, en retard$/);
+  await choose("menuitem", /^Demain/);
+  await waitFor(async () =>
+    expect((await stored(todo))?.plannedOn).toBe(tomorrow),
+  );
+  await press(/^Échéance.*Ajouter$/);
+  await choose("menuitem", /^Aujourd’hui/);
+  expect(
+    await screen.findByText(`Échéance ${formatDay(TODAY, TODAY)}`),
+  ).toBeVisible();
+  expect(await stored(todo)).toMatchObject({
+    plannedOn: tomorrow,
+    dueOn: TODAY,
+  });
+  await press("Annuler");
+  await waitFor(async () => expect((await stored(todo))?.dueOn).toBeNull());
+});
+
+it("leaves its project for the other space, and comes back", async () => {
+  const project = sampleProject({ name: "Budget", space: "pro" });
+  const todo = await show({ space: null, projectId: project.id }, [project]);
+  expect(screen.getByRole("radio", { name: "Pro" })).toBeChecked();
+  fireEvent.click(screen.getByRole("radio", { name: "Perso" }));
+  expect(
+    await screen.findByText("Passé en Perso et sorti de Budget"),
+  ).toBeVisible();
+  expect(await stored(todo)).toMatchObject({ space: "perso", projectId: null });
+  await press("Annuler");
+  await waitFor(async () =>
+    expect(await stored(todo)).toMatchObject({
+      space: null,
+      projectId: project.id,
+    }),
+  );
+});
+
+it("takes the space of the project it is put in, and keeps it after", async () => {
+  const project = sampleProject({ name: "Vacances", space: "perso" });
+  const todo = await show({ space: "pro" }, [
+    project,
+    sampleProject({ name: "Ancien", archived: true }),
+  ]);
+  await press(/^Projet/);
+  expect(await screen.findAllByRole("menuitemradio")).toHaveLength(1);
+  await choose("menuitemradio", /^Vacances/);
+  await waitFor(() =>
+    expect(screen.getByRole("radio", { name: "Perso" })).toBeChecked(),
+  );
+  await press(/^Projet.*Vacances/);
+  await choose("menuitem", "Sans projet");
+  expect(await screen.findByText("Sorti de Vacances")).toBeVisible();
+  expect(await stored(todo)).toMatchObject({ space: "perso", projectId: null });
+});
+
+it("puts on hold, and says since when", async () => {
+  const todo = await show();
+  fireEvent.click(screen.getByRole("radio", { name: "En attente" }));
+  expect(
+    await screen.findByText("Mis en attente, à retrouver dans En attente"),
+  ).toBeVisible();
+  expect(
+    await screen.findByText(/^En attente depuis aujourd’hui\. Noté/),
+  ).toBeVisible();
+  expect((await stored(todo))?.status).toBe("waiting");
+  expect(window.location.search).toBe(`?todo=${todo.id}`);
+});
+
+it.each([
+  ["done", () => screen.getByRole("radio", { name: "Fait" })],
+  ["deleted", () => screen.getByRole("button", { name: "Supprimer le todo" })],
+])("closes once the todo is %s, with a way back", async (what, control) => {
+  const todo = await show();
+  const back = vi.spyOn(window.history, "back").mockReturnValue();
+  fireEvent.click(control());
+  expect(back).toHaveBeenCalledOnce();
+  back.mockRestore();
+  await waitFor(async () => {
+    const row = await stored(todo);
+    expect(
+      what === "done" ? row?.status === "done" : row?.deletedAt,
+    ).toBeTruthy();
+  });
+  await press("Annuler");
+  await waitFor(async () =>
+    expect(await stored(todo)).toMatchObject({
+      status: "open",
+      deletedAt: null,
+    }),
+  );
+});
+
+it("lets go of the field before the panel, with Escape", async () => {
+  await show();
+  const back = vi.spyOn(window.history, "back").mockReturnValue();
+  const title = screen.getByRole("textbox", { name: "Titre" });
+  act(() => title.focus());
+  fireEvent.keyDown(title, { key: "Escape" });
+  expect(title).not.toHaveFocus();
+  expect(back).not.toHaveBeenCalled();
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  expect(back).toHaveBeenCalledOnce();
+  back.mockRestore();
+});
+
+it("shows nothing for a todo that is not there", () => {
+  openTodo("11111111-1111-4111-8111-111111111111");
+  const { container } = render(<TodoDetail />);
+  expect(container).toBeEmptyDOMElement();
+});
+
+it("sends what was just typed before the deletion, never after", async () => {
+  const todo = await show();
+  const title = screen.getByRole("textbox", { name: "Titre" });
+  act(() => title.focus());
+  fireEvent.change(title, { target: { value: "Relire le bail" } });
+  // As on an iPhone, the button does not take the focus.
+  fireEvent.click(screen.getByRole("button", { name: "Supprimer le todo" }));
+  await waitFor(async () =>
+    expect((await stored(todo))?.deletedAt).not.toBeNull(),
+  );
+  cleanup();
+  await expect
+    .poll(async () =>
+      (await db.mutations.orderBy("seq").toArray()).map(({ type }) => type),
+    )
+    .toEqual(["update", "delete"]);
+});

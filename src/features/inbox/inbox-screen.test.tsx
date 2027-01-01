@@ -20,6 +20,7 @@ import { InboxScreen } from "./inbox-screen";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/boite-de-reception",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const db = getLocalDb();

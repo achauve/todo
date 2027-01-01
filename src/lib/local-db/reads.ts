@@ -37,6 +37,17 @@ export function readPlaced(
   });
 }
 
+/** One todo and where it is; null when it is deleted, or never was. */
+export async function readTodo(
+  db: LocalDb,
+  id: string,
+): Promise<PlacedTodo | null> {
+  const [item] = await readPlaced(db, () =>
+    db.todos.where("id").equals(id).toArray(),
+  );
+  return item ?? null;
+}
+
 /**
  * Whether a todo has neither a date nor a project. One whose project was
  * deleted is here again; one whose project has not reached this device yet is

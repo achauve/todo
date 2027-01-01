@@ -1,6 +1,6 @@
 "use client";
 
-import type { Project } from "@/lib/model/schema";
+import type { Project, Space } from "@/lib/model/schema";
 
 import { readProjects } from "./reads";
 import { useLiveQuery } from "./use-live-query";
@@ -20,3 +20,12 @@ export const listProjects = (
   [...(projects?.values() ?? [])]
     .filter(({ deletedAt, archived }) => deletedAt === null && !archived)
     .sort((a, b) => a.name.localeCompare(b.name, "fr"));
+
+/** Those of the space of the todo, then the others. */
+export const ownSpaceFirst = (
+  projects: readonly Project[],
+  space: Space | null,
+): Project[] =>
+  projects.toSorted(
+    (a, b) => Number(b.space === space) - Number(a.space === space),
+  );
