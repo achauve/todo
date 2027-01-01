@@ -51,11 +51,14 @@ Les todos sont fictifs. La date de référence est le jeudi 14 janvier 2027.
 
 - Mobile, jusqu'à 1023 px : cinq onglets (Aujourd'hui, Boîte, À venir, Projets, Plus). « Plus » contient En attente, Terminés et Réglages. La recherche est en haut à droite.
 - Desktop, à partir de 1024 px : tout est dans la barre latérale.
-- Deux filtres se combinent : l'espace (Tout, Pro, Perso) et la priorité (P0, P1, P2). Ils s'appliquent à tous les écrans de todos et aux compteurs. Ils sont mémorisés sur l'appareil.
-- Une seule priorité à la fois. Retoucher celle qui est choisie la retire : il n'y a pas de bouton « toutes ». « Tout » ne concerne que l'espace.
-- Mobile : les deux filtres sont sur la même ligne, sous le titre. Chaque priorité est une case de 44 px, l'espace prend le reste. Sous 360 px, Pro et Perso perdent leur forme pour tenir. Desktop : la priorité est sous l'espace, dans la barre latérale.
-- Une priorité non choisie est un texte gris, sans cadre. Choisie, elle prend sa marque habituelle, dans une case claire bordée comme celle de l'espace : une marque visible dans le filtre veut toujours dire « filtre actif ».
-- Le bas de la liste dit combien de todos sont masqués, et combien sont en retard parmi eux : « 10 todos masqués par les filtres, dont 3 en retard. » Avec l'espace seul, la phrase garde son nom : « 5 todos Perso masqués par le filtre, dont 1 en retard. » Un écran vide à cause des filtres dit la même chose.
+- Deux filtres se combinent : l'espace, puis la priorité. Ils s'appliquent à tous les écrans de todos et aux compteurs. Ils sont mémorisés sur l'appareil.
+- Espace : Tout, Pro ou Perso, un seul à la fois.
+- Priorité : « Tout » au départ, ou une ou plusieurs parmi P0, P1 et P2. « Tout » comprend les todos sans priorité. Choisir une priorité quitte « Tout » ; retirer la dernière y revient.
+- P0, P1 et P2 ensemble ne sont pas « Tout » : les todos sans priorité sont masqués, et la phrase du bas le dit.
+- L'espace est une barre, les priorités sont des cases séparées : on voit que plusieurs peuvent être actives. Une priorité choisie prend sa marque habituelle et un trait noir de 2 px ; les autres sont un texte gris, sans marque. « Tout » choisi garde le trait fin de l'espace : il ne filtre rien.
+- La priorité est sous l'espace, sur mobile comme dans la barre latérale. Sur mobile, cette seconde ligne prend 48 px. Chaque case fait au moins 44 px, y compris à 320 px de large.
+- Pour un lecteur d'écran, chaque case dit si elle est choisie, et « Tout » se lit « Tout, avec ou sans priorité ».
+- Le bas de la liste dit combien de todos sont masqués, et combien sont en retard parmi eux : « 10 todos masqués par les filtres, dont 3 en retard. » Avec l'espace seul, la phrase garde son nom : « 5 todos Perso masqués par le filtre, dont 1 en retard. » Avec les trois priorités : « 7 todos sans priorité masqués par le filtre ». Un écran vide à cause des filtres dit la même chose, sous un titre qui nomme les filtres : « Aucun P0 ni P1 en Perso aujourd'hui », ou « Aucun todo avec priorité » pour les trois.
 - « Tout afficher » retire les deux filtres d'un coup.
 - Un geste groupé, comme « Tout reporter », ne touche que les todos affichés.
 - Un todo ouvert dans le détail y reste si on change sa priorité ou son espace. S'il quitte la liste, le message le dit : « Passé en P1, masqué par le filtre », avec « Annuler ».
@@ -150,7 +153,7 @@ Mise en forme, en lecture seulement :
 
 ### Projets
 
-- L'espace filtre la liste des projets, la priorité non : elle ne change que les compteurs, qui le disent (« 1 P1 à faire »). Un projet sans todo de cette priorité reste là, sans compteur.
+- L'espace filtre la liste des projets, la priorité non : elle ne change que les compteurs, qui le disent : « 1 P1 à faire », « 2 P0 ou P1 à faire », « 3 avec priorité » pour les trois. Un projet sans todo de cette priorité reste là, sans compteur.
 - Dans un projet, la priorité filtre les todos. Sur mobile, son filtre n'y apparaît que s'il est actif, seul sur sa ligne : les P0 y sont déjà en premier, et la liste ne descend pas pour rien.
 - Un projet a un nom et un espace. Deux projets d'un même espace ne peuvent pas porter le même nom.
 - Changer l'espace d'un projet emmène ses todos.
@@ -179,7 +182,8 @@ Mise en forme, en lecture seulement :
 
 ### Raccourcis clavier
 
-- `F` change l'espace, `P` la priorité : P0, P1, P2, puis toutes. `G` puis `P` ouvre toujours les projets.
+- `F` change l'espace. `P` puis `0`, `1` ou `2` ajoute ou retire cette priorité du filtre ; `P` puis `T` revient à « Tout ». C'est le même principe que `G` : on tape le nom de la priorité. Lire la touche du chiffre par sa position (`event.code`), car un clavier français demande Maj pour les chiffres.
+- `G` puis `P` ouvre toujours les projets.
 - `?` ouvre l'aide sur desktop. La liste est dans [`mockups/raccourcis.html`](mockups/raccourcis.html).
 - Ce sont des lettres seules, sans Cmd ni Ctrl, pour ne pas remplacer ceux du navigateur. Elles sont inactives pendant la saisie.
 - Pas de chiffres : sur un clavier français, ils demandent Maj.
@@ -203,7 +207,7 @@ Mise en forme, en lecture seulement :
 - Elle s'ouvre par-dessus l'écran en cours, le curseur dans le titre. Seul le titre est obligatoire.
 - La date de départ dépend de l'écran : aujourd'hui depuis Aujourd'hui, aucune depuis la Boîte de réception. Toucher une date choisie la retire.
 - L'espace de départ est celui du filtre. Avec « Tout », c'est le dernier utilisé.
-- La priorité de départ est celle du filtre, sinon aucune. Elle se voit sur son bouton et se retire comme d'habitude. « p1 » écrit dans le titre l'emporte ; « Ignorer » remet celle du filtre.
+- La priorité de départ est celle du filtre, la moins urgente s'il y en a plusieurs : P1 avec P0 et P1. Avec « Tout », aucune. Elle se voit sur son bouton et se retire comme d'habitude. « p1 » écrit dans le titre l'emporte ; « Ignorer » remet celle du filtre.
 - Un todo ajouté que les filtres cachent est annoncé : « Ajouté en P1, masqué par le filtre : Appeler Paul », avec « Annuler ».
 - Choisir un projet règle l'espace. Changer d'espace retire un projet qui n'y appartient pas.
 - Une date reconnue est surlignée dans le titre et répétée en toutes lettres. Elle remplace la date de départ. À l'ajout, ses mots sont retirés du titre.

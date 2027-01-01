@@ -1,18 +1,19 @@
 /* Écran Aujourd'hui et saisie rapide (ticket #2). */
-import { write, prio, priorityOptions, icon, shape, SPACES, DENTIST, TRAIN, LATE, TODAY, DONE, row, list, shell, emptyState, cols, filterKey, isShown, maskedHint, maskedText, plural, vues, doneGroup, scrim, reportMenu, plusSheet, keyboard, calendar, projectPicker, page } from "./commun.mjs";
+import { write, prio, priorityOptions, icon, shape, SPACES, DENTIST, TRAIN, LATE, TODAY, DONE, row, list, shell, emptyState, cols, FILTERS, filterKey, isShown, noneOf, maskedHint, maskedText, plural, vues, doneGroup, scrim, reportMenu, plusSheet, keyboard, calendar, projectPicker, page } from "./commun.mjs";
 /* ------------------------------------------------------------------- Écran */
 
-function screen({ key, space = "tout", priority = "", late = LATE, today = TODAY, done = DONE, doneOpen = false, checked, swiped, menuOn, focused, empty, message = "", over = "", hidden = true, escape = "" }) {
-  const mine = isShown(space, priority);
+function screen({ key, space = "tout", priorities = [], late = LATE, today = TODAY, done = DONE, doneOpen = false, checked, swiped, menuOn, focused, empty, message = "", over = "", hidden = true, escape = "", line = false }) {
+  const mine = isShown(space, priorities);
   const [l, d, f] = [late, today, done].map((x) => x.filter(mine));
   const count = l.length + d.length - (checked ? 1 : 0);
   const other = space === "pro" ? "perso" : "pro";
   const hiddenLate = late.length - l.length;
   const masked = hiddenLate + today.length - d.length;
-  const both = space !== "tout" && !!priority;
-  if (priority && !count) {
-    const scope = `${priority}${space === "tout" ? "" : ` en ${SPACES[space]}`}`;
-    empty = { title: `Aucun ${scope} aujourd'hui`, text: `${plural(masked)} ${masked > 1 ? "sont " : "est "}${maskedText(masked, hiddenLate, both)}`, action: `<button type="button" class="btn btn--outline" data-aller="liste">Tout afficher</button>` };
+  const both = space !== "tout" && priorities.length > 0;
+  // Un seul filtre : la phrase nomme ce qu'il cache, quand un mot suffit.
+  const hidden1 = both ? "" : priorities.length === 3 ? "sans priorité" : priorities.length || space === "tout" ? "" : other;
+  if (priorities.length && !count) {
+    empty = { title: `${noneOf(priorities)}${space === "tout" ? "" : ` en ${SPACES[space]}`} aujourd'hui`, text: `${plural(masked)} ${masked > 1 ? "sont " : "est "}${maskedText(masked, hiddenLate, both)}`, action: `<button type="button" class="btn btn--outline" data-aller="liste">Tout afficher</button>` };
   }
   const draw = (t, isLate) => {
     const html = row(t, { late: isLate, done: checked === t.title, menuOpen: menuOn === t.title, cls: focused === t.title ? "row--focus" : "" });
@@ -29,8 +30,8 @@ function screen({ key, space = "tout", priority = "", late = LATE, today = TODAY
       ${list(d.map((t) => draw(t, false)))}
     </section>` : ""}`;
   return shell({
-    key, space, priority, count, message, over, hidden, escape, current: "today", title: "Aujourd'hui", sub: "jeudi 14 janvier",
-    body: `${body}${f.length ? doneGroup(f, doneOpen) : ""}${empty ? "" : maskedHint(masked, priority || space === "tout" ? "" : other, "todo", hiddenLate, both)}`,
+    key, line, space, priorities, count, message, over, hidden, escape, current: "today", title: "Aujourd'hui", sub: "jeudi 14 janvier",
+    body: `${body}${f.length ? doneGroup(f, doneOpen) : ""}${empty ? "" : maskedHint(masked, hidden1, "todo", hiddenLate, both)}`,
   });
 }
 
@@ -75,11 +76,14 @@ export const TODAY_VIEWS = [
   { key: "liste", label: "Tout" },
   { key: "pro", label: "Filtre Pro", space: "pro" },
   { key: "perso", label: "Filtre Perso", space: "perso" },
-  ...["tout", "pro", "perso"].flatMap((space) => ["P0", "P1", "P2"].map((priority) => {
-    const key = filterKey(space, priority);
-    const label = { p0: "Filtre P0", "pro-p0": "Filtres Pro et P0", "perso-p0": "Vide, filtres Perso et P0" }[key];
-    return { key, label: label ?? `Filtre ${key}`, space, priority, skip: !label };
+  ...["tout", "pro", "perso"].flatMap((space) => FILTERS.map((priorities) => {
+    const key = filterKey(space, priorities);
+    const label = { p0: "Filtre P0", "pro-p0": "Filtres Pro et P0", "p0-p1": "Filtre P0 et P1", "pro-p0-p1": "Filtres Pro, P0 et P1", "p0-p1-p2": "Filtre P0, P1 et P2 : tout sauf les todos sans priorité", "perso-p0": "Vide, filtres Perso et P0" }[key];
+    return { key, label: label ?? `Filtre ${key}`, space, priorities, skip: !label };
   })),
+  { key: "variante", label: "Variante, filtres sur une ligne (mobile)", line: true, mobileOnly: true },
+  { key: "variante-p0-p1", label: "Variante, filtres Pro, P0 et P1 (mobile)", line: true, space: "pro", priorities: ["P0", "P1"], mobileOnly: true },
+  { key: "vide-p0-p1", label: "Vide, filtres Perso, P0 et P1", space: "perso", priorities: ["P0", "P1"], today: TODAY.filter((t) => t.title !== TRAIN) },
   { key: "report", label: "Reporter un todo", menuOn: DENTIST, over: reportMenu("Reporter", DENTIST, "12rem", "reporte"), escape: "liste" },
   { key: "tout-reporter", label: "Tout reporter", over: reportMenu("Reporter les 3 todos en retard", "Leur échéance ne change pas.", "7.5rem", "tout-reporte"), escape: "liste" },
   { key: "reporte", label: "Reporté", late: LATE.filter((t) => t.title !== DENTIST), message: "Reporté à demain, ven. 15" },
@@ -110,10 +114,11 @@ export const CAPTURE_VIEWS = [
   { key: "date", label: "Choix d'une date", c: { title: "Appeler Paul", plan: "date", date: "jeu. 21", under: "cal" } },
   { key: "complet", label: "Tout rempli", c: { title: "Appeler Paul", plan: "week", project: "Budget 2027", due: "ven. 22", priority: "P1" } },
   { key: "projet-long", label: "Projet au nom long", c: { title: "Appeler Paul", project: "Rénovation de la maison de campagne", space: "perso", due: "ven. 22" } },
-  { key: "filtre", label: "Ouverture, filtres Pro et P0 actifs", filter: { space: "pro", priority: "P0" }, c: { priority: "P0" } },
-  { key: "filtre-p1", label: "Filtre P0 actif, « p1 » dans le titre", filter: { space: "pro", priority: "P0" }, c: { title: "Appeler Paul <mark>p1</mark>", priority: "P1", found: found("Priorité P1", "Ignorer", "filtre-ignore"), add: "filtre-masque" } },
-  { key: "filtre-ignore", label: "Filtre P0 actif, « p1 » ignoré", filter: { space: "pro", priority: "P0" }, c: { title: "Appeler Paul p1", priority: "P0" }, skip: true },
-  { key: "filtre-masque", label: "Ajouté, masqué par le filtre", filter: { space: "pro", priority: "P0" }, c: { priority: "P0", found: found("Ajouté en P1, masqué par le filtre : Appeler Paul", "Annuler", "filtre-p1").replace('class="found"', 'class="found found--added"').replace("#i-calendar-days", "#i-check") } },
+  { key: "filtre", label: "Ouverture, filtres Pro et P0 actifs", filter: { space: "pro", priorities: ["P0"] }, c: { priority: "P0" } },
+  { key: "filtre-deux", label: "Ouverture, filtres Pro, P0 et P1 actifs", filter: { space: "pro", priorities: ["P0", "P1"] }, c: { priority: "P1" } },
+  { key: "filtre-p1", label: "Filtre P0 actif, « p1 » dans le titre", filter: { space: "pro", priorities: ["P0"] }, c: { title: "Appeler Paul <mark>p1</mark>", priority: "P1", found: found("Priorité P1", "Ignorer", "filtre-ignore"), add: "filtre-masque" } },
+  { key: "filtre-ignore", label: "Filtre P0 actif, « p1 » ignoré", filter: { space: "pro", priorities: ["P0"] }, c: { title: "Appeler Paul p1", priority: "P0" }, skip: true },
+  { key: "filtre-masque", label: "Ajouté, masqué par le filtre", filter: { space: "pro", priorities: ["P0"] }, c: { priority: "P0", found: found("Ajouté en P1, masqué par le filtre : Appeler Paul", "Annuler", "filtre-p1").replace('class="found"', 'class="found found--added"').replace("#i-calendar-days", "#i-check") } },
   { key: "ajoute", label: "Ajouté, saisie suivante", c: { found: found("Ajouté pour demain : Appeler Paul", "Annuler", "reconnue").replace('class="found"', 'class="found found--added"').replace("#i-calendar-days", "#i-check") } },
 ];
 write("aujourdhui.html", page("Aujourd'hui", TODAY_VIEWS.map((v, i) => screen({ ...v, hidden: i > 0 })).join("\n"), vues(TODAY_VIEWS)));

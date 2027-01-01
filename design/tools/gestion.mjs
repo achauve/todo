@@ -1,5 +1,5 @@
 /* Détail d'un todo, projets et conflits (ticket #4). */
-import { DONE, LATE, PROJECTS, SPACES, TODAY, build, prio, priorityOptions, cols, confirm, emptyState, filterKey, icon, isShown, list, maskedHint, plural, reportMenu, row, scrim, shape, shell, spacePicker } from "./commun.mjs";
+import { DONE, LATE, PROJECTS, SPACES, TODAY, build, prio, priorityOptions, cols, confirm, emptyState, FILTERS, filterKey, icon, isShown, list, maskedHint, maskedText, noneOf, plural, reportMenu, row, scrim, shape, shell, spacePicker } from "./commun.mjs";
 import { ALL, LONG, SHORT, noteField } from "./note.mjs";
 
 /* -------------------------------------------------------- Détail d'un todo */
@@ -89,13 +89,14 @@ const PRIORITY_COUNTS = { P0: { "Budget 2027": 1 }, P1: { [SITE]: 1, Vacances: 1
 const ARCHIVED = [{ name: "Salon de printemps", space: "pro", left: 1 }, { name: "Déménagement", space: "perso", left: 0 }];
 const projectRow = (p, right, to) => `<li><button type="button" class="option option--project" data-aller="${to}">${shape(p.space)}<span>${p.name}</span><span class="option__end num">${right}</span>${icon("chevron-right", "icon--sm")}</button></li>`;
 const newButton = `<button type="button" class="btn btn--outline btn--start" data-aller="nouveau">${icon("plus", "icon--sm")}Nouveau projet</button>`;
-function projects({ key, hidden, over, message, escape, space = "tout", priority = "", items = PROJECTS, archived = ARCHIVED, open = false, empty, gone, undo }) {
-  const left = (name) => (priority ? PRIORITY_COUNTS[priority] : COUNTS)[name];
+function projects({ key, hidden, over, message, escape, space = "tout", priorities = [], items = PROJECTS, archived = ARCHIVED, open = false, empty, gone, undo }) {
+  const left = (name) => (priorities.length ? priorities.reduce((n, p) => n + (PRIORITY_COUNTS[p][name] ?? 0), 0) : COUNTS[name]);
+  const what = { 0: "à faire", 1: `${priorities[0]} à faire`, 2: `${priorities.join(" ou ")} à faire`, 3: "avec priorité" }[priorities.length];
   const body = `<div class="settings">${empty ? emptyState(empty) : `${newButton}
-    ${["pro", "perso"].filter((s) => space === "tout" || s === space).map((s) => `<section><h2>${SPACES[s]}</h2><ul>${items.filter((p) => p.space === s).map((p) => projectRow(p, left(p.name) ? `${left(p.name)} ${priority ? `${priority} ` : ""}à faire` : "", priority === "P1" ? "projet-p1" : "projet")).join("\n")}</ul></section>`).join("\n")}
+    ${["pro", "perso"].filter((s) => space === "tout" || s === space).map((s) => `<section><h2>${SPACES[s]}</h2><ul>${items.filter((p) => p.space === s).map((p) => projectRow(p, left(p.name) ? `${left(p.name)} ${what}` : "", priorities.length ? `projet-${filterKey("tout", priorities)}` : "projet")).join("\n")}</ul></section>`).join("\n")}
     <section><button type="button" class="fold" aria-expanded="${open}" data-aller="${open ? "liste" : "archives"}"><h2>Archivés <span>${archived.length}</span></h2>${icon(open ? "chevron-down" : "chevron-right", "icon--sm")}</button>
       ${open ? `<ul>${archived.map((p) => `<li class="device">${shape(p.space)}<div><b>${p.name}</b><p>${p.left ? `${plural(p.left)} encore à faire` : "Rien à faire"}</p></div><button type="button" class="btn btn--outline" aria-label="Désarchiver ${p.name}" data-aller="liste">Désarchiver</button></li>`).join("\n")}</ul>` : ""}</section>`}</div>`;
-  return shell({ key, hidden, over, message, escape, space, priority, current: "projects", title: "Projets", body, gone, undo });
+  return shell({ key, hidden, over, message, escape, space, priorities, current: "projects", title: "Projets", body, gone, undo });
 }
 const OPEN = [
   { title: "Relancer l'imprimeur pour le devis", space: "pro", plan: "lun. 11", due: "ven. 15", late: true },
@@ -104,21 +105,24 @@ const OPEN = [
 ];
 const WAIT = [{ title: "Retour de Nadia sur le calendrier", space: "pro", waiting: true }];
 const FINISHED = [{ ...DONE[0], project: "", on: "aujourd'hui" }, { title: "Corriger la page de contact", space: "pro", on: "hier" }];
-function project({ key, hidden, over, message, undo = "projet", escape = "liste", bare = false, menuOpen = false, name = SITE, priority = "" }) {
-  const [open, wait, finished] = [OPEN, WAIT, FINISHED].map((items) => items.filter(isShown("tout", priority)));
+function project({ key, hidden, over, message, undo = "projet", escape = "liste", bare = false, menuOpen = false, name = SITE, priorities = [] }) {
+  const [open, wait, finished] = [OPEN, WAIT, FINISHED].map((items) => items.filter(isShown("tout", priorities)));
   const masked = OPEN.length + WAIT.length + FINISHED.length - open.length - wait.length - finished.length;
   const section = (title, rows) => rows.length && `<section class="group" aria-label="${title}"><div class="group__head"><h2>${title} <span>${rows.length}</span></h2></div>${list(rows)}</section>`;
-  const body = bare
+  const nothing = !open.length && !wait.length && !finished.length;
+  const body = nothing
+    ? emptyState({ title: `${noneOf(priorities)} dans ce projet`, text: `${plural(masked)} sont ${maskedText(masked)}`, action: `<button type="button" class="btn btn--outline" data-aller="projet">Tout afficher</button>` })
+    : bare
     ? emptyState({ title: "Aucun todo dans ce projet", text: "Ajoutez-en un ici : il sera rangé dans le projet, sans date.", action: `<button type="button" class="btn btn--outline" data-aller="saisie.html?vue=projet">Ajouter un todo</button>` })
     : `${cols("", "Prévu ou fait", "Échéance")}
     ${[section("À faire", open.map((t) => row(t, { late: t.late, quick: null, menu: false, checkTo: "projet" }))),
     section("En attente", wait.map((t) => row(t, { quick: ["Reprendre", "projet"], always: true, menu: false, checkTo: "projet" }))),
     section("Terminés", finished.map((t) => row(t, { done: true, cls: "row--history", checkTo: "projet", extra: `<span class="m-plan">${icon("circle-check")}<span class="sr">Fait</span> ${t.on}</span>` })))].filter(Boolean).join("\n")}
-    ${maskedHint(masked, "").replace('data-aller="liste"', 'data-aller="projet"')}`;
+    ${maskedHint(masked, priorities.length === 3 ? "sans priorité" : "").replace('data-aller="liste"', 'data-aller="projet"')}`;
   const header = `<header class="top top--project"><button type="button" class="iconbtn only-mobile" aria-label="Retour aux projets" data-aller="liste">${icon("arrow-left")}</button><h1>${shape("pro", true)}${name}</h1>
       <button type="button" class="iconbtn" aria-label="Actions du projet" aria-haspopup="menu" aria-expanded="${menuOpen}" data-aller="menu">${icon("ellipsis")}</button></header>`;
-  return shell({ key, hidden, over, message, undo, escape, header, body, current: name, priority, noFilter: true })
-    .replace(/(filter--prio(?:(?!<\/div>)[^])*?aria-pressed="true" data-aller=")liste"/g, '$1projet"');
+  return shell({ key, hidden, over, message, undo, escape, header, body, current: name, priorities, noFilter: true })
+    .replace(/data-aller="([\w-]+)" data-niveau/g, (_, key) => `data-aller="${key === "liste" ? "projet" : `projet-${key}`}" data-niveau`);
 }
 const projectMenu = `${scrim("projet", "scrim--menu")}
   <div class="sheet sheet--menu" role="menu" aria-label="Actions du projet" style="--menu-top:3rem">
@@ -142,11 +146,11 @@ const projectsPage = build("Projets", "projets.html", [
   { key: "liste", label: "Liste" },
   { key: "pro", label: "Filtre Pro", space: "pro", skip: true },
   { key: "perso", label: "Filtre Perso", space: "perso", skip: true },
-  ...["tout", "pro", "perso"].flatMap((space) => ["P0", "P1", "P2"].map((priority) => ({ key: filterKey(space, priority), label: `Filtre ${filterKey(space, priority)}`, space, priority, skip: true }))).map((v) => (v.key === "p1" ? { ...v, label: "Filtre P1", skip: false } : v)),
+  ...["tout", "pro", "perso"].flatMap((space) => FILTERS.map((priorities) => ({ key: filterKey(space, priorities), label: `Filtre ${filterKey(space, priorities)}`, space, priorities, skip: true }))).map((v) => (v.key === "p0-p1" ? { ...v, label: "Filtre P0 et P1", skip: false } : v)),
   { key: "nouveau", label: "Nouveau projet", escape: "liste", over: projectForm({ title: "Nouveau projet", action: "Créer", back: "liste", to: "neuf", help: CREATE_HELP }) },
   { key: "existe", label: "Nom déjà pris", escape: "liste", over: projectForm({ title: "Nouveau projet", name: "Recrutement", action: "Créer", back: "liste", to: "neuf", help: CREATE_HELP, error: "Un projet Pro porte déjà ce nom." }) },
   { key: "projet", label: "Un projet", one: true },
-  { key: "projet-p1", label: "Un projet, filtre P1", one: true, priority: "P1" },
+  ...FILTERS.map((priorities) => ({ key: `projet-${filterKey("tout", priorities)}`, one: true, priorities })).map((v) => ({ ...v, label: v.key === "projet-p0-p1" ? "Un projet, filtre P0 et P1" : v.key, skip: v.key !== "projet-p0-p1" })),
   { key: "neuf", label: "Projet sans todo", one: true, bare: true, name: "Recrutement" },
   { key: "menu", label: "Actions du projet", one: true, menuOpen: true, escape: "projet", over: projectMenu },
   { key: "modifier", label: "Renommer, changer d'espace", one: true, escape: "projet", over: projectForm({ title: "Modifier le projet", name: SITE, action: "Enregistrer", back: "projet", to: "projet", help: "Si vous changez l'espace, ses todos suivent." }) },
