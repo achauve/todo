@@ -16,7 +16,10 @@ import { setSpaceFilter } from "@/lib/space-filter";
 
 import { DoneScreen } from "./done-screen";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/termines" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/termines",
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 const db = getLocalDb();
 

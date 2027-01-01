@@ -18,7 +18,10 @@ import { setSpaceFilter } from "@/lib/space-filter";
 
 import { WaitingScreen } from "./waiting-screen";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/en-attente" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/en-attente",
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 const db = getLocalDb();
 const TODAY = localToday();

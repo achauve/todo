@@ -37,6 +37,17 @@ test("finds a todo by its note, offline, and comes back", async ({
     page.getByRole("checkbox", { name: "Le calendrier (Pro)" }),
   ).toBeVisible();
   await expect(page.locator("mark")).toHaveText("Réunion");
+
+  // Escape closes the detail first, and the results are still there.
+  const detail = page.getByRole("region", { name: "Détail du todo" });
+  await page.getByRole("button", { name: /^Le calendrier/ }).click();
+  await expect(detail).toBeVisible();
+  if (!isMobile) {
+    await expect(page.getByRole("button", { name: "Fermer" })).toHaveCount(1);
+  }
+  await page.keyboard.press("Escape");
+  await expect(detail).toBeHidden();
+  await expect(field).toHaveValue("reunion");
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL("/a-venir");
 
