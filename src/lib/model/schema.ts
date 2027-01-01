@@ -10,6 +10,8 @@ import type { TableName } from "./tables";
 
 export const SPACES = ["pro", "perso"] as const;
 export const TODO_STATUSES = ["open", "waiting", "done"] as const;
+/** The most pressing first. */
+export const PRIORITIES = ["P0", "P1", "P2"] as const;
 export const CONFLICT_KINDS = ["edit", "delete"] as const;
 
 export const PROJECT_NAME_MAX_LENGTH = 120;
@@ -105,6 +107,8 @@ export const todoSchema = z
     plannedOn: civilDateSchema.nullable(),
     /** « Échéance ». */
     dueOn: civilDateSchema.nullable(),
+    /** Null for an ordinary todo. */
+    priority: z.enum(PRIORITIES).nullable(),
     status: z.enum(TODO_STATUSES),
     /** When it took this status: for a done todo, when it was done. */
     statusAt: timestampSchema,
@@ -129,6 +133,7 @@ export const ROW_SCHEMAS = {
 
 export type Space = (typeof SPACES)[number];
 export type TodoStatus = (typeof TODO_STATUSES)[number];
+export type Priority = (typeof PRIORITIES)[number];
 export type ConflictKind = (typeof CONFLICT_KINDS)[number];
 export type Project = z.infer<typeof projectSchema>;
 export type Todo = z.infer<typeof todoSchema>;

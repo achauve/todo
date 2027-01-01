@@ -5,6 +5,7 @@ import { newId } from "@/lib/model/ids";
 import { sampleTodo } from "@/lib/model/samples";
 import {
   PUSH_BATCH_SIZE,
+  MIN_CLIENT_SCHEMA_VERSION,
   SYNC_SCHEMA_VERSION,
   pullResponseSchema,
   pushResponseSchema,
@@ -46,7 +47,7 @@ describe("the sync routes", () => {
   it("push, then pull what was pushed", async () => {
     const todo = sampleTodo();
     const { title, note, space, projectId, plannedOn, dueOn } = todo;
-    const { status, statusAt, notedAt } = todo;
+    const { priority, status, statusAt, notedAt } = todo;
     const pushed = await handlePush(
       request({
         ...emptyPush,
@@ -58,7 +59,7 @@ describe("the sync routes", () => {
             type: "create",
             fields: {
               ...{ title, note, space, projectId, plannedOn, dueOn },
-              ...{ status, statusAt, notedAt },
+              ...{ priority, status, statusAt, notedAt },
             },
             baseVersion: 0,
             knownVersion: 0,
@@ -92,7 +93,12 @@ describe("the sync routes", () => {
     ["a form", emptyPush, 415, { "content-type": "text/plain" }],
     ["what is not JSON", "{", 400, {}],
     ["a push without a device", { ...emptyPush, deviceId: "42" }, 400, {}],
-    ["an older application", { schemaVersion: 0 }, 426, {}],
+    [
+      "an older application",
+      { ...emptyPush, schemaVersion: MIN_CLIENT_SCHEMA_VERSION - 1 },
+      426,
+      {},
+    ],
     [
       "a newer application",
       { ...emptyPush, schemaVersion: SYNC_SCHEMA_VERSION + 1 },

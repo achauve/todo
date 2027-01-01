@@ -6,7 +6,7 @@
  */
 import Dexie, { type EntityTable } from "dexie";
 
-import type { Rows } from "@/lib/model/schema";
+import type { Rows, Todo } from "@/lib/model/schema";
 import { dexieStores, type TableName } from "@/lib/model/tables";
 
 import { MUTATION_STORE, type Mutation } from "./mutations";
@@ -45,6 +45,22 @@ export function createLocalDb(name = LOCAL_DB_NAME): LocalDb {
     ...dexieStores(),
     mutations: MUTATION_STORE,
     meta: "key",
+  });
+  // The priority. A creation still in the queue needs it too: the server
+  // refuses for good one that lacks a column, and its text would be lost.
+  db.version(2).upgrade(async (tx) => {
+    await tx
+      .table<Partial<Todo>>("todos")
+      .toCollection()
+      .modify((todo) => {
+        todo.priority ??= null;
+      });
+    await tx
+      .table<Mutation>("mutations")
+      .filter(({ table, type }) => table === "todos" && type === "create")
+      .modify(({ fields }) => {
+        fields.priority ??= null;
+      });
   });
   return db;
 }

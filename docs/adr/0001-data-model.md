@@ -48,6 +48,7 @@ Conséquence : filtrer par espace demande de connaître les projets, supprimés 
 - **`notedAt`** : heure à laquelle le todo a été noté, sur l'appareil. `created_at` ne suffit pas pour trier : il est nul hors ligne, et identique pour tous les todos envoyés ensemble. `courses` a dû ajouter une colonne après coup pour cette raison.
 - **`archived`** est un oui/non, pas une date : archiver un projet sur les deux appareils donne la même valeur, donc aucun conflit.
 - **Pas de `conflict_by`** : il n'y a qu'une personne. Si l'écran de tri (#23) doit nommer l'appareil, le journal de la synchro (#11) le saura.
+- **`priority`** (#66) vaut `P0`, `P1`, `P2`, ou rien pour un todo ordinaire. Elle trie chaque groupe d'Aujourd'hui, d'À venir, de la boîte de réception et d'un projet (`byPriority`) ; à égalité, l'ordre du groupe reste. En conflit, c'est un champ comme un autre : un doublon.
 - **Pas d'ordre manuel** : aucun écran de la V1 n'en demande.
 
 ## Pas dans ce ticket

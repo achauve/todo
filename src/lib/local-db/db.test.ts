@@ -1,9 +1,14 @@
+import Dexie from "dexie";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { sampleProject, sampleTodo } from "@/lib/model/samples";
-import { TABLE_NAMES, allColumns } from "@/lib/model/tables";
+import type { Todo } from "@/lib/model/schema";
+import { TABLE_NAMES, allColumns, dexieStores } from "@/lib/model/tables";
 
 import { createLocalDb, type LocalDb } from "./db";
+import { openDevice } from "./device";
+import { updateTodo } from "./gestures";
+import { MUTATION_STORE } from "./mutations";
 
 let db: LocalDb;
 
@@ -62,5 +67,33 @@ describe("local database", () => {
       "2026-12-31",
       "2027-01-02",
     ]);
+  });
+
+  it("gives a priority to what was there before it, the queue included", async () => {
+    const todo: Partial<Todo> = sampleTodo({ note: "Le matin" });
+    delete todo.priority;
+    const old = new Dexie("todo-test");
+    old.version(1).stores({
+      ...dexieStores(),
+      mutations: MUTATION_STORE,
+      meta: "key",
+    });
+    await old.table("todos").add(todo);
+    const create = { id: "1", rowId: todo.id, table: "todos", type: "create" };
+    const update = { ...create, id: "2", type: "update" };
+    await old.table("mutations").bulkAdd([
+      { ...create, fields: { title: todo.title } },
+      { ...update, fields: { note: todo.note } },
+    ]);
+    old.close();
+
+    expect(await db.todos.toArray()).toEqual([{ ...todo, priority: null }]);
+    expect((await db.mutations.toArray()).map(({ fields }) => fields)).toEqual([
+      { title: todo.title, priority: null },
+      { note: todo.note },
+    ]);
+    await openDevice(db, "camille@example.test");
+    await updateTodo(db, todo.id!, { priority: "P0" });
+    expect(await db.todos.get(todo.id!)).toMatchObject({ priority: "P0" });
   });
 });

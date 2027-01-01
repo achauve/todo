@@ -76,6 +76,7 @@ it("compares both versions, and says what differs", async () => {
         id: sampleTodo().id,
         note: "Le gris clair",
         plannedOn: null,
+        priority: "P1",
         ...setAside(todo.id),
       },
     ],
@@ -90,8 +91,10 @@ it("compares both versions, and says what differs", async () => {
   expect(differences(section)).toEqual([
     "Note : Aucune",
     "Prévu le : sam. 16 janvier",
+    "Priorité : Aucune",
     "Note : Le gris clair",
     "Prévu le : Aucune date",
+    "Priorité : P1",
   ]);
   expect(within(section).getAllByText("Travaux")).toHaveLength(2);
   expect(within(section).queryByText("Échéance")).toBeNull();

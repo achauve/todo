@@ -1,6 +1,8 @@
 import type { CivilDate } from "@/lib/model/civil-date";
 import type { PlacedTodo } from "@/lib/local-db/reads";
 
+import { byPriority } from "./by-priority";
+
 export interface DayGroups {
   late: PlacedTodo[];
   today: PlacedTodo[];
@@ -24,7 +26,7 @@ const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const NO_DATE = "9999-99-99";
 
 /**
- * The groups of the screen of the day: late, the oldest first; the day, the
+ * The groups of the screen of the day, each by priority, then: late, the oldest first; the day, the
  * nearest due date first; done, the last one first. A todo in `heldIds` was
  * just ticked, and keeps its place.
  */
@@ -40,23 +42,29 @@ export function groupDay(
 
   const listed = todos.filter(isListed);
   return {
-    late: listed
-      .filter((item) => lateSince(item, today) !== undefined)
-      .sort(
-        (a, b) =>
-          compare(lateSince(a, today)!, lateSince(b, today)!) ||
-          byNotedAt(a, b),
-      ),
-    today: listed
-      .filter((item) => lateSince(item, today) === undefined)
-      .sort(
-        (a, b) =>
-          compare(a.todo.dueOn ?? NO_DATE, b.todo.dueOn ?? NO_DATE) ||
-          byNotedAt(a, b),
-      ),
-    done: todos
-      .filter((item) => !isListed(item))
-      .sort((a, b) => compare(b.todo.statusAt, a.todo.statusAt)),
+    late: byPriority(
+      listed
+        .filter((item) => lateSince(item, today) !== undefined)
+        .sort(
+          (a, b) =>
+            compare(lateSince(a, today)!, lateSince(b, today)!) ||
+            byNotedAt(a, b),
+        ),
+    ),
+    today: byPriority(
+      listed
+        .filter((item) => lateSince(item, today) === undefined)
+        .sort(
+          (a, b) =>
+            compare(a.todo.dueOn ?? NO_DATE, b.todo.dueOn ?? NO_DATE) ||
+            byNotedAt(a, b),
+        ),
+    ),
+    done: byPriority(
+      todos
+        .filter((item) => !isListed(item))
+        .sort((a, b) => compare(b.todo.statusAt, a.todo.statusAt)),
+    ),
   };
 }
 

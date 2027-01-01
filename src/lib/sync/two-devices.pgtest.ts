@@ -150,6 +150,19 @@ describe("two devices", () => {
     await expectSame();
   });
 
+  it("share a priority given offline, then taken away", async () => {
+    const id = await createTodo(phone.db, { title: "Un", place: PLACE });
+    await sync(phone, mac);
+    phone.isOffline = true;
+    await updateTodo(phone.db, id, { priority: "P0" });
+    phone.isOffline = false;
+    await expectSame();
+    expect(await mac.db.todos.get(id)).toMatchObject({ priority: "P0" });
+    await updateTodo(mac.db, id, { priority: null });
+    await expectSame();
+    expect(await phone.db.todos.get(id)).toMatchObject({ priority: null });
+  });
+
   it("keep both versions of a title, continued on each side", async () => {
     const id = await createTodo(phone.db, { title: "Un", place: PLACE });
     await sync(phone, mac);

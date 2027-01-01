@@ -15,16 +15,18 @@ import { TABLE_NAMES, type TableName } from "@/lib/model/tables";
 
 /**
  * Version of the protocol and of the rows it carries. Raise it with every
- * change of either. 2: an update may put a conflict mention back.
+ * change of either. 2: an update may put a conflict mention back. 3: a todo
+ * has a priority.
  */
-export const SYNC_SCHEMA_VERSION = 2;
+export const SYNC_SCHEMA_VERSION = 3;
 /**
  * Oldest version the server still answers. Raise it when a device that runs
  * the previous code could not read the rows any more (a new column, a new
  * value in a closed list) or would lose something: it is told to update, and
- * keeps its queue.
+ * keeps its queue. 3: the previous code would drop the priorities it reads, and
+ * never ask for them again.
  */
-export const MIN_CLIENT_SCHEMA_VERSION = 1;
+export const MIN_CLIENT_SCHEMA_VERSION = 3;
 
 export const SYNC_PATHS = {
   push: "/api/sync/push",
