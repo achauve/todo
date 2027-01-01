@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 
 import { EmptyState } from "@/components/app-shell/empty-state";
 import { CONFLICTS } from "@/components/app-shell/navigation";
@@ -60,7 +60,7 @@ function ConflictList() {
   const sorted = useRef<{ key: string; index: number } | null>(null);
 
   // The button pressed leaves with its conflict: the focus goes to the next.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (sorted.current === null) return;
     const { key, index } = sorted.current;
     // A sync may change the list before the choice is written.

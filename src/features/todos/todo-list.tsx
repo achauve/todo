@@ -2,8 +2,8 @@
 
 import { ChevronDown, ChevronRight } from "lucide-react";
 import {
-  useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -157,7 +157,9 @@ function useKeptFocus(list: RefObject<HTMLElement | null>): void {
     index: number;
     selector: string;
   } | null>(null);
-  useEffect(() => {
+  // Layout effects, here and below: no focus nor key is missed once the list
+  // shows.
+  useLayoutEffect(() => {
     const root = list.current;
     if (root === null) return;
     const onFocusIn = ({ target }: FocusEvent) => {
@@ -201,7 +203,7 @@ function useKeptFocus(list: RefObject<HTMLElement | null>): void {
 
 /** The arrows go from one todo to the next, and into the list at first. */
 function useArrows(list: RefObject<HTMLElement | null>): void {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const step =
         event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;

@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -81,7 +82,8 @@ export function UndoProvider({ children }: { children: ReactNode }) {
       .catch((error: unknown) => console.error("Undo failed", error));
   }, [message, close]);
 
-  useEffect(() => {
+  // A layout effect: Z answers as soon as the message shows.
+  useLayoutEffect(() => {
     if (message?.undo === undefined) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (shortcutKey(event) === "z") undo();
