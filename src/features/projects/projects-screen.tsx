@@ -65,8 +65,8 @@ function ProjectList() {
           peut vivre sans.
         </EmptyState>
       ) : (
-        <div className="grid gap-6 px-4 py-2 lg:max-w-2xl lg:px-0">
-          <div>{newButton("outline")}</div>
+        <div className="grid gap-6 px-4 py-2 lg:max-w-2xl lg:px-0 wide:max-w-none wide:grid-cols-[repeat(2,minmax(0,48rem))] wide:items-start wide:gap-x-10 huge:grid-cols-[repeat(3,minmax(0,48rem))]">
+          <div className="col-span-full">{newButton("outline")}</div>
           {SPACES.filter((space) => isSpaceShown(filters, space)).map(
             (space) => (
               <SpaceSection
@@ -170,7 +170,7 @@ function Archived({ items }: { items: readonly ListedProject[] }) {
           type="button"
           aria-expanded={isOpen}
           onClick={() => setIsOpen(!isOpen)}
-          className="flex min-h-11 w-full items-center lg:min-h-9"
+          className="flex min-h-11 w-full items-center lg:min-h-9 wide:min-h-8"
         >
           <span>
             Archivés{" "}

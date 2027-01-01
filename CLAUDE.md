@@ -71,6 +71,7 @@ src/test/            Initialisation de Vitest
 
 - TypeScript `strict` ; importer avec l'alias `@/` d'un dossier à l'autre, en relatif (`./`, `../`) dans le même module (par exemple tout `src/db/`).
 - Styles avec les classes Tailwind et les jetons de `src/app/globals.css` (`bg-background`, `text-muted-foreground`…) ; composer les classes conditionnelles avec `cn`. Les jetons sont copiés de `design/mockups/tokens.css`, qui fait foi.
+- Largeurs : `lg:` (1 024 px) pour l'ordinateur, puis `wide:` (1 440 px) et `huge:` (1 800 px), définis dans `globals.css`, pour les grands écrans. Rien ne change entre 1 024 et 1 280 px (`design/README.md`, « Grand écran »).
 - Le thème suit celui du système : la classe `.dark` est posée sur `<html>` par le script du layout racine.
 - Tests unitaires à côté du code testé (`*.test.ts`, `*.test.tsx`), avec Testing Library et des requêtes par rôle accessible.
 - Les tests Postgres ouvrent leur base avec `openTestDatabase` (`src/db/testing.ts`).

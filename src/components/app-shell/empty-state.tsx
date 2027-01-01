@@ -17,7 +17,7 @@ export function EmptyState({
   children: ReactNode;
 }) {
   return (
-    <section className="px-4 pt-12 pb-6 lg:pt-16 lg:pl-8">
+    <section className="px-4 pt-12 pb-6 lg:pt-16 lg:pl-8 wide:mx-auto wide:w-xl wide:max-w-full wide:px-8 wide:pt-[18vh]">
       <div aria-hidden="true" className="mb-4 flex gap-1.5">
         <span
           className={cn(

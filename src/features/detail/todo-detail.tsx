@@ -203,7 +203,7 @@ function Panel({ item }: { item: PlacedTodo }) {
       aria-label="Détail du todo"
       data-detail
       // While the note is written on mobile, it covers the other fields.
-      className="z-12 flex flex-col bg-background pt-[env(safe-area-inset-top)] pb-[calc(0.75rem+env(safe-area-inset-bottom))] outline-none *:flex-none max-lg:fixed max-lg:inset-0 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:px-[env(safe-area-inset-left)] lg:sticky lg:top-0 lg:ml-auto lg:h-dvh lg:w-100 lg:flex-none lg:overflow-y-auto lg:border-l lg:border-border lg:pb-4 max-lg:[&:has(>[data-writing])>:not([data-writing])]:invisible"
+      className="z-12 flex flex-col bg-background pt-[env(safe-area-inset-top)] pb-[calc(0.75rem+env(safe-area-inset-bottom))] outline-none *:flex-none max-lg:fixed max-lg:inset-0 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:px-[env(safe-area-inset-left)] lg:sticky lg:top-0 lg:ml-auto lg:h-dvh lg:w-[clamp(25rem,31.25vw,42rem)] lg:flex-none lg:overflow-y-auto lg:border-l lg:border-border lg:pb-4 max-lg:[&:has(>[data-writing])>:not([data-writing])]:invisible"
     >
       <header className="flex items-center justify-between p-1 lg:min-h-14 lg:px-3 lg:py-0">
         <button
