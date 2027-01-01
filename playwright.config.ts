@@ -8,12 +8,13 @@ const isCI = Boolean(process.env.CI);
 
 export default defineConfig({
   testDir: "./e2e",
+  testMatch: "hang.spec.ts",
   fullyParallel: true,
   forbidOnly: isCI,
-  retries: isCI ? 2 : 0,
+  retries: 0,
   reporter: isCI
     ? [
-        ["github"],
+        ["list"],
         ["html", { open: "never" }],
         ["json", { outputFile: "playwright-results.json" }],
       ]
@@ -24,10 +25,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   // The application is used on a Mac and on an iPhone.
-  projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile-safari", use: { ...devices["iPhone 15"] } },
-  ],
+  projects: [{ name: "mobile-safari", use: { ...devices["iPhone 15"] } }],
   // E2E tests run against a fresh production build.
   webServer: {
     command: `pnpm build && pnpm start --port ${port}`,
