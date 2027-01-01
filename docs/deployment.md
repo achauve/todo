@@ -97,12 +97,12 @@ Sentry reçoit les erreurs des appareils et du serveur. Sans les variables ci-de
 3. Pour lire les erreurs dans le code source plutôt que dans le code compilé, créez un jeton : **Settings → Developer Settings → Organization Tokens**.
 4. Dans Vercel, **Settings → Environment Variables**, pour **Production** seulement :
 
-   | Variable                 | Valeur                                                 | Exemple fictif                                |
-   | ------------------------ | ------------------------------------------------------ | --------------------------------------------- |
+   | Variable                 | Valeur                                                    | Exemple fictif                                |
+   | ------------------------ | --------------------------------------------------------- | --------------------------------------------- |
    | `NEXT_PUBLIC_SENTRY_DSN` | La DSN. Ce n'est pas un secret, les navigateurs la lisent | `https://examplekey@o0.ingest.example.test/1` |
-   | `SENTRY_ORG`             | Le nom court de l'organisation                         | `example-organisation`                        |
-   | `SENTRY_PROJECT`         | Le nom court du projet                                 | `todo`                                        |
-   | `SENTRY_AUTH_TOKEN`      | Le jeton, en type **Sensitive**                        | `sntrys_fake_token`                           |
+   | `SENTRY_ORG`             | Le nom court de l'organisation                            | `example-organisation`                        |
+   | `SENTRY_PROJECT`         | Le nom court du projet                                    | `todo`                                        |
+   | `SENTRY_AUTH_TOKEN`      | Le jeton, en type **Sensitive**                           | `sntrys_fake_token`                           |
 
 5. Dans Sentry, **Settings → Projects → todo → Security & Privacy** : activez **Prevent Storing of IP Addresses**.
 6. **Redeploy**, puis ouvrez l'application sur chaque appareil et touchez **Mettre à jour** si elle le propose.
@@ -111,11 +111,15 @@ Les libellés de Sentry et de Vercel peuvent avoir changé.
 
 **Ce qui part :** le type de l'erreur, l'endroit du code, la version, la page sans ses paramètres, les derniers gestes (quel type de bouton, jamais son texte) et un identifiant court de l'appareil. Le navigateur envoie aussi sa propre phrase d'erreur, nettoyée des adresses et des jetons, sauf sur l'écran de connexion. Le serveur n'envoie jamais la sienne.
 
+Avec le jeton, chaque déploiement envoie aussi le code source de l'application, déjà public, et sa version.
+
 **Ce qui ne part jamais :** vos todos, notes, projets et recherches, votre adresse e-mail, les codes, les cookies et le contenu des requêtes.
 
 Un même appareil porte un identifiant pour ses propres erreurs et un autre pour celles du serveur. Ils changent à chaque connexion.
 
 Une erreur survenue hors ligne part au retour du réseau. Se déconnecter efface celles qui attendent encore.
+
+**Si Sentry est en panne pendant un déploiement**, celui-ci réussit quand même, mais peut durer environ 6 minutes de plus. Le journal de Vercel affiche alors « Sentry failed during the build ». Avec « HTTP 401 » ou « HTTP 403 », c'est le jeton qui est refusé : créez-en un autre.
 
 **Pour tout arrêter**, supprimez `NEXT_PUBLIC_SENTRY_DSN`, puis **Redeploy**.
 
@@ -210,7 +214,7 @@ Pour annuler la restauration, refaites toute cette marche à suivre, avec **From
 | `src/deployment/production-env.ts`   | Règles du contrôle, dont celles de `readAuthConfig`. Une nouvelle variable obligatoire s'y ajoute, avec le tableau de l'étape 5 |
 | `src/db/connection.ts`               | TLS strict pour toute connexion, adresse directe pour les migrations                                                            |
 | `src/deployment/security-headers.ts` | En-têtes de sécurité, dont la Content-Security-Policy                                                                           |
-| `src/deployment/sentry.ts`           | Sentry dans le build : version, cartes de sources envoyées puis retirées du site                                                |
+| `src/deployment/sentry.ts`           | Sentry dans le build : version, cartes de sources de Next.js envoyées puis retirées du site                                                |
 
 La Content-Security-Policy n'autorise que notre propre origine, et celle du projet Sentry pour les envois s'il est configuré : une ressource ou un appel vers un autre site est bloqué tant que la politique ne le permet pas. `e2e/security-headers.spec.ts` le vérifie sur chaque page de `scripts/screens.mjs`. Le serveur de développement n'applique pas cette politique.
 

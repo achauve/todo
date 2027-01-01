@@ -43,11 +43,17 @@ export function sentryBuildOptions(
       name: `todo@${version}${commit && `+${commit}`}`,
       // Left out, it sends the Git history: names and e-mail addresses.
       setCommits: false,
+      // Left out, it sends the address of the deployment on Vercel.
+      deploy: false,
     },
     sourcemaps: { upload: Boolean(env[SENTRY_ENV.token]), delete: true },
     widenClientFileUpload: true,
     errorHandler: (error) => {
-      console.warn(`Warning: Sentry failed during the build (${error.name})`);
+      // A refused token answers 401 or 403. The rest of the message stays out.
+      const status = /: ([45]\d\d)\b/.exec(error.message)?.[1];
+      console.warn(
+        `Warning: Sentry failed during the build (${status ? `HTTP ${status}` : error.name})`,
+      );
     },
     silent: true,
     telemetry: false,

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { securityHeaders } from "./security-headers";
 import { sentryBuildOptions, sentryOrigin } from "./sentry";
@@ -53,8 +53,24 @@ describe("the build", () => {
     ).toEqual({ upload: true, delete: true });
   });
 
-  it("sends nothing of the Git history, which holds e-mail addresses", () => {
-    expect(options({}).release?.setCommits).toBe(false);
+  it("sends neither the Git history, which holds e-mail addresses, nor the address of the deployment", () => {
+    expect(options({}).release).toMatchObject({
+      setCommits: false,
+      deploy: false,
+    });
+  });
+
+  it("warns of a failure with its HTTP status, never with its message", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fail = (message: string) =>
+      options({}).errorHandler?.(new Error(message));
+    fail("Failed to create release: 401 Unauthorized for sntrys_fake_token");
+    fail("Failed to create release: Network error at sntrys_fake_token");
+    expect(warn.mock.calls).toEqual([
+      ["Warning: Sentry failed during the build (HTTP 401)"],
+      ["Warning: Sentry failed during the build (Error)"],
+    ]);
+    warn.mockRestore();
   });
 
   it("adds no public route", () => {
