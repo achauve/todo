@@ -4,7 +4,7 @@ import { CircleCheck, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   useCallback,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -45,8 +45,9 @@ export function SearchScreen() {
     else router.replace(TODAY.href);
   }, [router]);
 
-  // Each time the screen shows: Next.js keeps it, hidden, when it is left.
-  useEffect(() => {
+  // Each time the screen shows: Next.js keeps it, hidden, when it is left. A
+  // layout effect: what is typed right after « / » goes in the field.
+  useLayoutEffect(() => {
     field.current?.focus();
     field.current?.select();
     const onKeyDown = (event: KeyboardEvent) => {
