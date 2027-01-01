@@ -14,11 +14,13 @@ import type { ReactNode } from "react";
 
 import { formatDay } from "@/lib/dates/format";
 import type { PlacedTodo } from "@/lib/local-db/reads";
+import { ownSpaceFirst } from "@/lib/local-db/use-projects";
 import type { CivilDate } from "@/lib/model/civil-date";
 import type { Project, Space } from "@/lib/model/schema";
 import type { TextRange } from "@/lib/text-search";
 import { cn } from "@/lib/utils";
 
+import { openTodo, useOpenTodoId } from "./open-todo";
 import { tomorrowOf } from "./postpone";
 import { PostponeMenu } from "./postpone-menu";
 import { useSwipeLeft } from "./use-swipe-left";
@@ -26,7 +28,9 @@ import type { TodoActions } from "./use-todo-actions";
 
 /** The columns on desktop, shared with their headings. */
 export const COLUMNS =
-  "lg:grid lg:grid-cols-[1.75rem_minmax(0,1fr)_10rem_6rem_6.5rem_7rem] lg:items-center";
+  "lg:grid lg:grid-cols-[1.75rem_minmax(0,1fr)_10rem_6rem_6.5rem_7rem] lg:items-center lg:group-has-data-detail/shell:grid-cols-[1.75rem_minmax(0,1fr)_0_0_6rem_0]";
+/** Next to the detail, the list keeps the title and the due date only. */
+export const WITHOUT_DETAIL = "lg:group-has-data-detail/shell:hidden";
 
 const SPACE_NAMES: Record<Space, string> = { pro: "Pro", perso: "Perso" };
 
@@ -215,7 +219,7 @@ interface RowProps {
   reminderDay?: CivilDate;
   /** The month of the group, `AAAA-MM`: its dates do not repeat it. */
   month?: string;
-  mark?: (item: PlacedTodo) => Mark;
+  mark?: (item: PlacedTodo) => Mark | undefined;
   found?: (item: PlacedTodo) => FoundText | undefined;
   /**
    * Among done todos only: nothing is struck, the dates it had no longer
@@ -225,24 +229,34 @@ interface RowProps {
   quick?: QuickAction;
   /** Null for a screen where the day of a todo does not count. */
   menu?: RowMenu | null;
+  /** False where every todo is in the same project. */
+  hasProject?: boolean;
   actions: TodoActions;
 }
 
 /** The dates and the project: under the title, or in columns on desktop. */
 function Details({
-  item: { todo, project },
+  item: { todo, project: ownProject },
   today,
   impliedDay,
   reminderDay,
   month,
   isHistory,
+  hasProject,
   mark,
 }: Pick<
   RowProps,
-  "item" | "today" | "impliedDay" | "reminderDay" | "month" | "isHistory"
+  | "item"
+  | "today"
+  | "impliedDay"
+  | "reminderDay"
+  | "month"
+  | "isHistory"
+  | "hasProject"
 > & {
   mark: Mark | undefined;
 }) {
+  const project = hasProject ? ownProject : null;
   const write = (date: CivilDate) =>
     formatDay(date, month && date.startsWith(month) ? date : today, "compact");
   const isInDatedGroup = reminderDay !== undefined || month !== undefined;
@@ -258,7 +272,14 @@ function Details({
   return (
     <div className="mt-0.5 flex flex-wrap gap-x-3 text-[0.8125rem]/4.5 text-muted-foreground lg:contents">
       {mark === undefined ? null : (
-        <span className={cn(META, "lg:col-start-4", mark.isLate && IS_LATE)}>
+        <span
+          className={cn(
+            META,
+            "lg:col-start-4",
+            WITHOUT_DETAIL,
+            mark.isLate && IS_LATE,
+          )}
+        >
           <mark.icon
             aria-hidden="true"
             className={cn(META_ICON, "lg:hidden")}
@@ -271,6 +292,7 @@ function Details({
           className={cn(
             META,
             "lg:col-start-4",
+            WITHOUT_DETAIL,
             !isDone && plannedOn < today && IS_LATE,
           )}
         >
@@ -306,7 +328,9 @@ function Details({
         </span>
       )}
       {project === null ? null : (
-        <span className={cn(META, "min-w-0 lg:col-start-3 lg:pr-3")}>
+        <span
+          className={cn(META, "min-w-0 lg:col-start-3 lg:pr-3", WITHOUT_DETAIL)}
+        >
           <Folder aria-hidden="true" className={cn(META_ICON, "lg:hidden")} />
           <span className="sr-only">Projet</span>{" "}
           <span className="truncate">{project.name}</span>
@@ -371,10 +395,12 @@ export function TodoRow({
   isHistory = false,
   quick,
   menu = REPORT,
+  hasProject = true,
   actions,
 }: RowProps) {
   const { todo, space } = item;
   const isDone = todo.status === "done";
+  const isOpened = useOpenTodoId() === todo.id;
   const text = found?.(item);
   const postpone = (date: CivilDate | null) => actions.postpone([todo], date);
   const toTomorrow = () => postpone(tomorrowOf(today));
@@ -385,6 +411,7 @@ export function TodoRow({
       className={cn(
         COLUMNS,
         "flex items-start border-b border-border bg-background pl-1 transition-colors duration-(--motion-fast) has-[[data-popup-open]]:bg-muted motion-reduce:transition-none lg:min-h-9 lg:pl-0 hover:lg:bg-muted",
+        isOpened && "bg-muted",
       )}
     >
       <DoneCheckbox
@@ -399,9 +426,14 @@ export function TodoRow({
         }
       />
       <div className="min-h-11 min-w-0 flex-1 py-2.75 lg:contents">
-        <p
+        <button
+          type="button"
+          data-todo-title={todo.id}
+          aria-current={isOpened || undefined}
+          onClick={() => openTodo(todo.id)}
           className={cn(
-            "wrap-anywhere lg:col-start-2 lg:row-start-1 lg:py-2 lg:pr-4",
+            // The whole width opens, down to the details under the title.
+            "-my-2.75 block w-full py-2.75 text-left wrap-anywhere lg:col-start-2 lg:row-start-1 lg:my-0 lg:py-2 lg:pr-4",
             isDone && !isHistory && "text-muted-foreground line-through",
           )}
         >
@@ -410,11 +442,12 @@ export function TodoRow({
           ) : (
             <TitleWithNote title={todo.title} ranges={text?.title} />
           )}
-        </p>
+        </button>
         <Details
           item={item}
           today={today}
           impliedDay={impliedDay}
+          hasProject={hasProject}
           reminderDay={reminderDay}
           month={month}
           isHistory={isHistory}
@@ -427,7 +460,12 @@ export function TodoRow({
         ) : null}
       </div>
       {isDone ? null : (
-        <div className="flex justify-end lg:col-start-6 lg:row-start-1">
+        <div
+          className={cn(
+            "flex justify-end lg:col-start-6 lg:row-start-1",
+            WITHOUT_DETAIL,
+          )}
+        >
           {quick === undefined ? null : (
             <button
               type="button"
@@ -436,7 +474,7 @@ export function TodoRow({
               className={cn(
                 "rounded-md font-medium text-muted-foreground hover:bg-accent hover:text-foreground lg:min-h-7 lg:px-2 lg:text-[0.8125rem]",
                 quick.isAlways
-                  ? "max-lg:min-h-11 max-lg:px-3 max-lg:text-sm max-lg:font-semibold"
+                  ? "max-lg:min-h-11 max-lg:px-3 max-lg:text-sm max-lg:font-semibold max-lg:text-foreground"
                   : "max-lg:hidden",
               )}
             >
@@ -452,10 +490,7 @@ export function TodoRow({
               plannedOn={todo.plannedOn}
               projectChoice={
                 menu.projects && {
-                  projects: menu.projects.toSorted(
-                    (a, b) =>
-                      Number(b.space === space) - Number(a.space === space),
-                  ),
+                  projects: ownSpaceFirst(menu.projects, space),
                   onSelect: (project) => actions.moveToProject(item, project),
                 }
               }

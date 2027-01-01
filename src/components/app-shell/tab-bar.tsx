@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 
 import { AddButton } from "@/features/capture/add-button";
 
-import { isCurrent, MORE_SCREENS, TAB_SCREENS } from "./navigation";
+import { CONFLICTS, isCurrent, MORE_SCREENS, TAB_SCREENS } from "./navigation";
 import { ScreenCount } from "./screen-counts";
 import { SyncRow } from "./sync-status";
 
@@ -19,7 +19,7 @@ const TAB =
 export function TabBar() {
   const pathname = usePathname();
   return (
-    <div className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] group-has-data-detail/shell:invisible lg:hidden">
       <AddButton place="tabs" />
       <nav aria-label="Écrans" className="grid grid-cols-5">
         {TAB_SCREENS.map((screen) => (
@@ -67,8 +67,9 @@ function MoreTab({ pathname }: { pathname: string }) {
       <Dialog.Trigger
         className={TAB}
         aria-current={
-          MORE_SCREENS.some((screen) => isCurrent(screen, pathname)) ||
-          undefined
+          [...MORE_SCREENS, CONFLICTS].some((screen) =>
+            isCurrent(screen, pathname),
+          ) || undefined
         }
       >
         <Ellipsis aria-hidden="true" className="size-5 stroke-[1.75]" />

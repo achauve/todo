@@ -22,6 +22,8 @@ export interface DraftContext {
   /** Planned day when the person chose none: it depends on the screen. */
   startDate: CivilDate | null;
   startSpace: Space;
+  /** The project whose screen is open: the todo goes there. */
+  startProjectId: string | null;
   /** Undefined until the local database has answered. */
   projects: ReadonlyMap<string, Project> | undefined;
 }
@@ -43,20 +45,22 @@ export interface ReadDraft {
  */
 export function readDraft(
   draft: CaptureDraft,
-  { today, startDate, startSpace, projects }: DraftContext,
+  { today, startDate, startSpace, startProjectId, projects }: DraftContext,
 ): ReadDraft {
   const parsed = parseTitleDates(draft.title, today, {
     ignored: draft.ignored,
   });
-  const known =
-    draft.projectId === null ? undefined : projects?.get(draft.projectId);
+  // A space alone is a choice too: « Sans projet ».
+  const projectId =
+    draft.projectId ?? (draft.space === null ? startProjectId : null);
+  const known = projectId === null ? undefined : projects?.get(projectId);
   // Deleted or archived since the draft was typed: no longer a choice.
   const project =
     known !== undefined && known.deletedAt === null && !known.archived
       ? known
       : null;
   const space = project?.space ?? draft.space ?? startSpace;
-  const isUnread = projects === undefined && draft.projectId !== null;
+  const isUnread = projects === undefined && projectId !== null;
   return {
     title: parsed.title,
     matches: parsed.matches,
@@ -67,7 +71,7 @@ export function readDraft(
     space,
     project,
     place: isUnread
-      ? { projectId: draft.projectId! }
+      ? { projectId }
       : project
         ? { projectId: project.id }
         : { space },
@@ -107,7 +111,8 @@ export const chooseSpace = (
 ): CaptureDraft => ({
   ...draft,
   space,
-  projectId: read.space === space ? draft.projectId : null,
+  projectId:
+    read.space === space ? (read.project?.id ?? draft.projectId) : null,
 });
 
 /** A project gives its space, which stays once the project is taken off. */

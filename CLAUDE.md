@@ -45,6 +45,7 @@ docs/adr/            Décisions d'architecture
 e2e/                 Tests de bout en bout Playwright (*.spec.ts), sur Chromium et sur WebKit au gabarit d'un iPhone
 src/app/             Routes, layout racine (langue, thème, viewport), globals.css (jetons et thème Tailwind)
 src/features/        Écrans, un dossier par domaine
+src/features/detail/  Détail d'un todo, ouvert depuis tous les écrans
 src/features/todos/  Ligne, groupes et liste de todos, communs à tous les écrans, avec leurs gestes
 src/components/app-shell/  Coque : navigation, en-tête d'écran, filtre d'espace, état de la synchro, état vide
 src/components/pwa/  Installation et mises à jour
@@ -74,6 +75,7 @@ src/test/            Initialisation de Vitest
 - Les tests Postgres ouvrent leur base avec `openTestDatabase` (`src/db/testing.ts`).
 - Une migration fusionnée n'est jamais modifiée : en ajouter une nouvelle dans `src/db/migrations/`, avec le numéro qui suit la dernière de `main`.
 - Un écran de todos lit avec `src/lib/local-db/reads.ts` et affiche avec `TodoList`, `TodoGroup` et `TodoRow`. Un geste fait sur une ligne passe par `useTodoActions`, qui affiche « Annuler » (`useUndo`).
+- Le détail d'un todo est dans l'adresse de l'écran (`?todo=<id>`) : `openTodo` et `closeTodo` (`src/features/todos/open-todo.ts`), jamais un lien ni un état React. Ce qui disparaît de la liste quand il est ouvert sur ordinateur porte `WITHOUT_DETAIL`.
 - `src/db/` et `src/server/` ne doivent pas être importés depuis le code du navigateur.
 - Connexion ([docs/auth.md](docs/auth.md)) : toute route qui lit ou écrit des données commence par `requireSession` ; toute écriture locale commence par `refuseIfLocked`, dans sa transaction. Aucun e-mail réel en développement ni en test.
 - Une commande de `src/db/cli/` qui échoue passe par `formatFailure` : ni valeur, ni adresse de base dans sa sortie, lisible dans les journaux publics de la CI.
@@ -95,12 +97,13 @@ Décrite dans `docs/adr/0002-sync-conflicts.md`.
 
 - Un écran écrit avec les gestes de `src/lib/local-db/gestures.ts`, ou avec `write` (`write.ts`) pour un geste qui n'y est pas ; jamais avec `db.todos.put` ou équivalent, qui ne serait pas envoyé.
 - L'état de la synchro se lit avec `useSyncState` (`src/lib/sync/hooks.tsx`).
+- Une version mise de côté par un conflit n'est que dans l'écran « Conflits à trier » : une lecture qui ne passe pas par `readPlaced` ou `listProjects` filtre avec `isListed`.
 - Une règle de conflit a son test dans `src/server/sync/conflicts.pgtest.ts`.
 - Toute évolution des lignes ou du protocole relève `SYNC_SCHEMA_VERSION` ; si l'ancien code ne sait pas la lire, `MIN_CLIENT_SCHEMA_VERSION` aussi.
 
 ## Écrans et mode hors ligne
 
-- Un écran est une page statique de `src/app/(app)/`, qui commence par `PageHeader`. Ajouter son chemin à `scripts/screens.mjs`, sinon il ne s'ouvre pas hors ligne ; un test compare la liste aux pages. Une adresse avec paramètre (`/projets/[id]`) n'est pas prérendue : passer l'identifiant dans `?id=`.
+- Un écran est une page statique de `src/app/(app)/`, qui commence par `PageHeader`. Ajouter son chemin à `scripts/screens.mjs`, sinon il ne s'ouvre pas hors ligne ; un test compare la liste aux pages. Une adresse avec paramètre (`/projets/[id]`) n'est pas prérendue : passer l'identifiant dans `?id=` (`projectHref` pour un projet), lu sous un `Suspense`.
 - Le menu est dans `src/components/app-shell/navigation.ts`.
 - Le filtre se lit avec `useSpaceFilter` et s'applique avec `isInFilter`, à l'espace donné par `placeOf`.
 - Une lecture de la base locale passe par `useLiveQuery` (`src/lib/local-db/use-live-query.ts`), avec une fonction stable d'un rendu à l'autre.

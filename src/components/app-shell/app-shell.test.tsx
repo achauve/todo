@@ -11,15 +11,18 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { PwaContext, type Pwa } from "@/components/pwa/pwa-provider";
 import { localToday } from "@/lib/dates/use-today";
 import { getLocalDb } from "@/lib/local-db/db";
-import { sampleTodo } from "@/lib/model/samples";
+import { sampleProject, sampleTodo } from "@/lib/model/samples";
 import { setSpaceFilter } from "@/lib/space-filter";
 import type { SyncState, SyncStatus } from "@/lib/sync/engine";
 
 import { AppShell } from "./app-shell";
 import { PageHeader } from "./page-header";
 
-const router = vi.hoisted(() => ({ pathname: "/" }));
-vi.mock("next/navigation", () => ({ usePathname: () => router.pathname }));
+const router = vi.hoisted(() => ({ pathname: "/", search: "" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => router.pathname,
+  useSearchParams: () => new URLSearchParams(router.search),
+}));
 
 /** A sync whose state the test chooses, and a queue of its own. */
 const sync = vi.hoisted(() => ({
@@ -89,6 +92,7 @@ beforeEach(() => {
   };
   vi.stubGlobal("matchMedia", () => media);
   router.pathname = "/";
+  router.search = "";
   sync.status = "synced";
   sync.pending = 0;
   window.localStorage.clear();
@@ -182,6 +186,34 @@ it("looks for a new version once the server refuses this one", () => {
   expect(screen.getByText("Mise à jour requise.")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Mettre à jour" }));
   expect(applyUpdate).toHaveBeenCalledTimes(1);
+});
+
+it("has the projects of the filter in the sidebar, and marks the open one", async () => {
+  const { projects } = getLocalDb();
+  const open = sampleProject({ name: "Vacances", space: "perso" });
+  await projects.bulkAdd([
+    open,
+    sampleProject({ name: "Budget", space: "pro" }),
+    sampleProject({ name: "Ancien", archived: true }),
+  ]);
+  router.pathname = "/projets";
+  router.search = `id=${open.id}`;
+  show();
+  const list = await within(sidebar()).findByRole("list", { name: "Projets" });
+  const names = () =>
+    within(list)
+      .getAllByRole("link")
+      .map((link) => link.textContent);
+  expect(names()).toEqual(["Budget", "Vacances"]);
+  expect(
+    within(sidebar())
+      .getAllByRole("link", { current: "page" })
+      .map((link) => link.textContent),
+  ).toEqual(["Vacances"]);
+  act(() => setSpaceFilter("pro"));
+  expect(names()).toEqual(["Budget"]);
+  act(() => setSpaceFilter("all"));
+  await projects.clear();
 });
 
 it("counts the todos of the filter, in every navigation", async () => {

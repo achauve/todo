@@ -63,8 +63,14 @@ const serwist = new Serwist({
     // would depend on the browser's HTTP cache to start offline. Serwist's own
     // defaults are kept.
     // `id` tells a screen what to show, such as one project: it is read in the
-    // page, whose document is the same.
-    ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^dpl$/, /^id$/],
+    // page, whose document is the same. `todo` is the one whose detail is open.
+    ignoreURLParametersMatching: [
+      /^utm_/,
+      /^fbclid$/,
+      /^dpl$/,
+      /^id$/,
+      /^todo$/,
+    ],
   },
   // A new version waits until the user accepts it (or until the app is fully
   // closed): activating it under a running page would mix two builds.

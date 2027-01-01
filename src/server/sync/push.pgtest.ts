@@ -61,7 +61,10 @@ describe("push", () => {
       "invalid_row:title",
       "constraint:todos_project_id_fkey",
       "unknown_row",
-      ...Array<string>(5).fill("invalid_fields"),
+      ...Array<string>(2).fill("invalid_fields"),
+      // A mention without its time.
+      "invalid_row:conflictAt",
+      ...Array<string>(2).fill("invalid_fields"),
       "applied",
     ]);
     expect(missing).toHaveLength(3);
