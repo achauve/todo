@@ -80,14 +80,14 @@ const settingsPage = build("Réglages et appareils", "reglages.html", [
 /* ------------------------------------------------------------- Raccourcis */
 
 const KEYS = [
-  ["Partout", [["N", "Ajouter un todo"], ["/", "Rechercher"], ["F", "Changer de filtre : Tout, Pro, Perso"], ["Z", "Annuler le dernier geste"], ["Échap", "Fermer"], ["?", "Afficher cette aide"]]],
+  ["Partout", [["N", "Ajouter un todo"], ["/", "Rechercher"], ["F", "Changer de filtre : Tout, Pro, Perso"], ["P 0", "Ajouter ou retirer P0 du filtre (puis 1, 2)"], ["P T", "Afficher toutes les priorités"], ["Z", "Annuler le dernier geste"], ["Échap", "Fermer"], ["?", "Afficher cette aide"]]],
   ["Dans une liste", [["↑ ↓", "Passer d'un todo à l'autre"], ["Entrée", "Ouvrir"], ["C", "Cocher ou décocher"], ["D", "Reporter à demain"], ["S", "Reporter à la semaine prochaine"], ["R", "Choisir une autre date"], ["W", "Mettre en attente ou reprendre"]]],
   ["Changer d'écran", [["G A", "Aujourd'hui"], ["G B", "Boîte de réception"], ["G V", "À venir"], ["G W", "En attente"], ["G T", "Terminés"], ["G P", "Projets"]]],
 ];
 const helpDialog = `${scrim("aujourdhui.html?vue=liste")}
   <div class="sheet dialog dialog--wide" role="dialog" aria-modal="true" aria-label="Raccourcis clavier">
     <div class="dialog__head"><h2>Raccourcis clavier</h2><button type="button" class="iconbtn" aria-label="Fermer" data-aller="aujourdhui.html?vue=liste">${icon("x")}</button></div>
-    <div class="keymap">${KEYS.map(([title, keys]) => `<section><h3>${title}</h3><dl>${keys.map(([k, what]) => `<div><dt>${k.split(" ").map((x) => `<kbd>${x}</kbd>`).join(title === "Changer d'écran" ? " puis " : " ")}</dt><dd>${what}</dd></div>`).join("")}</dl></section>`).join("")}</div>
+    <div class="keymap">${KEYS.map(([title, keys]) => `<section><h3>${title}</h3><dl>${keys.map(([k, what]) => `<div><dt>${k.split(" ").map((x) => `<kbd>${x}</kbd>`).join(/^[GP] /.test(k) ? " puis " : " ")}</dt><dd>${what}</dd></div>`).join("")}</dl></section>`).join("")}</div>
     <p class="settings__note">Les raccourcis sont inactifs pendant la saisie d'un texte.</p>
   </div>`;
 const helpPage = build("Raccourcis clavier", "raccourcis.html", [{ key: "aide", label: "Aide", desktopOnly: true }], ({ key, hidden }) =>

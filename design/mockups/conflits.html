@@ -16,11 +16,17 @@
   <div class="side">
     <div class="brand"><i><span class="shape shape--pro" aria-hidden="true"></span><span class="shape shape--perso shape--on" aria-hidden="true"></span></i>Todo</div>
     <button type="button" class="btn btn--primary" data-aller="saisie.html?vue=vide"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo<kbd>N</kbd></button>
-    <div class="filter" role="group" aria-label="Espace affiché">
-      <button type="button" aria-pressed="true" data-aller="liste">Tout</button>
-      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
-      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    <div class="filters"><div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="true" aria-label="Tout, Pro et Perso" data-aller="liste">Tout</button>
+<button type="button" aria-pressed="false"  data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
+<button type="button" aria-pressed="false"  data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
     </div>
+    <div class="levels" role="group" aria-label="Priorités affichées">
+      <button type="button" aria-pressed="true" aria-label="Tout, avec ou sans priorité" data-aller="liste" data-niveau>Tout</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p0" data-niveau><span class="prio prio--p0"><span class="sr">Priorité </span>P0</span></button>
+<button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
+<button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
+    </div></div>
     <nav class="nav" aria-label="Écrans">
       <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span>Aujourd’hui</span><b>11</b></a>
 <a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span>Boîte de réception</span><b>4</b></a>
@@ -83,11 +89,17 @@
   <div class="side">
     <div class="brand"><i><span class="shape shape--pro" aria-hidden="true"></span><span class="shape shape--perso shape--on" aria-hidden="true"></span></i>Todo</div>
     <button type="button" class="btn btn--primary" data-aller="saisie.html?vue=vide"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo<kbd>N</kbd></button>
-    <div class="filter" role="group" aria-label="Espace affiché">
-      <button type="button" aria-pressed="true" data-aller="liste">Tout</button>
-      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
-      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    <div class="filters"><div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="true" aria-label="Tout, Pro et Perso" data-aller="liste">Tout</button>
+<button type="button" aria-pressed="false"  data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
+<button type="button" aria-pressed="false"  data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
     </div>
+    <div class="levels" role="group" aria-label="Priorités affichées">
+      <button type="button" aria-pressed="true" aria-label="Tout, avec ou sans priorité" data-aller="liste" data-niveau>Tout</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p0" data-niveau><span class="prio prio--p0"><span class="sr">Priorité </span>P0</span></button>
+<button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
+<button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
+    </div></div>
     <nav class="nav" aria-label="Écrans">
       <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span>Aujourd’hui</span><b>11</b></a>
 <a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span>Boîte de réception</span><b>4</b></a>
@@ -144,11 +156,17 @@
   <div class="side">
     <div class="brand"><i><span class="shape shape--pro" aria-hidden="true"></span><span class="shape shape--perso shape--on" aria-hidden="true"></span></i>Todo</div>
     <button type="button" class="btn btn--primary" data-aller="saisie.html?vue=vide"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo<kbd>N</kbd></button>
-    <div class="filter" role="group" aria-label="Espace affiché">
-      <button type="button" aria-pressed="true" data-aller="liste">Tout</button>
-      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
-      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    <div class="filters"><div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="true" aria-label="Tout, Pro et Perso" data-aller="liste">Tout</button>
+<button type="button" aria-pressed="false"  data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
+<button type="button" aria-pressed="false"  data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
     </div>
+    <div class="levels" role="group" aria-label="Priorités affichées">
+      <button type="button" aria-pressed="true" aria-label="Tout, avec ou sans priorité" data-aller="liste" data-niveau>Tout</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p0" data-niveau><span class="prio prio--p0"><span class="sr">Priorité </span>P0</span></button>
+<button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
+<button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
+    </div></div>
     <nav class="nav" aria-label="Écrans">
       <a href="#"  data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span>Aujourd’hui</span><b>11</b></a>
 <a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span>Boîte de réception</span><b>4</b></a>
@@ -191,11 +209,17 @@
   <div class="side">
     <div class="brand"><i><span class="shape shape--pro" aria-hidden="true"></span><span class="shape shape--perso shape--on" aria-hidden="true"></span></i>Todo</div>
     <button type="button" class="btn btn--primary" data-aller="saisie.html?vue=vide"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un todo<kbd>N</kbd></button>
-    <div class="filter" role="group" aria-label="Espace affiché">
-      <button type="button" aria-pressed="true" data-aller="liste">Tout</button>
-      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
-      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    <div class="filters"><div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="true" aria-label="Tout, Pro et Perso" data-aller="liste">Tout</button>
+<button type="button" aria-pressed="false"  data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
+<button type="button" aria-pressed="false"  data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
     </div>
+    <div class="levels" role="group" aria-label="Priorités affichées">
+      <button type="button" aria-pressed="true" aria-label="Tout, avec ou sans priorité" data-aller="liste" data-niveau>Tout</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p0" data-niveau><span class="prio prio--p0"><span class="sr">Priorité </span>P0</span></button>
+<button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
+<button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
+    </div></div>
     <nav class="nav" aria-label="Écrans">
       <a href="#" aria-current="page" data-aller="aujourdhui.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span>Aujourd’hui</span><b>11</b></a>
 <a href="#"  data-aller="boite.html?vue=liste"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span>Boîte de réception</span><b>4</b></a>
@@ -225,11 +249,17 @@
     </header>
     <p class="offline only-mobile"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud-off"/></svg>Hors ligne. 2 modifications à envoyer.</p>
     <a href="#" class="notice only-mobile" data-aller="conflits.html?vue=liste"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg><span>3 conflits à trier</span><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
-    <div class="toolbar only-mobile"><div class="filter" role="group" aria-label="Espace affiché">
-      <button type="button" aria-pressed="true" data-aller="liste">Tout</button>
-      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
-      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
-    </div></div>
+    <div class="toolbar only-mobile"><div class="filters"><div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="true" aria-label="Tout, Pro et Perso" data-aller="liste">Tout</button>
+<button type="button" aria-pressed="false"  data-aller="aujourdhui.html?vue=pro"><span class="shape shape--pro" aria-hidden="true"></span>Pro</button>
+<button type="button" aria-pressed="false"  data-aller="aujourdhui.html?vue=perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    </div>
+    <div class="levels" role="group" aria-label="Priorités affichées">
+      <button type="button" aria-pressed="true" aria-label="Tout, avec ou sans priorité" data-aller="liste" data-niveau>Tout</button>
+      <button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p0" data-niveau><span class="prio prio--p0"><span class="sr">Priorité </span>P0</span></button>
+<button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
+<button type="button" aria-pressed="false" data-aller="aujourdhui.html?vue=p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
+    </div></div></div>
     <div class="cols only-desktop" aria-hidden="true"><span>Todo</span><span>Projet</span><span>Prévu</span><span>Échéance</span></div><section class="group group--late" aria-label="En retard"><div class="group__head"><h2>En retard <span>3</span></h2></div><ul><li><div class="row ">
       <button type="button" class="check check--pro" role="checkbox" aria-checked="false" aria-label="Relancer l’imprimeur pour le devis (Pro)" data-aller="aujourdhui.html?vue=coche"><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button>
       <div class="row__open"><button type="button" class="row__title" data-aller="detail.html?vue=detail"><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span>Relancer l’imprimeur pour le devis</button><div class="row__meta"><span class="m-plan is-late"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Prévu</span> lun. 11</span><span class="m-due "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span class="sr">Échéance</span> ven. 15</span><span class="m-project "><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg><span class="sr">Projet</span> Refonte du site</span></div></div>
