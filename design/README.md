@@ -57,7 +57,7 @@ Les todos sont fictifs. La date de référence est le jeudi 14 janvier 2027.
 - P0, P1 et P2 ensemble ne sont pas « Tout » : les todos sans priorité sont masqués, et la phrase du bas le dit.
 - L'espace est une barre, les priorités sont des cases séparées de 4 px : on voit que plusieurs peuvent être actives. Le tableau ci-dessous donne les tailles et les états.
 - Pour un lecteur d'écran, l'espace est un groupe « Espace affiché », les priorités un groupe « Priorités affichées ». Chaque bouton dit s'il est choisi (`aria-pressed`). Les deux « Tout » ont des noms différents : « Tout, Pro et Perso » et « Tout, avec ou sans priorité ».
-- Le bas de la liste dit combien de todos sont masqués, et combien sont en retard parmi eux : « 10 todos masqués par les filtres, dont 3 en retard. » Avec l'espace seul, la phrase garde son nom : « 5 todos Perso masqués par le filtre, dont 1 en retard. » Avec les trois priorités : « 7 todos sans priorité masqués par le filtre ». Un écran vide à cause des filtres dit la même chose, sous un titre qui nomme les filtres : « Aucun P0 ni P1 en Perso aujourd'hui », ou « Aucun todo avec priorité » pour les trois.
+- Le bas de la liste dit combien de todos sont masqués, et combien sont en retard parmi eux : « 10 todos masqués par les filtres, dont 3 en retard. » Avec l'espace seul, la phrase garde son nom : « 5 todos Perso masqués par le filtre, dont 1 en retard. » Avec les trois priorités : « 7 todos sans priorité masqués par le filtre ». Un écran vide à cause des filtres dit la même chose, sous un titre qui nomme les filtres : « Aucun P0 ni P1 en Perso aujourd'hui », ou « Aucun todo avec priorité » pour les trois. Sur les autres écrans : « Aucun P0 en attente en Pro », « Aucun P0 à venir en Pro », « Aucun P0 terminé en Pro », « Aucun P0 en Pro dans la boîte », « Aucun P0 en Pro pour « devis » ».
 - « Tout afficher » retire les deux filtres d'un coup.
 - Un geste groupé, comme « Tout reporter », ne touche que les todos affichés.
 - Un todo ouvert dans le détail y reste si on change sa priorité ou son espace. S'il quitte la liste, le message le dit : « Passé en P1, masqué par le filtre », avec « Annuler ».
@@ -169,8 +169,8 @@ Mise en forme, en lecture seulement :
 
 ### Projets
 
-- L'espace filtre la liste des projets, la priorité non : elle ne change que les compteurs, qui le disent : « 1 P1 à faire », « 2 P0 ou P1 à faire », « 3 avec priorité » pour les trois. Un projet sans todo de cette priorité reste là, sans compteur.
-- Dans un projet, la priorité filtre les todos. Sur mobile, son filtre n'y apparaît que s'il est actif, seul sur sa ligne : les P0 y sont déjà en premier, et la liste ne descend pas pour rien.
+- L'espace filtre la liste des projets, la priorité non : elle ne change que les compteurs, qui le disent : « 1 P1 à faire », « 2 P0 ou P1 à faire », « 3 avec priorité » pour les trois. Un projet sans todo de cette priorité reste là, sans compteur. Un projet archivé dit « 2 P0 encore à faire » ou « Aucun P0 à faire ».
+- Dans un projet, la priorité filtre les todos, l'espace jamais, même réglé sur l'autre espace. Sur mobile, son filtre n'y apparaît que s'il est actif, seul sur sa ligne : les P0 y sont déjà en premier, et la liste ne descend pas pour rien.
 - Un projet a un nom et un espace. Deux projets d'un même espace ne peuvent pas porter le même nom.
 - Changer l'espace d'un projet emmène ses todos.
 - Archiver un projet qui a encore des todos à faire ou en attente dit combien et demande confirmation. Ces todos restent visibles partout. Sinon, l'archivage est immédiat.
@@ -202,7 +202,7 @@ Mise en forme, en lecture seulement :
 - `G` puis `P` ouvre toujours les projets.
 - `?` ouvre l'aide sur desktop. La liste est dans [`mockups/raccourcis.html`](mockups/raccourcis.html).
 - Ce sont des lettres seules, sans Cmd ni Ctrl, pour ne pas remplacer ceux du navigateur. Elles sont inactives pendant la saisie.
-- Pas de chiffres : sur un clavier français, ils demandent Maj.
+- Pas de chiffre seul : les chiffres ne servent qu'après `P`.
 
 ### Reporter
 
@@ -224,7 +224,7 @@ Mise en forme, en lecture seulement :
 - La date de départ dépend de l'écran : aujourd'hui depuis Aujourd'hui, aucune depuis la Boîte de réception. Toucher une date choisie la retire.
 - L'espace de départ est celui du filtre. Avec « Tout », c'est le dernier utilisé.
 - La priorité de départ est celle du filtre, la moins urgente s'il y en a plusieurs : P1 avec P0 et P1. Avec « Tout », aucune. Elle se voit sur son bouton et se retire comme d'habitude. « p1 » écrit dans le titre l'emporte ; « Ignorer » remet celle du filtre.
-- Un todo ajouté que les filtres cachent est annoncé : « Ajouté en P1, masqué par le filtre : Appeler Paul », avec « Annuler ».
+- Un todo ajouté que les filtres cachent est annoncé : « Ajouté en P1, masqué par le filtre : Appeler Paul », avec « Annuler ». Masqué par l'espace : « Ajouté en Perso, masqué par le filtre : … ». Par les deux : « Ajouté en Perso et en P1, masqué par les filtres : … ».
 - Choisir un projet règle l'espace. Changer d'espace retire un projet qui n'y appartient pas.
 - Une date reconnue est surlignée dans le titre et répétée en toutes lettres. Elle remplace la date de départ. À l'ajout, ses mots sont retirés du titre.
 - « Ignorer » garde les mots dans le titre et remet la date de départ. La même expression n'est plus proposée pour ce todo.
