@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-// Every page of the application: add the new ones here.
-const PAGES = ["/"];
+import { SCREENS } from "../scripts/screens.mjs";
+
+import { openSignedIn } from "./device";
 
 test("every answer carries the security headers", async ({ request }) => {
-  for (const path of [...PAGES, "/robots.txt", "/no-such-page"]) {
+  for (const path of [...SCREENS, "/robots.txt", "/no-such-page"]) {
     const headers = (await request.get(path)).headers();
     expect(headers["content-security-policy"], path).toContain(
       "default-src 'self'",
@@ -39,9 +40,16 @@ test("no page breaks the content security policy", async ({ page }) => {
     });
   });
 
-  for (const path of PAGES) {
+  // The sign-in page first: an open device leaves it.
+  await openSignedIn(page);
+  await page.waitForLoadState("networkidle");
+  expect(violations, "/connexion, then /").toEqual([]);
+  for (const path of SCREENS.filter((screen) => screen !== "/connexion")) {
     await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.waitForLoadState("networkidle");
+    // Still there: a locked device would only show the sign-in page.
+    await expect(page).toHaveURL(path);
     expect(violations, path).toEqual([]);
   }
 

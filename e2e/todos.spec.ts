@@ -2,6 +2,7 @@ import { expect, test, type Locator } from "@playwright/test";
 
 import { sampleTodo } from "../src/lib/model/samples";
 
+import { goTo } from "./navigation";
 import { openWith } from "./todos";
 
 const NOW = new Date(2027, 0, 14, 10);
@@ -220,4 +221,35 @@ test("goes to the next day at midnight", async ({ page }) => {
   await expect(
     page.getByRole("region", { name: /^En retard 1/ }),
   ).toBeVisible();
+});
+
+test("follows a todo from the empty day to the next one, offline", async ({
+  page,
+  context,
+  isMobile,
+}) => {
+  await openWith(page, {
+    todos: [sampleTodo({ title: "Appeler Paul", plannedOn: "2027-01-18" })],
+  });
+  await expect(page.getByText(/^Prochain todo/)).toHaveText(
+    "Prochain todo : lundi 18 janvier, « Appeler Paul ».",
+  );
+  await context.setOffline(true);
+  // The application comes back to the foreground four days later.
+  await page.clock.setSystemTime(new Date(2027, 0, 18, 8));
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(
+    page.getByRole("checkbox", { name: "Appeler Paul (Pro)" }),
+  ).toBeVisible();
+  const today = page
+    .getByRole("navigation", { name: "Écrans" })
+    .filter({ visible: true })
+    .getByRole("link", { name: "Aujourd’hui" });
+  await expect(today).toHaveAccessibleName("Aujourd’hui 1 todo");
+  await page.getByRole("checkbox", { name: "Appeler Paul (Pro)" }).click();
+  await expect(today).toHaveAccessibleName("Aujourd’hui");
+  await context.setOffline(false);
+  await goTo(page, isMobile, "À venir");
 });

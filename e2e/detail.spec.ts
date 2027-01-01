@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { sampleProject, sampleTodo } from "../src/lib/model/samples";
 
 import { goTo } from "./navigation";
+import { openOffline } from "./offline";
 import { waitForServiceWorker } from "./service-worker";
 import { openWith } from "./todos";
 
@@ -57,7 +58,7 @@ test("changes every field without network, and finds them after a reload", async
   ).toBeVisible();
 
   // The address holds the todo, and opens without network too.
-  await page.reload();
+  await openOffline(page);
   await expect(detail.getByRole("textbox", { name: "Titre" })).toHaveValue(
     "Relire le bail",
   );

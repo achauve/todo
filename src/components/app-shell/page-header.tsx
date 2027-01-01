@@ -1,19 +1,38 @@
 "use client";
 
-import { ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { UpdateNotice } from "@/components/pwa/update-notice";
-
-import { cn } from "@/lib/utils";
 import type { Project } from "@/lib/model/schema";
+import { cn } from "@/lib/utils";
 
 import { ConflictBanner } from "./conflict-banner";
-import { PROJECTS, SEARCH_PAGE } from "./navigation";
+import { PROJECTS } from "./navigation";
+import { SearchLink } from "./search-link";
 import { SpaceFilter } from "./space-filter";
 import { SpaceShape } from "./space-shape";
 import { SyncBanner, useShownSync } from "./sync-status";
+
+/** What comes under the first line of a header. */
+export function HeaderNotices({
+  hasFilter = true,
+  hasConflicts = true,
+}: {
+  hasFilter?: boolean;
+  hasConflicts?: boolean;
+}) {
+  const { status } = useShownSync();
+  return (
+    <>
+      <SyncBanner />
+      <UpdateNotice isRequired={status === "outdated"} />
+      {hasConflicts ? <ConflictBanner /> : null}
+      {hasFilter ? <SpaceFilter className="mx-4 mt-1 mb-2 lg:hidden" /> : null}
+    </>
+  );
+}
 
 /**
  * The top of every screen: its title, the way to the search, what the person
@@ -41,7 +60,6 @@ export function PageHeader({
   /** At the end of the line. */
   action?: ReactNode;
 }) {
-  const { status } = useShownSync();
   return (
     <>
       <header
@@ -80,24 +98,10 @@ export function PageHeader({
             )}
           </span>
         </h1>
-        {hasSearch ? (
-          <Link
-            href={SEARCH_PAGE}
-            className="flex size-11 flex-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground lg:h-8 lg:w-60 lg:justify-start lg:gap-2 lg:border lg:border-input lg:px-2 lg:group-has-data-detail/shell:hidden lg:hover:bg-transparent"
-          >
-            <Search
-              aria-hidden="true"
-              className="size-5 flex-none stroke-[1.75] lg:size-4"
-            />
-            <span className="max-lg:sr-only">Rechercher</span>
-          </Link>
-        ) : null}
+        {hasSearch ? <SearchLink /> : null}
         {action}
       </header>
-      <SyncBanner />
-      <UpdateNotice isRequired={status === "outdated"} />
-      {hasConflicts ? <ConflictBanner /> : null}
-      {hasFilter ? <SpaceFilter className="mx-4 mt-1 mb-2 lg:hidden" /> : null}
+      <HeaderNotices hasFilter={hasFilter} hasConflicts={hasConflicts} />
     </>
   );
 }

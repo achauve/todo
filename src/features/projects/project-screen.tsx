@@ -7,7 +7,6 @@ import {
   CircleCheck,
   Ellipsis,
   Pencil,
-  Sun,
   Trash2,
   type LucideIcon,
 } from "lucide-react";
@@ -131,19 +130,14 @@ function ProjectTodos({
     );
   }
   const { open, waiting, done } = groupProject(todos, heldIds);
-  const mark = ({ todo }: PlacedTodo): Mark | undefined => {
-    if (todo.status === "done") {
-      const doneOn = localToday(new Date(todo.statusAt));
-      return {
-        icon: CircleCheck,
-        label: "Fait",
-        text: formatPastDay(doneOn, today),
-      };
-    }
-    return todo.plannedOn === today
-      ? { icon: Sun, label: "Prévu", text: "aujourd’hui" }
+  const mark = ({ todo }: PlacedTodo): Mark | undefined =>
+    todo.status === "done"
+      ? {
+          icon: CircleCheck,
+          label: "Fait",
+          text: formatPastDay(localToday(new Date(todo.statusAt)), today),
+        }
       : undefined;
-  };
   const row = { today, actions, mark, menu: null, hasProject: false };
   return (
     <TodoList headings={["", "Prévu ou fait", "Échéance"]}>
@@ -163,7 +157,7 @@ function ProjectTodos({
           quick={{
             label: "Reprendre",
             isAlways: true,
-            onSelect: ({ todo }) => actions.setStatus(todo, "open"),
+            onSelect: actions.resume,
           }}
           {...row}
         />

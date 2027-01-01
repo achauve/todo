@@ -13,6 +13,13 @@ const FROM_LIST = "isTodoOverList";
 /** During the prerender, only under a `Suspense`. */
 export const useOpenTodoId = (): string | null => useSearchParams().get(PARAM);
 
+/**
+ * Whether a detail shows, outside of a render, as for a key. Not read in the
+ * address: it can still have a todo deleted on another device.
+ */
+export const isTodoOpen = (): boolean =>
+  document.querySelector("[data-detail]") !== null;
+
 function addressWith(id: string | null): string {
   const url = new URL(window.location.href);
   if (id === null) url.searchParams.delete(PARAM);

@@ -25,6 +25,7 @@ import { useSpaceFilter } from "@/lib/space-filter";
 
 import { CaptureContext, type OpenCapture } from "./capture-context";
 import { CaptureForm, type Picker } from "./capture-form";
+import { EMPTY_DRAFT } from "./read-draft";
 import { useAboveKeyboard } from "./use-above-keyboard";
 
 const isTyping = (target: EventTarget | null) =>
@@ -42,11 +43,13 @@ export function QuickCapture({ children }: { children: ReactNode }) {
   const title = useRef<HTMLTextAreaElement>(null);
   const opener = useRef<HTMLElement | null>(null);
 
-  const open = useCallback<OpenCapture>((from) => {
+  const open = useCallback<OpenCapture>((from, start) => {
     opener.current = from;
     // Choices left without a title are not a draft.
     if (readCapture().draft?.title.trim() === "")
       updateCapture({ draft: null });
+    if (start !== undefined && readCapture().draft === null)
+      updateCapture({ draft: { ...EMPTY_DRAFT, title: start } });
     // iOS shows the keyboard only for a focus given during the tap itself.
     flushSync(() => setIsOpen(true));
     title.current?.focus();

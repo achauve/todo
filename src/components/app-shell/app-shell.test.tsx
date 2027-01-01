@@ -9,8 +9,9 @@ import {
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { PwaContext, type Pwa } from "@/components/pwa/pwa-provider";
+import { localToday } from "@/lib/dates/use-today";
 import { getLocalDb } from "@/lib/local-db/db";
-import { sampleProject } from "@/lib/model/samples";
+import { sampleProject, sampleTodo } from "@/lib/model/samples";
 import { setSpaceFilter } from "@/lib/space-filter";
 import type { SyncState, SyncStatus } from "@/lib/sync/engine";
 
@@ -213,4 +214,32 @@ it("has the projects of the filter in the sidebar, and marks the open one", asyn
   expect(names()).toEqual(["Budget"]);
   act(() => setSpaceFilter("all"));
   await projects.clear();
+});
+
+it("counts the todos of the filter, in every navigation", async () => {
+  const { todos } = getLocalDb();
+  await todos.bulkAdd([
+    sampleTodo({ plannedOn: localToday() }),
+    sampleTodo({ plannedOn: localToday(), space: "perso" }),
+    sampleTodo({ space: "perso" }),
+    sampleTodo({ status: "waiting" }),
+  ]);
+  show();
+  const link = (navigation: HTMLElement, name: string) =>
+    within(navigation).findByRole("link", { name });
+  expect(await link(sidebar(), "Aujourd’hui 2 todos")).toBeInTheDocument();
+  expect(
+    await link(sidebar(), "Boîte de réception 1 todo"),
+  ).toBeInTheDocument();
+  expect(await link(tabs(), "Boîte 1 todo")).toBeInTheDocument();
+
+  act(() => setSpaceFilter("pro"));
+  expect(await link(tabs(), "Aujourd’hui 1 todo")).toBeInTheDocument();
+  expect(await link(tabs(), "Boîte")).toBeInTheDocument();
+  fireEvent.click(within(tabs()).getByRole("button", { name: "Plus" }));
+  expect(
+    await link(screen.getByRole("dialog"), "En attente 1 todo"),
+  ).toBeVisible();
+  act(() => setSpaceFilter("all"));
+  await todos.clear();
 });

@@ -21,6 +21,7 @@ import {
   SIDEBAR_SCREENS,
   type Screen,
 } from "./navigation";
+import { ScreenCount } from "./screen-counts";
 import { SpaceFilter } from "./space-filter";
 import { SpaceShape } from "./space-shape";
 import { SyncRow } from "./sync-status";
@@ -117,6 +118,8 @@ function ProjectLinks({ projectId }: { projectId: string | null }) {
   );
 }
 
+const COUNT = "font-normal text-muted-foreground tabular-nums";
+
 function SidebarLink({
   screen,
   isOpen,
@@ -124,6 +127,7 @@ function SidebarLink({
 }: {
   screen: Screen;
   isOpen: boolean;
+  /** For a screen that does not count todos. */
   count?: number;
 }) {
   return (
@@ -144,13 +148,13 @@ function SidebarLink({
             : "text-muted-foreground group-aria-[current=page]:text-inherit",
         )}
       />
-      {screen.label}
-      {count === undefined ? null : (
+      <span className="min-w-0 flex-1 truncate">{screen.label}</span>
+      {count === undefined ? (
+        <ScreenCount screen={screen} className={COUNT} />
+      ) : (
         <>
           {" "}
-          <span className="ml-auto font-normal text-muted-foreground tabular-nums">
-            {count}
-          </span>
+          <span className={COUNT}>{count}</span>
         </>
       )}
     </Link>

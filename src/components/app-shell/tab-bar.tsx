@@ -9,10 +9,11 @@ import { useEffect, useState } from "react";
 import { AddButton } from "@/features/capture/add-button";
 
 import { CONFLICTS, isCurrent, MORE_SCREENS, TAB_SCREENS } from "./navigation";
+import { ScreenCount } from "./screen-counts";
 import { SyncRow } from "./sync-status";
 
 const TAB =
-  "flex h-13 flex-col items-center justify-center gap-px text-[0.6875rem]/3.5 font-medium text-muted-foreground aria-[current]:font-bold aria-[current]:text-foreground [&[aria-current]_svg]:stroke-[2.25]";
+  "relative flex h-13 flex-col items-center justify-center gap-px text-[0.6875rem]/3.5 font-medium text-muted-foreground aria-[current]:font-bold aria-[current]:text-foreground [&[aria-current]_svg]:stroke-[2.25]";
 
 /** On mobile, fixed at the bottom of the screen: the addition, then the tabs. */
 export function TabBar() {
@@ -30,6 +31,10 @@ export function TabBar() {
           >
             <screen.icon aria-hidden="true" className="size-5 stroke-[1.75]" />
             {screen.shortLabel ?? screen.label}
+            <ScreenCount
+              screen={screen}
+              className="absolute top-1 left-[calc(50%+0.5rem)] min-w-4 rounded-full bg-background px-1 text-center text-[0.6875rem]/4 font-bold text-foreground tabular-nums"
+            />
           </Link>
         ))}
         <MoreTab pathname={pathname} />
@@ -87,7 +92,11 @@ function MoreTab({ pathname }: { pathname: string }) {
                   aria-hidden="true"
                   className="size-5 flex-none stroke-[1.75] text-muted-foreground"
                 />
-                {screen.label}
+                <span className="flex-1">{screen.label}</span>
+                <ScreenCount
+                  screen={screen}
+                  className="text-sm text-muted-foreground tabular-nums"
+                />
               </Link>
             ))}
           </nav>
