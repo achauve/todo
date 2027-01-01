@@ -154,7 +154,8 @@ it("sets aside with W, and takes up again", async () => {
   await waitFor(async () =>
     expect(await read!()).toMatchObject({ status: "waiting" }),
   );
-  await screen.findByText(/^Mis en attente/);
+  // The message comes first: the row, which W reads, says it a moment later.
+  await screen.findByRole("checkbox", { name: /en attente/ });
   press("w");
   await waitFor(async () =>
     expect(await read!()).toMatchObject({ status: "open" }),
