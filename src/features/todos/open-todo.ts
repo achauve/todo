@@ -13,6 +13,10 @@ const FROM_LIST = "isTodoOverList";
 /** During the prerender, only under a `Suspense`. */
 export const useOpenTodoId = (): string | null => useSearchParams().get(PARAM);
 
+/** Outside of a render, as for a key. */
+export const isTodoOpen = (): boolean =>
+  new URLSearchParams(window.location.search).has(PARAM);
+
 function addressWith(id: string | null): string {
   const url = new URL(window.location.href);
   if (id === null) url.searchParams.delete(PARAM);

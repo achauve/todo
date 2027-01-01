@@ -132,6 +132,15 @@ it("adds what it did not find, without losing a todo being typed", async () => {
   expect(title()).toHaveValue("Déjà tapé");
 });
 
+it("leaves Escape to the detail of a todo, when one is open", async () => {
+  const field = await search("x");
+  window.history.pushState(null, "", "?todo=1");
+  fireEvent.keyDown(field, { key: "Escape" });
+  window.history.replaceState(null, "", "/");
+  expect(router.replace).not.toHaveBeenCalled();
+  expect(field).toHaveValue("x");
+});
+
 it("leaves with Escape, to the day when nothing is behind", async () => {
   const field = await search("x");
   fireEvent.keyDown(field, { key: "Escape" });
