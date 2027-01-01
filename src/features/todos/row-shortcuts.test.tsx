@@ -16,6 +16,7 @@ import { readAll } from "@/lib/local-db/reads";
 import { useLiveQuery } from "@/lib/local-db/use-live-query";
 import { sampleTodo } from "@/lib/model/samples";
 import type { Todo } from "@/lib/model/schema";
+import { pressNow, whenShown } from "@/test/when-shown";
 
 import { nextWeekOf } from "./postpone";
 import { TodoList, TodoGroup } from "./todo-list";
@@ -31,8 +32,9 @@ const TODAY = localToday();
 
 /** The todos still open, or all of them. */
 function Screen({ isHistory }: { isHistory: boolean }) {
-  const items = useLiveQuery(readAll) ?? [];
+  const items = useLiveQuery(readAll);
   const actions = useTodoActions(TODAY);
+  if (items === undefined) return null;
   return (
     <TodoList>
       <TodoGroup
@@ -83,6 +85,27 @@ it("goes from one todo to the next with the arrows", async () => {
   expect(title("Un")).toHaveFocus();
   press("ArrowUp");
   expect(title("Deux")).toHaveFocus();
+});
+
+it("answers to the arrows as soon as the todos show", async () => {
+  const shown = whenShown("[data-todo-title]", (first) => {
+    pressNow("ArrowDown");
+    expect(first).toHaveFocus();
+  });
+  await show([{ title: "Un" }]);
+  await shown;
+});
+
+it("undoes with Z as soon as the message shows", async () => {
+  const [read] = await show([{ title: "Un" }]);
+  press("ArrowDown");
+  const shown = whenShown('[role="status"] button', () => pressNow("z"));
+  press("w");
+  await shown;
+  await waitFor(() => expect(screen.queryByText(/^Mis en attente/)).toBeNull());
+  await waitFor(async () =>
+    expect(await read!()).toMatchObject({ status: "open" }),
+  );
 });
 
 it("goes on from the todo whose detail is open", async () => {

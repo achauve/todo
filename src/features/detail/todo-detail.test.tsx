@@ -17,6 +17,7 @@ import { getLocalDb } from "@/lib/local-db/db";
 import { openDevice } from "@/lib/local-db/device";
 import { sampleProject, sampleTodo } from "@/lib/model/samples";
 import type { Project, Todo } from "@/lib/model/schema";
+import { pressNow, whenShown } from "@/test/when-shown";
 
 import { TodoDetail } from "./todo-detail";
 
@@ -213,6 +214,49 @@ it("lets go of the field before the panel, with Escape", async () => {
   fireEvent.keyDown(document.activeElement!, { key: "Escape" });
   expect(back).toHaveBeenCalledOnce();
   back.mockRestore();
+});
+
+it("has the focus, and answers to Escape, as soon as it shows", async () => {
+  const back = vi.spyOn(window.history, "back").mockReturnValue();
+  const shown = whenShown("[data-detail]", (panel) => {
+    expect(panel).toHaveFocus();
+    pressNow("Escape");
+    expect(back).toHaveBeenCalledOnce();
+  });
+  await show();
+  await shown;
+  back.mockRestore();
+});
+
+it("keeps the focus from one todo to the next, then gives it back", async () => {
+  const [one, two] = [
+    sampleTodo({ title: "Un" }),
+    sampleTodo({ title: "Deux" }),
+  ];
+  await db.todos.bulkAdd([one, two]);
+  const page = () => (
+    <UndoProvider>
+      <button data-todo-title={one.id}>Un</button>
+      <button data-todo-title={two.id}>Deux</button>
+      <TodoDetail />
+    </UndoProvider>
+  );
+  openTodo(one.id);
+  const { rerender } = render(page());
+  await screen.findByDisplayValue("Un");
+  openTodo(two.id);
+  rerender(page());
+  await screen.findByDisplayValue("Deux");
+  await waitFor(() =>
+    expect(
+      screen.getByRole("region", { name: "Détail du todo" }),
+    ).toHaveFocus(),
+  );
+  window.history.replaceState(null, "", "/");
+  rerender(page());
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Deux" })).toHaveFocus(),
+  );
 });
 
 it("shows nothing for a todo that is not there", () => {

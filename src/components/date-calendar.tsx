@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { addDays, addMonths, weekdayOf } from "@/lib/dates/civil-date";
 import { formatDay, formatMonth } from "@/lib/dates/format";
@@ -39,7 +39,8 @@ export function DateCalendar({
   const grid = useRef<HTMLDivElement>(null);
   // Set by a key: the day it leads to may be drawn by the next render only.
   const mustFocus = useRef(autoFocus);
-  useEffect(() => {
+  // A layout effect: the next key goes to the new day, not to the one before.
+  useLayoutEffect(() => {
     if (!mustFocus.current) return;
     mustFocus.current = false;
     grid.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();

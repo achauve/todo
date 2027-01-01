@@ -13,13 +13,20 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 
 import { isCurrent, SIDEBAR_SCREENS } from "@/components/app-shell/navigation";
 import { CHOICE, CHOICES, SpacePicker } from "@/components/space-picker";
 import { MENU_INSET } from "@/features/todos/menu-styles";
 import {
   closeTodo,
+  isTodoOpen,
   titleButtonOf,
   useOpenTodoId,
 } from "@/features/todos/open-todo";
@@ -143,12 +150,20 @@ function Panel({ item }: { item: PlacedTodo }) {
   const actions = useTodoActions(today);
   const panel = useRef<HTMLElement>(null);
 
-  useEffect(() => {
+  // Layout effects: no key is lost between the panel and its listener.
+  useLayoutEffect(() => {
     panel.current?.focus({ preventScroll: true });
-    return () => titleButtonOf(id)?.focus({ preventScroll: true });
   }, [id]);
+  // Not this one: on mobile, the list takes no focus until the panel is gone.
+  useEffect(
+    () => () => {
+      // Another todo took its place: the focus stays in the panel.
+      if (!isTodoOpen()) titleButtonOf(id)?.focus({ preventScroll: true });
+    },
+    [id],
+  );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       // What is over the detail closes first.
