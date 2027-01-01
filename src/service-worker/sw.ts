@@ -26,7 +26,17 @@ self.addEventListener("fetch", (event) => {
   const name = `${event.request.mode} ${new URL(event.request.url).pathname}`;
   note(`event ${name}`);
   const respondWith = event.respondWith.bind(event);
-  event.respondWith = (answer) => {
+  event.respondWith = (given) => {
+    const isBuffered =
+      (self as unknown as { BUFFERED?: boolean }).BUFFERED === true &&
+      event.request.mode === "navigate";
+    const answer = !isBuffered
+      ? given
+      : Promise.resolve(given).then(async (response) => {
+          const body = await response.arrayBuffer();
+          const { status, statusText, headers } = response;
+          return new Response(body, { status, statusText, headers });
+        });
     Promise.resolve(answer).then(
       (response) => note(`answer ${response.status} ${name}`),
       (error: unknown) => note(`refused ${String(error)} ${name}`),

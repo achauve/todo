@@ -19,29 +19,51 @@ const LIMIT = 6_000;
 const FIRST_LIMIT = Number(process.env.HANG_LIMIT ?? LIMIT);
 const PATHS = SCREENS.filter((screen) => screen !== "/connexion");
 
-/** The same traffic as the application, and Cache Storage: none of our code. */
-const ASSETS = Array.from({ length: 18 }, (_, index) => `/asset-${index}.js`);
-const SCREEN = `<!doctype html><h1>screen</h1>${ASSETS.map((src) => `<script async src="${src}"></script>`).join("")}<script>addEventListener("load", () => { for (let i = 0; i < 12; i++) void fetch("/data-" + i).catch(() => {}); });</script>`;
-const WORKER = `
+/** The pages of the application, with a worker of twenty lines: no Serwist. */
+const plainWorker = (files: string[]) => `
 const diary = ["born " + Date.now()];
 const note = (line) => diary.push(Date.now() + " " + line);
-const FILES = ${JSON.stringify([...PATHS, ...ASSETS])};
-self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open("v1").then((c) => c.addAll(FILES))); });
+self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open("v1").then((c) => c.addAll(${JSON.stringify(files)}))); });
 self.addEventListener("activate", (e) => e.waitUntil(clients.claim()));
 self.addEventListener("fetch", (e) => {
   const path = new URL(e.request.url).pathname;
   const name = e.request.mode + " " + path;
   note("event " + name);
-  if (path.startsWith("/data-")) return e.respondWith(new Response("x".repeat(20000)));
-  e.respondWith((async () => {
-    const cache = await caches.open("v1");
-    note("match< " + path);
-    const found = await cache.match(path);
-    note("match> " + (found ? "found " : "nothing ") + path);
+  if (e.request.headers.get("RSC")) return e.respondWith(new Response("", { status: 404 }));
+  e.respondWith(caches.match(path).then((found) => {
+    note("answer " + (found ? found.status : "network") + " " + name);
     return found ?? fetch(e.request);
-  })());
+  }));
 });
 self.addEventListener("message", (e) => { if (e.data === "diary") e.ports[0].postMessage(diary); });`;
+
+/** The application, on a port of its own, with the worker of this mode. */
+async function serve(mode: string, target: string): Promise<http.Server> {
+  const own = await (await fetch(`${target}/sw.js`)).text();
+  const files = [...own.matchAll(/"?url"?:"([^"]+)"/g)].map(([, url]) => url!);
+  const worker =
+    mode === "plain"
+      ? plainWorker([...new Set(files)])
+      : mode === "buffer"
+        ? `self.BUFFERED = true;${own}`
+        : own;
+  const server = http.createServer((request, response) => {
+    if (request.url === "/sw.js") {
+      response.setHeader("content-type", "text/javascript");
+      response.end(worker);
+      return;
+    }
+    const { method, headers, url } = request;
+    const forwarded = http.request(target + url, { method, headers }, (got) => {
+      response.writeHead(got.statusCode!, got.headers);
+      got.pipe(response);
+    });
+    forwarded.on("error", () => response.destroy());
+    request.pipe(forwarded);
+  });
+  await new Promise<void>((done) => server.listen(0, "localhost", done));
+  return server;
+}
 
 /** What the worker wrote since `start`, asked from a page it controls. */
 const readDiary = (page: Page, start: number) =>
@@ -103,20 +125,8 @@ async function measure(given: Browser, mode: string, baseURL: string) {
         baseURL,
       });
       const first = await context.newPage();
-      if (mode === "mini") {
-        await first.goto("/");
-        await first.evaluate(async () => {
-          await navigator.serviceWorker.register("/sw.js");
-          await navigator.serviceWorker.ready;
-        });
-        await first.reload();
-        await first.evaluate(async () => {
-          await fetch(window.location.href);
-        });
-      } else {
-        await openSignedIn(first);
-        await waitForServiceWorker(first);
-      }
+      await openSignedIn(first);
+      await waitForServiceWorker(first);
       if (mode !== "keep") await first.close();
       await context.setOffline(true);
       for (const [index, path] of PATHS.entries()) {
@@ -127,13 +137,11 @@ async function measure(given: Browser, mode: string, baseURL: string) {
         const result = await opening(cold, path, FIRST_LIMIT);
         if (result === "ok") {
           slowest = Math.max(slowest, Date.now() - start);
-          if (mode !== "mini") {
-            await cold
-              .getByText(/^Hors ligne/)
-              .filter({ visible: true })
-              .first()
-              .waitFor({ timeout: LIMIT });
-          }
+          await cold
+            .getByText(/^Hors ligne/)
+            .filter({ visible: true })
+            .first()
+            .waitFor({ timeout: LIMIT });
         } else {
           // Does it recover: alone, in another page, or opened again?
           const other = await context.newPage();
@@ -171,23 +179,13 @@ async function measure(given: Browser, mode: string, baseURL: string) {
 }
 
 for (const [mode, lanes] of [
-  ["close", 5],
-  ["mini", 4],
+  ["close", 2],
+  ["buffer", 7],
 ] as const) {
   for (let lane = 0; lane < lanes; lane++) {
     test(`${mode} ${lane}`, async ({ browser, baseURL }) => {
       test.setTimeout((SECONDS + 90) * 1000);
-      if (mode !== "mini") return measure(browser, mode, baseURL!);
-      const server = http.createServer((request, response) => {
-        const isWorker = request.url === "/sw.js";
-        const isScript = isWorker || request.url?.startsWith("/asset-");
-        response.setHeader(
-          "content-type",
-          isScript ? "text/javascript" : "text/html",
-        );
-        response.end(isWorker ? WORKER : "<!doctype html><h1>net</h1>");
-      });
-      await new Promise<void>((done) => server.listen(0, "localhost", done));
+      const server = await serve(mode, baseURL!);
       const { port } = server.address() as { port: number };
       await measure(browser, mode, `http://localhost:${port}`);
       server.closeAllConnections();
