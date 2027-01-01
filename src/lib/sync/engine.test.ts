@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createLocalDb, type LocalDb } from "@/lib/local-db/db";
 import { createTodo } from "@/lib/local-db/gestures";
-import { readDeviceState, openDevice } from "@/lib/local-db/device";
+import {
+  openDevice,
+  readDeviceState,
+  signOutDevice,
+} from "@/lib/local-db/device";
 import { newId } from "@/lib/model/ids";
 import { sampleProject, sampleTodo } from "@/lib/model/samples";
 import type { Todo } from "@/lib/model/schema";
@@ -208,6 +212,22 @@ describe("a sync that fails keeps the queue", () => {
     expect(status()).toBe("locked");
     expect(await db.todos.count()).toBe(0);
     expect(await db.mutations.count()).toBe(0);
+  });
+
+  it("gives up the request under way when the device signs out", async () => {
+    // Its answer would give back the cookie that the sign-out takes away.
+    engine = createSyncEngine({
+      db,
+      fetch: (_, init) =>
+        new Promise((_, reject) => {
+          init!.signal!.addEventListener("abort", () =>
+            reject(init!.signal!.reason as Error),
+          );
+          void signOutDevice(db);
+        }),
+    });
+    await engine.sync();
+    expect(status()).toBe("locked");
   });
 
   it("sends fewer changes at once until they go through", async () => {
