@@ -106,6 +106,8 @@ Attendre que `behind_by` soit revenu à `0` avant de lire les checks : jusque-l�
 
 Les mises à jour mineures arrivent groupées, une PR par semaine. Chaque mise à jour majeure de npm a sa propre PR. Si la CI est rouge, ne pas merger et le signaler au chef de projet.
 
+Playwright arrive aussi dans sa propre PR, toujours rouge au départ : `E2E tests` échoue avec « Playwright and its image differ ». DEVOPS ajoute à cette PR la nouvelle valeur de `PLAYWRIGHT_IMAGE` dans `ci.yml`, comme le dit l'erreur. Dependabot ne met alors plus la branche à jour : utiliser la commande de l'étape 3.
+
 ## Si un check n'est pas vert
 
 - **Rouge, en attente ou absent** : ne pas merger. Lire l'erreur avec `gh run view 123456789 -R achauve/todo --log-failed`.

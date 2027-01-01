@@ -78,6 +78,10 @@ jobs:
     name: E2E tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # The browsers, pinned by digest. The version is the one of
+      # @playwright/test in pnpm-lock.yaml: the job fails when they differ.
+      PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.66.1-resolute@sha256:07fc423d482c7c7f6d901f2f0ed3b1c8d091210f10d413a4ea03d8d3a24ec8d7
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -98,11 +102,10 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - parallel:
-          # Only the browsers of the Playwright projects: Chromium, and WebKit
-          # for the iPhone. The limit cuts a download that hangs.
-          - name: Install Playwright browsers
+          # The limit cuts a download that hangs.
+          - name: Pull the Playwright browsers
             timeout-minutes: 5
-            run: pnpm exec playwright install --with-deps chromium webkit
+            run: .github/scripts/pull-playwright.sh
 
           - name: Start Postgres
             id: postgres
@@ -118,7 +121,7 @@ jobs:
       - name: E2E tests
         id: e2e
         timeout-minutes: 12
-        run: pnpm test:e2e
+        run: .github/scripts/run-in-playwright.sh pnpm test:e2e
         env:
           DATABASE_URL: ${{ steps.postgres.outputs.url }}
 
