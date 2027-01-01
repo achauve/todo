@@ -1,3 +1,5 @@
+import { onTestFinished } from "vitest";
+
 /**
  * Runs `press` as soon as `selector` is in the page: after React has drawn it,
  * before its `useEffect`s. A key pressed then must not be lost.
@@ -30,14 +32,14 @@ export const pressNow = (key: string): boolean =>
 
 /**
  * A panel or a menu that closes stays in the page for a few frames, more on a
- * slow device: here, until the function returned is called.
+ * slow device: here, until the end of the test, even when it fails.
  */
-export function keepClosedPanels(): () => void {
+export function keepClosedPanels(): void {
   const before = Element.prototype.getAnimations;
   Element.prototype.getAnimations = () => [
     { playState: "running", finished: new Promise(() => {}) } as never,
   ];
-  return () => {
+  onTestFinished(() => {
     Element.prototype.getAnimations = before;
-  };
+  });
 }

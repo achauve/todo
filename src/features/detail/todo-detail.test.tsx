@@ -250,7 +250,7 @@ it("has the focus, and answers to Escape, as soon as it shows", async () => {
 });
 
 it("closes its menu first with Escape, and itself while the menu leaves", async () => {
-  const release = keepClosedPanels();
+  keepClosedPanels();
   const back = vi.spyOn(window.history, "back").mockReturnValue();
   await show();
   const openMenu = async () => {
@@ -271,7 +271,6 @@ it("closes its menu first with Escape, and itself while the menu leaves", async 
   expect(document.querySelector('[role="menu"]')).not.toBeNull();
   expect(back).toHaveBeenCalledOnce();
   back.mockRestore();
-  release();
 });
 
 it("keeps the focus from one todo to the next, then gives it back", async () => {

@@ -1,6 +1,7 @@
 /**
  * Reads what a title says of its todo: its dates (`parseTitleDates`) and its
- * priority, `p0`, `p1` or `p2` in either case: "appeler Paul demain p1".
+ * priority, `p0`, `p1` or `p2` in either case: "appeler Paul demain p1", or
+ * "en priorité p1", whose words all go.
  *
  * As for a date, nothing is read when in doubt: what belongs to a noun ("la
  * liste des P1", "garé au P2"), what is between quotes, and two of them.
@@ -22,7 +23,7 @@ export interface PriorityMatch {
   /** Position in the text, as for `DateMatch`. */
   start: number;
   end: number;
-  /** The word, as typed. */
+  /** The words, as typed. */
   text: string;
 }
 
@@ -36,10 +37,13 @@ export interface ParsedTitle extends Omit<ParsedDates, "matches"> {
 
 /** Whole words only: not in "P10", "P1/P2", "p1.pdf" or "plan-p1". */
 const PRIORITY =
-  /(?<![\p{L}\p{N}'’_/@#.&+-])p[012](?![\p{L}\p{N}'’_/@#&+%-]|[.,:][\p{L}\p{N}])/giu;
+  /(?<![\p{L}\p{N}'’_/@#.&+-])(?:(?:en\s+)?priorit(?:é|e\u0301?)\s+)?p[012](?![\p{L}\p{N}'’_/@#&+%-]|[.,:][\p{L}\p{N}])/giu;
 
 const OWNED_BY =
   /(?<!\p{L})(?:de|du|des|le|la|les|un|une|ce|cette|ces|mon|ma|mes|chaque|tous|toutes|au|aux|en|et|ou|entre|sur|dans|vers|sans|avec) +$/iu;
+
+/** The one that ends these words. */
+const codeOf = (words: string) => words.slice(-2).toUpperCase() as Priority;
 
 /** The only one of the title, if any. */
 function findPriority(title: string): PriorityMatch | undefined {
@@ -51,7 +55,7 @@ function findPriority(title: string): PriorityMatch | undefined {
     ({ index, 0: quote }) => start >= index && end <= index + quote.length,
   );
   if (isQuoted || OWNED_BY.test(title.slice(0, start))) return undefined;
-  const priority = text.toUpperCase() as Priority;
+  const priority = codeOf(text);
   return { kind: "priority", priority, start, end, text };
 }
 
@@ -80,7 +84,7 @@ export function parseTitle(
     return { ...parseTitleDates(text, today, options), priority: null };
   }
   const isRefused = options.ignored?.some(
-    (words) => words.toUpperCase() === found.priority,
+    (words) => codeOf(words) === found.priority,
   );
   const matches = [...dates.matches, found].sort((a, b) => a.start - b.start);
   const title = cleanTitle(text, matches);
