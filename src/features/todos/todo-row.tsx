@@ -25,6 +25,7 @@ import { isTodoOpen, openTodo, useOpenTodoId } from "./open-todo";
 import { nextWeekOf, tomorrowOf } from "./postpone";
 import { PostponeMenu } from "./postpone-menu";
 import { PriorityMark } from "./priority-mark";
+import { INERT, useRowClick } from "./use-row-click";
 import { useSwipeLeft } from "./use-swipe-left";
 import type { TodoActions } from "./use-todo-actions";
 
@@ -65,7 +66,7 @@ function DoneCheckbox({
       }
       onClick={() => onChange(!isDone)}
       className={cn(
-        "group/check grid size-11 flex-none place-items-center lg:h-9 lg:w-7 lg:justify-items-start",
+        "group/check relative grid size-11 flex-none place-items-center lg:h-9 lg:w-7 lg:justify-items-start",
         space === null
           ? "text-input"
           : space === "pro"
@@ -344,12 +345,15 @@ function Details({
 
 /** Uncovers « Demain » as the row slides to the left. */
 function SwipeToTomorrow({
+  todoId,
   isEnabled,
   className,
   onSwipe,
   onKeyDown,
   children,
 }: {
+  /** Opened by a click on the row. */
+  todoId: string;
   isEnabled: boolean;
   className: string;
   onSwipe: () => void;
@@ -357,6 +361,7 @@ function SwipeToTomorrow({
   children: ReactNode;
 }) {
   const { offset, handlers } = useSwipeLeft(onSwipe);
+  const click = useRowClick(todoId);
   return (
     // Only while it slides: at rest, it would cut the outline of the focus.
     <div
@@ -375,11 +380,12 @@ function SwipeToTomorrow({
         </div>
       )}
       <div
+        {...click}
         {...(isEnabled ? handlers : undefined)}
         style={
           offset === 0 ? undefined : { transform: `translateX(${offset}px)` }
         }
-        className={cn("touch-pan-y", className)}
+        className={cn("relative cursor-pointer touch-pan-y", className)}
       >
         {children}
       </div>
@@ -430,6 +436,7 @@ export function TodoRow({
   };
   return (
     <SwipeToTomorrow
+      todoId={todo.id}
       isEnabled={canPostpone}
       onSwipe={toTomorrow}
       onKeyDown={(event) => {
@@ -441,6 +448,12 @@ export function TodoRow({
         isOpened && "bg-muted",
       )}
     >
+      {/* Around the checkbox: missing it must not open the detail. */}
+      <span
+        {...INERT}
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 w-12 cursor-default lg:w-7"
+      />
       <DoneCheckbox
         title={todo.title}
         space={space}
@@ -456,7 +469,7 @@ export function TodoRow({
           onClick={() => openTodo(todo.id)}
           className={cn(
             // The whole width opens, down to the details under the title.
-            "-my-2.75 block w-full py-2.75 text-left wrap-anywhere lg:col-start-2 lg:row-start-1 lg:my-0 lg:py-2 lg:pr-4",
+            "-my-2.75 block w-full cursor-pointer py-2.75 text-left wrap-anywhere lg:col-start-2 lg:row-start-1 lg:my-0 lg:py-2 lg:pr-4",
             isDone && !isHistory && "text-muted-foreground line-through",
           )}
         >
