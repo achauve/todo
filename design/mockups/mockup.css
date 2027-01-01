@@ -59,6 +59,22 @@ kbd { min-width: 1.25rem; padding: 0 0.3125rem; border: 1px solid var(--border);
 .filter { display: flex; padding: 2px; border-radius: calc(var(--radius) + 2px); background: var(--secondary); }
 .filter button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 2.75rem; padding: 0 0.625rem; border: 1px solid transparent; border-radius: var(--radius); color: var(--muted-foreground); font-size: 0.9375rem; font-weight: 500; }
 .filter button[aria-pressed="true"] { border-color: var(--input); background: var(--background); color: var(--foreground); font-weight: 650; }
+/* L'espace est une barre : un seul choix. Les priorités sont des cases séparées :
+   plusieurs choix, chacune cerclée de noir. */
+.filters { display: grid; gap: 0.25rem; }
+.levels { display: flex; gap: 0.25rem; }
+.levels button { flex: 1; display: grid; place-items: center; min-width: 2.75rem; height: 2.75rem; border: 1px solid transparent; border-radius: var(--radius); background: var(--secondary); color: var(--muted-foreground); font-size: 0.9375rem; font-weight: 500; }
+.levels button[aria-pressed="true"] { border: 2px solid var(--foreground); background: var(--background); color: var(--foreground); }
+.levels button:first-child[aria-pressed="true"] { border: 1px solid var(--input); font-weight: 650; }
+.levels .prio { margin: 0; }
+.levels [aria-pressed="false"] .prio { border-color: transparent; background: none; color: var(--muted-foreground); }
+/* Mobile à partir de 375 px : une seule ligne, sans la forme de l'espace. En dessous : deux lignes, avec la forme. */
+@media (min-width: 23.4375rem) and (max-width: 63.99rem) {
+  .filters:not(.filters--only) { grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; }
+  .filters .shape { display: none; }
+  .filters .filter button { min-width: 2.75rem; padding: 0; }
+  .filters button { font-size: 0.875rem; }
+}
 
 /* ---------------------------------------------- Coque */
 .app { min-height: 100vh; min-height: 100dvh; }
@@ -369,6 +385,8 @@ button.note__box { display: flex; }
   .side .btn--primary { justify-content: flex-start; width: 100%; min-height: 2.125rem; padding: 0 0.5rem; font-size: 0.875rem; }
   .side .btn--primary kbd { margin-left: auto; border-color: transparent; background: color-mix(in srgb, var(--primary-foreground) 16%, var(--primary)); color: var(--primary-foreground); }
   .filter button { min-height: 1.75rem; padding: 0 0.25rem; font-size: 0.8125rem; }
+  .filters { gap: 0.375rem; }
+  .levels button { min-width: 0; height: 1.875rem; background: var(--sidebar-accent); font-size: 0.8125rem; }
   .side .filter { background: var(--sidebar-accent); }
   .nav a { display: flex; align-items: center; gap: 0.5rem; min-height: 1.875rem; padding: 0 0.5rem; border-radius: var(--radius); }
   .nav a:hover { background: var(--sidebar-accent); }

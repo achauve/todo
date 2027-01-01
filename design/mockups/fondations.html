@@ -35,11 +35,28 @@
 <div class="demos">
 <div class="demo"><p>Pro : case carrée, bleue</p><div><button type="button" class=" check check--pro" role="checkbox" aria-checked="false" aria-label="Exemple (Pro)" ><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button><button type="button" class="is-hover check check--pro" role="checkbox" aria-checked="false" aria-label="Exemple (Pro)" ><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button><button type="button" class=" check check--pro" role="checkbox" aria-checked="true" aria-label="Exemple (Pro)" ><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button><span>à faire, survol, fait</span></div></div>
 <div class="demo"><p>Perso : case ronde, verte</p><div><button type="button" class=" check check--perso" role="checkbox" aria-checked="false" aria-label="Exemple (Perso)" ><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button><button type="button" class="is-hover check check--perso" role="checkbox" aria-checked="false" aria-label="Exemple (Perso)" ><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button><button type="button" class=" check check--perso" role="checkbox" aria-checked="true" aria-label="Exemple (Perso)" ><span><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span></button><span>à faire, survol, fait</span></div></div>
-<div class="demo"><p>Filtre</p><div class="filter" role="group" aria-label="Espace affiché">
-      <button type="button" aria-pressed="false" data-aller="liste">Tout</button>
-      <button type="button" aria-pressed="true" data-aller="pro"><span class="shape shape--pro shape--on" aria-hidden="true"></span>Pro</button>
-      <button type="button" aria-pressed="false" data-aller="perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
-    </div></div>
+<div class="demo"><p>Filtres : espace, puis priorité</p><div class="filters"><div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="false" aria-label="Tout, Pro et Perso" data-aller="liste">Tout</button>
+<button type="button" aria-pressed="true"  data-aller="pro"><span class="shape shape--pro shape--on" aria-hidden="true"></span>Pro</button>
+<button type="button" aria-pressed="false"  data-aller="perso"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    </div>
+    <div class="levels" role="group" aria-label="Priorités affichées">
+      <button type="button" aria-pressed="true" aria-label="Tout, avec ou sans priorité" data-aller="pro" data-niveau>Tout</button>
+      <button type="button" aria-pressed="false" data-aller="pro-p0" data-niveau><span class="prio prio--p0"><span class="sr">Priorité </span>P0</span></button>
+<button type="button" aria-pressed="false" data-aller="pro-p1" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
+<button type="button" aria-pressed="false" data-aller="pro-p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
+    </div></div></div>
+<div class="demo"><p>Filtres actifs : Pro, P0 et P1</p><div class="filters"><div class="filter" role="group" aria-label="Espace affiché">
+      <button type="button" aria-pressed="false" aria-label="Tout, Pro et Perso" data-aller="p0-p1">Tout</button>
+<button type="button" aria-pressed="true"  data-aller="pro-p0-p1"><span class="shape shape--pro shape--on" aria-hidden="true"></span>Pro</button>
+<button type="button" aria-pressed="false"  data-aller="perso-p0-p1"><span class="shape shape--perso" aria-hidden="true"></span>Perso</button>
+    </div>
+    <div class="levels" role="group" aria-label="Priorités affichées">
+      <button type="button" aria-pressed="false" aria-label="Tout, avec ou sans priorité" data-aller="pro" data-niveau>Tout</button>
+      <button type="button" aria-pressed="true" data-aller="pro-p1" data-niveau><span class="prio prio--p0"><span class="sr">Priorité </span>P0</span></button>
+<button type="button" aria-pressed="true" data-aller="pro-p0" data-niveau><span class="prio prio--p1"><span class="sr">Priorité </span>P1</span></button>
+<button type="button" aria-pressed="false" data-aller="pro-p0-p1-p2" data-niveau><span class="prio prio--p2"><span class="sr">Priorité </span>P2</span></button>
+    </div></div></div>
 </div>
 <h2>Typographie</h2>
 <div class="scroll"><table><tr><th>Rôle</th><th>Mobile</th><th>Desktop</th><th>Graisse</th></tr>
