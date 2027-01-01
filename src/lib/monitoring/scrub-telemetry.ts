@@ -250,14 +250,41 @@ export const consoleMessage = ([first, ...others]: readonly unknown[]) =>
     .join(" ")
     .slice(0, MAX_MESSAGE);
 
-/** What an envelope may carry: the rest has no rule here. */
-const KEPT_ITEMS = ["event", "transaction", "log", "client_report"];
+/** What an envelope may carry beside logs: the rest has no rule here. */
+const KEPT_ITEMS = ["event", "transaction", "client_report"];
 
-type Envelope = [object, [{ type?: string }, unknown][]];
+type Item = [{ type?: string; item_count?: number }, unknown];
 
-/** The envelope without what has no rule, or `undefined` when all goes. */
-export function keptItems<T extends object>(envelope: T): T | undefined {
-  const [header, items] = envelope as unknown as Envelope;
-  const kept = items.filter(([{ type = "" }]) => KEPT_ITEMS.includes(type));
+/** The lines of an item made after `since`, or `undefined` without any. */
+function linesAfter([header, content]: Item, since: number): Item | undefined {
+  const source = asRecord(content);
+  const lines = Array.isArray(source?.items) ? source.items : [];
+  const items = lines.filter((line) => {
+    const { timestamp } = asRecord(line) ?? {};
+    return typeof timestamp === "number" && timestamp * 1000 > since;
+  });
+  if (items.length === 0) return undefined;
+  return [
+    { ...header, item_count: items.length },
+    { ...source, items },
+  ];
+}
+
+/**
+ * The envelope without what has no rule, nor the lines of the log made until
+ * `since` (milliseconds since the epoch): the SDK holds them a few seconds,
+ * and the device may have signed out meanwhile. `undefined` when all goes.
+ */
+export function keptItems<T extends object>(
+  envelope: T,
+  since: number,
+): T | undefined {
+  const [header, items] = envelope as unknown as [object, Item[]];
+  const kept = items.flatMap((item) => {
+    const { type = "" } = item[0];
+    if (type !== "log") return KEPT_ITEMS.includes(type) ? [item] : [];
+    const lines = linesAfter(item, since);
+    return lines === undefined ? [] : [lines];
+  });
   return kept.length === 0 ? undefined : ([header, kept] as unknown as T);
 }

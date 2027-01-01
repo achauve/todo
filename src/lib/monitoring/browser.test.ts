@@ -35,7 +35,11 @@ const sentry = vi.hoisted(() => {
       options,
     })),
     makeFetchTransport: vi.fn(),
-    makeBrowserOfflineTransport: () => (options: object) => options,
+    sent: vi.fn<(envelope: object) => Promise<object>>(async () => ({})),
+    makeBrowserOfflineTransport: () => (options: object) => ({
+      ...options,
+      send: sentry.sent,
+    }),
     getCurrentScope: () => scope,
     getIsolationScope: () => scope,
   };
@@ -55,6 +59,7 @@ interface Options {
   transport: (options: object) => {
     maxQueueSize: number;
     flushAtStartup: boolean;
+    send: (envelope: object) => Promise<object>;
     shouldStore: (
       envelope: [{ sent_at?: string }, [{ type: string }, object][]],
     ) => boolean;
@@ -209,6 +214,27 @@ describe("the traces and the logs", () => {
     expect(beforeSendTransaction(traceOf(later, "/connexion"))).toBeNull();
     window.history.replaceState(null, "", "/connexion");
     expect(beforeSendLog(LOG)).toBeNull();
+  });
+
+  it("do not leave after a sign-out when they were made before", async () => {
+    const { send } = (await start()).transport({});
+    const line = (timestamp: number) => [
+      {},
+      [[{ type: "log", item_count: 1 }, { items: [{ timestamp }] }]],
+    ];
+    identifyDevice("3fa9c1d2");
+    const before = line(Date.now() / 1000 - 1);
+    await forgetMonitoring();
+    await send(before);
+    // Even dated after: a clock may drift.
+    await send(line(Date.now() / 1000 + 60));
+    identifyDevice("3fa9c1d2");
+    await send(before);
+    expect(sentry.sent).not.toHaveBeenCalled();
+
+    const after = line(Date.now() / 1000 + 1);
+    await send(after);
+    expect(sentry.sent.mock.calls).toEqual([[after]]);
   });
 
   it("go with the calls of our own routes only", async () => {

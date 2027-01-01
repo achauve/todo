@@ -119,6 +119,8 @@ Les libellés de Sentry et de Vercel peuvent avoir changé.
 
 Les traces et les journaux d'un appareil ne partent que s'il est connecté, et jamais depuis l'écran de connexion. Ceux qui sont faits hors ligne sont perdus.
 
+Tout est envoyé, et un appareil ouvert se synchronise toutes les 30 secondes : regardez la consommation dans les statistiques d'utilisation de Sentry après quelques jours, puis de temps en temps.
+
 Avec le jeton, chaque déploiement envoie aussi le code source de l'application, déjà public, et sa version.
 
 **Ce qui ne part jamais :** vos todos, notes, projets et recherches, votre adresse e-mail, les codes, les cookies et le contenu des requêtes.

@@ -214,8 +214,24 @@ describe("a call of the console", () => {
   });
 });
 
-it("an envelope carries only what has a rule", () => {
-  const log = [{ type: "log" }, {}];
-  expect(keptItems([{}, [log, [{ type: "span" }, {}]]])).toEqual([{}, [log]]);
-  expect(keptItems([{}, [[{ type: "replay_event" }, {}]]])).toBeUndefined();
+describe("an envelope", () => {
+  const log = (...timestamps: number[]) => [
+    { type: "log", item_count: timestamps.length },
+    { version: 2, items: timestamps.map((timestamp) => ({ timestamp })) },
+  ];
+
+  it("carries only what has a rule", () => {
+    const event = [{ type: "event" }, {}];
+    const span = [{ type: "span" }, {}];
+    expect(keptItems([{}, [event, span]], 0)).toEqual([{}, [event]]);
+    expect(
+      keptItems([{}, [[{ type: "replay_event" }, {}]]], 0),
+    ).toBeUndefined();
+  });
+
+  it("loses the lines of the log from before a sign-out", () => {
+    expect(keptItems([{}, [log(1, 2, 3)]], 2000)).toEqual([{}, [log(3)]]);
+    expect(keptItems([{}, [log(1, 2)]], 2000)).toBeUndefined();
+    expect(keptItems([{}, [log(1, 2)]], -Infinity)).toEqual([{}, [log(1, 2)]]);
+  });
 });

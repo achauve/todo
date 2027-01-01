@@ -65,7 +65,8 @@ const makeTransport: Transport = (options) => {
   return {
     ...transport,
     send: async (envelope) => {
-      const kept = keptItems(envelope);
+      // Signed out: no line of the log, whenever it was made.
+      const kept = keptItems(envelope, isSignedIn ? lastForgetAt() : Infinity);
       return kept === undefined ? {} : transport.send(kept);
     },
   };
