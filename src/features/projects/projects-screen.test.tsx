@@ -113,6 +113,7 @@ it("keeps every project under a priority, which only changes the counts", async 
 });
 
 it("filters a project by priority, never by space", async () => {
+  setSpaceFilter("perso");
   await show(
     [SITE],
     [
@@ -127,14 +128,14 @@ it("filters a project by priority, never by space", async () => {
   const levels = () =>
     screen.queryByRole("group", { name: "Priorités affichées" });
   expect(row(/^Deux/)).toBeVisible();
-  act(() => setSpaceFilter("perso"));
-  expect(row(/^Un/)).toBeVisible();
   expect(screen.queryByText(/masqué/)).toBeNull();
   // On mobile, it only shows when it filters, and without the space.
   expect(levels()).toBeNull();
 
+  // The todos show before React runs the effects of the screen, where it starts
+  // to follow the filters: a change made in between is only read then.
   act(() => togglePriorityFilter("P0"));
-  expect(levels()).toBeVisible();
+  await waitFor(() => expect(levels()).toBeVisible());
   expect(screen.queryByRole("group", { name: "Espace affiché" })).toBeNull();
   expect(row(/^Un/)).toBeVisible();
   expect(row(/^Deux/)).toBeNull();
@@ -147,6 +148,10 @@ it("filters a project by priority, never by space", async () => {
   ).toBeVisible();
   await press("Tout afficher");
   expect(row(/^Deux/)).toBeVisible();
+  act(() => setSpaceFilter("perso"));
+  expect(row(/^Un/)).toBeVisible();
+  expect(row(/^Deux/)).toBeVisible();
+  expect(screen.queryByText(/masqué/)).toBeNull();
 });
 
 it("creates a project, but not twice the same name in a space", async () => {
