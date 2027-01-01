@@ -12,6 +12,7 @@ import {
   SIDEBAR_SCREENS,
   type Screen,
 } from "./navigation";
+import { ScreenCount } from "./screen-counts";
 import { SpaceFilter } from "./space-filter";
 import { SpaceShape } from "./space-shape";
 import { SyncRow } from "./sync-status";
@@ -56,7 +57,11 @@ function SidebarLink({ screen }: { screen: Screen }) {
         aria-hidden="true"
         className="size-4.25 flex-none text-muted-foreground group-aria-[current=page]:text-inherit"
       />
-      {screen.label}
+      <span className="min-w-0 flex-1 truncate">{screen.label}</span>
+      <ScreenCount
+        screen={screen}
+        className="font-normal text-muted-foreground tabular-nums"
+      />
     </Link>
   );
 }

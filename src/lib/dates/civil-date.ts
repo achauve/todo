@@ -46,6 +46,10 @@ export function weekdayOf(date: CivilDate): number {
   return new Date(toTime(date)).getUTCDay() || 7;
 }
 
+/** How many days from one day to another. */
+export const daysBetween = (from: CivilDate, to: CivilDate): number =>
+  Math.round((toTime(to) - toTime(from)) / 86_400_000);
+
 /** The first day of its week. */
 export const mondayOf = (date: CivilDate): CivilDate =>
   addDays(date, 1 - weekdayOf(date));

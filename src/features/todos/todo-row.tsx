@@ -5,6 +5,7 @@ import {
   Check,
   Flag,
   Folder,
+  Hourglass,
   StickyNote,
   Sun,
   type LucideIcon,
@@ -37,20 +38,28 @@ function DoneCheckbox({
   title,
   space,
   isDone,
+  isWaiting,
   onChange,
 }: {
   title: string;
   /** Null while its project has not reached this device. */
   space: Space | null;
   isDone: boolean;
+  isWaiting: boolean;
   onChange: (isDone: boolean) => void;
 }) {
+  const details = [
+    ...(space === null ? [] : [SPACE_NAMES[space]]),
+    ...(isWaiting ? ["en attente"] : []),
+  ];
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={isDone}
-      aria-label={space === null ? title : `${title} (${SPACE_NAMES[space]})`}
+      aria-label={
+        details.length === 0 ? title : `${title} (${details.join(", ")})`
+      }
       onClick={() => onChange(!isDone)}
       className={cn(
         "group/check grid size-11 flex-none place-items-center lg:h-9 lg:w-7 lg:justify-items-start",
@@ -69,17 +78,24 @@ function DoneCheckbox({
           space === "perso" && "group-hover/check:bg-perso-soft",
         )}
       >
-        <Check
-          aria-hidden="true"
-          className={cn(
-            "invisible size-3.5 stroke-3 group-aria-checked/check:visible lg:size-3",
-            space === null
-              ? "text-background"
-              : space === "pro"
-                ? "text-pro-foreground"
-                : "text-perso-foreground",
-          )}
-        />
+        {isWaiting ? (
+          <Hourglass
+            aria-hidden="true"
+            className="size-3.5 stroke-[2.5] lg:size-3"
+          />
+        ) : (
+          <Check
+            aria-hidden="true"
+            className={cn(
+              "invisible size-3.5 stroke-3 group-aria-checked/check:visible lg:size-3",
+              space === null
+                ? "text-background"
+                : space === "pro"
+                  ? "text-pro-foreground"
+                  : "text-perso-foreground",
+            )}
+          />
+        )}
       </span>
     </button>
   );
@@ -143,18 +159,35 @@ export interface RowMenu {
 
 const REPORT: RowMenu = { title: "Reporter" };
 
+interface RowProps {
+  item: PlacedTodo;
+  today: CivilDate;
+  /** The day that goes without saying where the row is: not repeated. */
+  impliedDay?: CivilDate;
+  /** The day of the group: a todo is recalled there when it is due. */
+  reminderDay?: CivilDate;
+  /** The month of the group, `AAAA-MM`: its dates do not repeat it. */
+  month?: string;
+  mark?: (item: PlacedTodo) => Mark;
+  quick?: QuickAction;
+  /** Null for a screen where the day of a todo does not count. */
+  menu?: RowMenu | null;
+  actions: TodoActions;
+}
+
 /** The dates and the project: under the title, or in columns on desktop. */
 function Details({
   item: { todo, project },
   today,
   impliedDay,
+  reminderDay,
+  month,
   mark,
-}: {
-  item: PlacedTodo;
-  today: CivilDate;
-  impliedDay: CivilDate | undefined;
+}: Pick<RowProps, "item" | "today" | "impliedDay" | "reminderDay" | "month"> & {
   mark: Mark | undefined;
 }) {
+  const write = (date: CivilDate) =>
+    formatDay(date, month && date.startsWith(month) ? date : today, "compact");
   const isDone = todo.status === "done";
   const { dueOn } = todo;
   const plannedOn =
@@ -190,11 +223,21 @@ function Details({
           )}
         >
           <Sun aria-hidden="true" className={cn(META_ICON, "lg:hidden")} />
-          <span className="sr-only">Prévu</span>{" "}
-          {formatDay(plannedOn, today, "compact")}
+          <span className="sr-only">Prévu</span> {write(plannedOn)}
         </span>
       )}
-      {dueOn === null ? null : (
+      {dueOn === null ? null : dueOn === reminderDay ? (
+        <span
+          className={cn(
+            META,
+            "font-semibold text-foreground max-lg:order-first lg:col-start-5",
+          )}
+        >
+          <Flag aria-hidden="true" className={META_ICON} />
+          <span className="lg:sr-only">Échéance</span>{" "}
+          <span className="max-lg:hidden">ce jour</span>
+        </span>
+      ) : (
         <span
           className={cn(
             META,
@@ -204,7 +247,7 @@ function Details({
         >
           <Flag aria-hidden="true" className={META_ICON} />
           <span className="sr-only">Échéance</span>{" "}
-          {dueOn === today ? "aujourd’hui" : formatDay(dueOn, today, "compact")}
+          {dueOn === today ? "aujourd’hui" : write(dueOn)}
         </span>
       )}
       {project === null ? null : (
@@ -268,20 +311,13 @@ export function TodoRow({
   item,
   today,
   impliedDay,
+  reminderDay,
+  month,
   mark,
   quick,
   menu = REPORT,
   actions,
-}: {
-  item: PlacedTodo;
-  today: CivilDate;
-  /** The day that goes without saying where the row is: not repeated. */
-  impliedDay?: CivilDate;
-  mark?: (item: PlacedTodo) => Mark;
-  quick?: QuickAction;
-  menu?: RowMenu;
-  actions: TodoActions;
-}) {
+}: RowProps) {
   const { todo, space } = item;
   const isDone = todo.status === "done";
   const isOpened = useOpenTodoId() === todo.id;
@@ -289,7 +325,7 @@ export function TodoRow({
   const toTomorrow = () => postpone(tomorrowOf(today));
   return (
     <SwipeToTomorrow
-      isEnabled={!isDone}
+      isEnabled={!isDone && menu !== null}
       onSwipe={toTomorrow}
       className={cn(
         COLUMNS,
@@ -301,6 +337,7 @@ export function TodoRow({
         title={todo.title}
         space={space}
         isDone={isDone}
+        isWaiting={todo.status === "waiting"}
         onChange={(next) => actions.setDone(todo, next)}
       />
       <div className="min-h-11 min-w-0 flex-1 py-2.75 lg:contents">
@@ -325,6 +362,8 @@ export function TodoRow({
           item={item}
           today={today}
           impliedDay={impliedDay}
+          reminderDay={reminderDay}
+          month={month}
           mark={mark?.(item)}
         />
       </div>
@@ -350,26 +389,28 @@ export function TodoRow({
               {quick.label}
             </button>
           )}
-          <PostponeMenu
-            label={`${menu.title} : ${todo.title}`}
-            title={menu.title}
-            detail={todo.title}
-            today={today}
-            plannedOn={todo.plannedOn}
-            projectChoice={
-              menu.projects && {
-                projects: ownSpaceFirst(menu.projects, space),
-                onSelect: (project) => actions.moveToProject(item, project),
+          {menu === null ? null : (
+            <PostponeMenu
+              label={`${menu.title} : ${todo.title}`}
+              title={menu.title}
+              detail={todo.title}
+              today={today}
+              plannedOn={todo.plannedOn}
+              projectChoice={
+                menu.projects && {
+                  projects: ownSpaceFirst(menu.projects, space),
+                  onSelect: (project) => actions.moveToProject(item, project),
+                }
               }
-            }
-            onPostpone={postpone}
-            triggerClassName="grid size-11 flex-none place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground data-popup-open:bg-accent data-popup-open:text-foreground lg:h-7 lg:w-8"
-          >
-            <CalendarArrowDown
-              aria-hidden="true"
-              className="size-5 stroke-[1.75] lg:size-4.25"
-            />
-          </PostponeMenu>
+              onPostpone={postpone}
+              triggerClassName="grid size-11 flex-none place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground data-popup-open:bg-accent data-popup-open:text-foreground lg:h-7 lg:w-8"
+            >
+              <CalendarArrowDown
+                aria-hidden="true"
+                className="size-5 stroke-[1.75] lg:size-4.25"
+              />
+            </PostponeMenu>
+          )}
         </div>
       )}
     </SwipeToTomorrow>
