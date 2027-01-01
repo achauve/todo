@@ -1,8 +1,9 @@
 import { handlePull } from "@/server/sync/http";
+import { withCallLog } from "@/server/observability/call-log";
 
 /** Seconds: past it, the host stops the function. */
 export const maxDuration = 60;
 
-export function POST(request: Request): Promise<Response> {
-  return handlePull(request);
-}
+export const POST = withCallLog("/api/sync/pull", (request) =>
+  handlePull(request),
+);

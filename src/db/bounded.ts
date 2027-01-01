@@ -9,7 +9,10 @@
  * Past a limit, Postgres cancels the statement and the transaction is undone:
  * the route answers that it is unavailable, and a device tries again.
  */
-import type { ClientBase } from "pg";
+import type { ClientBase, PoolClient } from "pg";
+
+import { queryText } from "@/lib/monitoring/scrub-telemetry";
+import { describeSpan, inSpan } from "@/server/observability/telemetry";
 
 import { getPool } from "./pool";
 
@@ -26,6 +29,25 @@ export const STATEMENT_TIMEOUT_MS = 5_000;
  * host froze or stopped would keep its locks otherwise.
  */
 export const IDLE_TRANSACTION_TIMEOUT_MS = 10_000;
+
+/**
+ * The same connection, each query a step of the trace of the request: its text
+ * as the code wrote it, and how many rows it gave. Never its values.
+ */
+const observedDb = (db: Db): Db => ({
+  query: ((text: string, values?: unknown[]) =>
+    inSpan({ name: queryText(text), op: "db" }, async () => {
+      const result = await db.query(text, values);
+      describeSpan({
+        "db.response.returned_rows": result.rowCount ?? undefined,
+      });
+      return result;
+    })) as Db["query"],
+});
+
+/** A connection of the pool, to be given back with `release`. */
+export const takeConnection = (): Promise<PoolClient> =>
+  inSpan({ name: "connect", op: "db" }, () => getPool().connect());
 
 /**
  * Begins a bounded transaction, in one round trip. `set` takes no parameter:
@@ -47,9 +69,10 @@ async function beginBounded(db: Db): Promise<void> {
  * spent) goes in a transaction of its own.
  */
 export async function inTransaction<T>(
-  db: Db,
+  connection: Db,
   run: (db: Db) => Promise<T>,
 ): Promise<T> {
+  const db = observedDb(connection);
   await beginBounded(db);
   let result: T;
   try {
@@ -67,7 +90,7 @@ export async function inTransaction<T>(
 export async function inPoolTransaction<T>(
   run: (db: Db) => Promise<T>,
 ): Promise<T> {
-  const client = await getPool().connect();
+  const client = await takeConnection();
   try {
     return await inTransaction(client, run);
   } finally {

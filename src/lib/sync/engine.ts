@@ -21,6 +21,7 @@ import {
 } from "@/lib/local-db/device";
 import type { Mutation } from "@/lib/local-db/mutations";
 import { ensureDeviceId, readCursor } from "@/lib/local-db/sync-meta";
+import { observeSync, requestInSync } from "@/lib/monitoring/identity";
 import { displayHeader } from "@/lib/pwa/display";
 
 import { applyPullResponse, applyPushResponse } from "./apply";
@@ -31,6 +32,7 @@ import {
   SYNC_SCHEMA_VERSION,
   pullResponseSchema,
   pushResponseSchema,
+  countRows,
   pushedMutationSchema,
 } from "./protocol";
 
@@ -147,13 +149,15 @@ export function createSyncEngine({
     const timeout = AbortSignal.timeout(requestTimeout);
     const headers = { "Content-Type": "application/json", ...displayHeader() };
     try {
-      response = await request(path, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ schemaVersion: SYNC_SCHEMA_VERSION, ...body }),
-        cache: "no-store",
-        signal: AbortSignal.any([timeout, closed]),
-      });
+      response = await requestInSync(() =>
+        request(path, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ schemaVersion: SYNC_SCHEMA_VERSION, ...body }),
+          cache: "no-store",
+          signal: AbortSignal.any([timeout, closed]),
+        }),
+      );
       const text = await response.text();
       try {
         payload = JSON.parse(text);
@@ -187,8 +191,9 @@ export function createSyncEngine({
   // as it was, it could hold back the whole queue for ever.
   let batchSize = PUSH_BATCH_SIZE;
 
-  /** Sends the queue, oldest first, until it is empty. */
-  async function push(closed: AbortSignal): Promise<void> {
+  /** Sends the queue, oldest first, until it is empty. Returns how many. */
+  async function push(closed: AbortSignal): Promise<number> {
+    let sent = 0;
     const deviceId = await db.transaction("rw", db.meta, async () => {
       await refuseIfLocked(db);
       return ensureDeviceId(db);
@@ -198,7 +203,7 @@ export function createSyncEngine({
         .orderBy("seq")
         .limit(batchSize)
         .toArray();
-      if (batch.length === 0) return;
+      if (batch.length === 0) return sent;
       // Without what only the device needs (`seq`, `gestureId`).
       const mutations = batch.map((entry) => pushedMutationSchema.parse(entry));
       try {
@@ -214,9 +219,9 @@ export function createSyncEngine({
           }
         }
         // A server that processes nothing would be asked for ever.
-        if ((await applyPushResponse(db, response)) === 0) {
-          throw new SyncStop("error");
-        }
+        const processed = await applyPushResponse(db, response);
+        if (processed === 0) throw new SyncStop("error");
+        sent += processed;
       } catch (error) {
         if (error instanceof SyncStop && error.isTooMuch) {
           batchSize = Math.max(1, Math.floor(batch.length / 2));
@@ -227,8 +232,9 @@ export function createSyncEngine({
     }
   }
 
-  /** Reads what changed on the server, page by page. */
-  async function pull(closed: AbortSignal): Promise<void> {
+  /** Reads what changed on the server, page by page. Returns how many rows. */
+  async function pull(closed: AbortSignal): Promise<number> {
+    let received = 0;
     for (;;) {
       const cursor = await readCursor(db);
       const response = await post(
@@ -238,7 +244,8 @@ export function createSyncEngine({
         closed,
       );
       await applyPullResponse(db, response);
-      if (!response.hasMore || response.cursor <= cursor) return;
+      received += countRows(response.rows);
+      if (!response.hasMore || response.cursor <= cursor) return received;
     }
   }
 
@@ -268,8 +275,10 @@ export function createSyncEngine({
     });
     try {
       await exclusively(async () => {
-        await push(closed.signal);
-        await pull(closed.signal);
+        await observeSync(async () => ({
+          sent: await push(closed.signal),
+          received: await pull(closed.signal),
+        }));
       });
       setStatus("synced", new Date().toISOString());
     } catch (error) {

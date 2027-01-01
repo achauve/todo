@@ -89,6 +89,9 @@ export const pullRequestSchema = z.object({
 /** Rows by table; a table without rows may be left out. */
 export type RowSet = { [Table in TableName]?: Rows[Table][] };
 
+export const countRows = (rows: RowSet): number =>
+  TABLE_NAMES.reduce((total, table) => total + (rows[table]?.length ?? 0), 0);
+
 const rowsSchema = z.object(
   Object.fromEntries(
     TABLE_NAMES.map((table) => [table, z.array(ROW_SCHEMAS[table]).optional()]),

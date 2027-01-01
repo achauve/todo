@@ -7,20 +7,21 @@ import {
   forgetMonitoring,
   identifyDevice,
   lastForgetAt,
+  noteGesture,
+  noteNavigation,
+  observeSync,
   reportError,
+  requestInSync,
   shortDeviceId,
-  type Monitor,
 } from "./identity";
-import { queueSize, seedQueue } from "./testing";
+import { fakeMonitor, queueSize, seedQueue } from "./testing";
 
 const DEVICE = "3fa9c1d2";
 
-const newMonitor = () =>
-  ({
-    identify: vi.fn(),
-    forget: vi.fn(),
-    report: vi.fn(),
-  }) satisfies Monitor;
+const newMonitor = () => {
+  const spies = { identify: vi.fn(), forget: vi.fn(), report: vi.fn() };
+  return { ...fakeMonitor(), ...spies };
+};
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "https://key@o0.ingest.example.test/1");
@@ -146,10 +147,50 @@ it("never lets a failure of Sentry through", () => {
   const fail = () => {
     throw new Error("Sentry failed");
   };
-  attachMonitor({ identify: fail, forget: fail, report: fail });
+  attachMonitor({
+    identify: fail,
+    forget: fail,
+    report: fail,
+    navigate: fail,
+    gesture: fail,
+    sync: fail,
+    inSync: fail,
+  });
   expect(() => {
     identifyDevice(DEVICE);
     reportError(new Error());
+    noteNavigation("/", "push");
+    noteGesture("update todos", 0);
     forgetDevice();
   }).not.toThrow();
+});
+
+describe("a sync that is observed", () => {
+  const counts = { sent: 1, received: 2 };
+  const broken = () => {
+    throw new Error("Sentry failed");
+  };
+
+  it.each([
+    ["observes it", fakeMonitor()],
+    ["fails at once", fakeMonitor({ sync: broken, inSync: broken })],
+    ["fails later", fakeMonitor({ sync: () => Promise.reject(new Error()) })],
+    ["never calls it", fakeMonitor({ sync: () => {}, inSync: () => {} })],
+  ])("runs once, with its own result, when Sentry %s", async (_, monitor) => {
+    attachMonitor(monitor);
+    const send = vi.fn(async () => "answer");
+    const work = vi.fn(async () => {
+      expect(await requestInSync(send)).toBe("answer");
+      return counts;
+    });
+    expect(await observeSync(work)).toBe(counts);
+    expect(work).toHaveBeenCalledOnce();
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it("fails with its own error", async () => {
+    attachMonitor(fakeMonitor());
+    const error = new Error("Sync stopped");
+    await expect(observeSync(() => Promise.reject(error))).rejects.toBe(error);
+  });
 });

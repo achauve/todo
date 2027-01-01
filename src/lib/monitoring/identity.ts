@@ -7,6 +7,9 @@
  * Nothing here throws: Sentry never gets in the way of the application.
  */
 
+import { observed } from "./observed";
+import type { SyncCounts } from "./scrub-telemetry";
+
 /** The database of Sentry's offline queue, apart from the local database. */
 export const OFFLINE_QUEUE_DB = "sentry-offline";
 export const OFFLINE_QUEUE_STORE = "queue";
@@ -23,6 +26,14 @@ export interface Monitor {
   identify(device: string): void;
   forget(): void;
   report(error: unknown): void;
+  /** The router starts a navigation. */
+  navigate(url: string, type: string): void;
+  /** Something was written here, and waits for a sync. */
+  gesture(name: string, startedAt: number): void;
+  /** A sync, in the trace of the gestures it sends. */
+  sync(run: () => Promise<SyncCounts>): unknown;
+  /** Calls `send` as a step of the sync under way. */
+  inSync(send: () => void): void;
 }
 
 let monitor: Monitor | undefined;
@@ -64,6 +75,33 @@ export function reportError(error: unknown): void {
   } else if (monitoringEnabled() && waiting.length < MAX_WAITING) {
     waiting.push(error);
   }
+}
+
+export function noteNavigation(url: string, type: string): void {
+  quietly(() => monitor?.navigate(url, type));
+}
+
+/**
+ * `name`: what was written, in words of the code (`update todos`).
+ * `startedAt`: milliseconds since the epoch.
+ */
+export function noteGesture(name: string, startedAt: number): void {
+  quietly(() => monitor?.gesture(name, startedAt));
+}
+
+export const observeSync = <Counts extends SyncCounts>(
+  work: () => Promise<Counts>,
+): Promise<Counts> => observed((run) => monitor?.sync(run), work);
+
+/** A request of the sync under way: the server continues its trace. */
+export function requestInSync<T>(send: () => Promise<T>): Promise<T> {
+  let sent: Promise<T> | undefined;
+  quietly(() =>
+    monitor?.inSync(() => {
+      sent = send();
+    }),
+  );
+  return sent ?? send();
 }
 
 /** The device is signed in. */

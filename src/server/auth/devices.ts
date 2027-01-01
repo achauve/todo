@@ -14,6 +14,7 @@ import {
 } from "@/lib/auth/protocol";
 import { answer, readSmallJson, refuseForeignRequest } from "@/server/http";
 import { reportFailure } from "@/server/log";
+import { noteCall } from "@/server/observability/call-log";
 import { shortSessionId } from "@/server/observability/failure-report";
 
 import { refusedSession, requireSession, type Session } from "./session";
@@ -56,6 +57,7 @@ export function createDeviceRoutes(
     try {
       const session = await guard(request);
       device = shortSessionId(session.id);
+      noteCall({ device });
       return await run(session);
     } catch (error) {
       const refused = refusedSession(error);

@@ -7,9 +7,12 @@ import {
   PUSH_BATCH_SIZE,
   MIN_CLIENT_SCHEMA_VERSION,
   SYNC_SCHEMA_VERSION,
+  countRows,
   pullResponseSchema,
   pushResponseSchema,
 } from "@/lib/sync/protocol";
+
+import { withCallLog } from "@/server/observability/call-log";
 
 import { MAX_BODY_BYTES, handlePull, handlePush } from "./http";
 import { sessionHeaders, stubAccount } from "./http-testing";
@@ -134,4 +137,47 @@ describe("the sync routes", () => {
     expect(String(logged.mock.calls)).not.toContain(secret);
     logged.mockRestore();
   });
+});
+
+it("the line of a call counts what it moved, and says nothing else", async () => {
+  const write = vi.spyOn(console, "info").mockImplementation(() => {});
+  const push = withCallLog("/api/sync/push", (call) =>
+    handlePush(call, client),
+  );
+  const pull = withCallLog("/api/sync/pull", (call) =>
+    handlePull(call, client),
+  );
+  const title = "Rapport annuel";
+  const refused = {
+    id: newId(),
+    table: "todos",
+    rowId: newId(),
+    type: "update",
+    fields: { title },
+    baseVersion: 0,
+    knownVersion: 0,
+    actedAt: new Date().toISOString(),
+  };
+  await push(request({ ...emptyPush, mutations: [refused] }));
+  const answer = await pull(request(firstPull));
+  const { rows } = pullResponseSchema.parse(await answer.json());
+  const lines = write.mock.calls.map(([line]) => JSON.parse(String(line)));
+  write.mockRestore();
+  const call = {
+    level: "info",
+    status: 200,
+    ms: expect.any(Number),
+    device: expect.stringMatching(/^[0-9a-f]{8}$/),
+  };
+  expect(lines).toEqual([
+    {
+      ...call,
+      route: "/api/sync/push",
+      received: 1,
+      applied: 0,
+      conflicts: 0,
+      rejected: 1,
+    },
+    { ...call, route: "/api/sync/pull", rows: countRows(rows) },
+  ]);
 });

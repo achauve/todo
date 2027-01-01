@@ -15,8 +15,7 @@ import { after } from "next/server";
 
 import type { ClientBase } from "pg";
 
-import { inTransaction } from "@/db/bounded";
-import { getPool } from "@/db/pool";
+import { inTransaction, takeConnection } from "@/db/bounded";
 import {
   AUTH_ERRORS,
   CODE_ATTEMPTS,
@@ -33,7 +32,11 @@ import {
   refuseForeignRequest,
 } from "@/server/http";
 import { reportFailure } from "@/server/log";
-import { sendFailure } from "@/server/observability/failure-report";
+import { noteCall } from "@/server/observability/call-log";
+import {
+  sendFailure,
+  shortSessionId,
+} from "@/server/observability/failure-report";
 
 import {
   AuthConfigError,
@@ -122,7 +125,7 @@ export interface AuthRoutes {
 }
 
 const connectToPool = async (): Promise<AuthConnection> => {
-  const client = await getPool().connect();
+  const client = await takeConnection();
   return { client, release: () => client.release() };
 };
 
@@ -330,8 +333,10 @@ export function createAuthRoutes(options: AuthRoutesOptions = {}): AuthRoutes {
         return expired();
       }
       const token = newToken();
+      const id = randomUUID();
+      noteCall({ device: shortSessionId(id) });
       await createSession(db, {
-        id: randomUUID(),
+        id,
         accountId: account.id,
         tokenHash: hashToken(token),
         now: at,
@@ -389,9 +394,10 @@ export function createAuthRoutes(options: AuthRoutesOptions = {}): AuthRoutes {
     const token = readSessionToken(request);
     if (token === null) return done();
     return withConnection(ROUTES.signOut, async (connection) => {
-      await inTransaction(connection, (db) =>
+      const id = await inTransaction(connection, (db) =>
         revokeSession(db, hashToken(token), now()),
       );
+      if (id !== undefined) noteCall({ device: shortSessionId(id) });
       return done();
     });
   }

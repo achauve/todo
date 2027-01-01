@@ -1,5 +1,9 @@
-/** The offline queue, as the transport of Sentry leaves it. */
-import { OFFLINE_QUEUE_DB, OFFLINE_QUEUE_STORE } from "./identity";
+/** What stands for Sentry in the tests of the browser. */
+import {
+  OFFLINE_QUEUE_DB,
+  OFFLINE_QUEUE_STORE,
+  type Monitor,
+} from "./identity";
 
 const settled = <T>(request: IDBRequest<T>) =>
   new Promise<T>((resolve, reject) => {
@@ -7,6 +11,7 @@ const settled = <T>(request: IDBRequest<T>) =>
     request.onerror = () => reject(request.error);
   });
 
+/** The offline queue, as the transport of Sentry leaves it. */
 export async function seedQueue(count: number): Promise<IDBDatabase> {
   const request = indexedDB.open(OFFLINE_QUEUE_DB);
   request.onupgradeneeded = () =>
@@ -28,3 +33,15 @@ export const queueSize = (database: IDBDatabase): Promise<number> =>
       .objectStore(OFFLINE_QUEUE_STORE)
       .count(),
   );
+
+/** A Sentry that does nothing, but runs what it is asked to observe. */
+export const fakeMonitor = (changes: Partial<Monitor> = {}): Monitor => ({
+  identify: () => {},
+  forget: () => {},
+  report: () => {},
+  navigate: () => {},
+  gesture: () => {},
+  sync: (run) => run(),
+  inSync: (send) => send(),
+  ...changes,
+});
