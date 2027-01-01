@@ -202,7 +202,8 @@ function Panel({ item }: { item: PlacedTodo }) {
       tabIndex={-1}
       aria-label="Détail du todo"
       data-detail
-      className="z-12 bg-background pt-[env(safe-area-inset-top)] pb-[calc(6rem+env(safe-area-inset-bottom))] outline-none max-lg:fixed max-lg:inset-0 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:px-[env(safe-area-inset-left)] lg:sticky lg:top-0 lg:ml-auto lg:h-dvh lg:w-100 lg:flex-none lg:overflow-y-auto lg:border-l lg:border-border lg:pb-6"
+      // While the note is written on mobile, it covers the other fields.
+      className="z-12 flex flex-col bg-background pt-[env(safe-area-inset-top)] pb-[calc(0.75rem+env(safe-area-inset-bottom))] outline-none *:flex-none max-lg:fixed max-lg:inset-0 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:px-[env(safe-area-inset-left)] lg:sticky lg:top-0 lg:ml-auto lg:h-dvh lg:w-100 lg:flex-none lg:overflow-y-auto lg:border-l lg:border-border lg:pb-4 max-lg:[&:has(>[data-writing])>:not([data-writing])]:invisible"
     >
       <header className="flex items-center justify-between p-1 lg:min-h-14 lg:px-3 lg:py-0">
         <button
@@ -328,8 +329,10 @@ function Panel({ item }: { item: PlacedTodo }) {
       </ProjectMenu>
 
       <NoteField
+        title={todo.title}
         note={todo.note ?? ""}
         onSave={(note) => actions.change(todo, { note })}
+        onTask={(position, isDone) => actions.setTask(todo, position, isDone)}
       />
       <p className="px-4 text-[0.8125rem]/4.5 text-muted-foreground">
         {since === null ? null : `${since} ${dayOf(todo.statusAt, today)}. `}
