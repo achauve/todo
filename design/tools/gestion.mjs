@@ -1,18 +1,17 @@
 /* Détail d'un todo, projets et conflits (ticket #4). */
 import { DONE, LATE, PROJECTS, SPACES, TODAY, build, prio, priorityOptions, cols, confirm, emptyState, icon, list, plural, reportMenu, row, scrim, shape, shell, spacePicker } from "./commun.mjs";
+import { ALL, LONG, SHORT, noteField } from "./note.mjs";
 
 /* -------------------------------------------------------- Détail d'un todo */
 
 const REPORT = "Relire le compte rendu du comité";
-const NOTE = `<p>Vérifier les chiffres de la page 3 avant l'envoi.</p><p>Document : <a href="#">docs.example.com/comite-janvier</a></p><p>Karim a une question sur le total.</p>`;
 const LONG_TITLE = "Préparer la présentation des résultats du premier trimestre pour le comité de direction, avec les chiffres revus par Nadia";
-const LONG_NOTE = `<p>Plan proposé :</p><p>1. Rappel des objectifs<br>2. Résultats par équipe<br>3. Écarts et explications<br>4. Décisions attendues</p><p>Chiffres : <a href="#">docs.example.com/resultats/2027/premier-trimestre/version-de-travail-partagee</a></p><p>Modèle de l'an dernier : <a href="#">docs.example.com/modele</a></p><p>Penser à demander à Léa les photos de l'atelier, et à Karim la liste des questions posées pendant la dernière réunion.</p>`;
 
 const STATES = [["open", "À faire"], ["waiting", "En attente"], ["done", "Fait"]];
-function detail({ key, hidden, title = REPORT, space = "pro", project = "Budget 2027", plan = "mer. 13 janvier", late = true, due = "", priority = "", note = NOTE, editing = false, state = "open", noted = "lun. 4 janvier", over = "", message = "", undo = "detail", escape = "aujourdhui.html?vue=liste", menuOpen = "" }) {
+function detail({ key, hidden, title = REPORT, space = "pro", project = "Budget 2027", plan = "mer. 13 janvier", late = true, due = "", priority = "", note = SHORT, editing = false, write = "note", read = "detail", state = "open", noted = "lun. 4 janvier", over = "", message = "", undo = "detail", escape = "aujourdhui.html?vue=liste", menuOpen = "" }) {
   const field = (name, ic, label, value, to, tone = "") => `<button type="button" class="prop" ${to ? `data-aller="${to}"` : ""} aria-haspopup="menu" aria-expanded="${menuOpen === name}">${icon(ic)}<span class="prop__label">${label}</span><span class="prop__value ${value ? tone : "is-empty"}">${value || "Ajouter"}</span></button>`;
   const go = { open: "detail", waiting: "attente", done: "aujourdhui.html?vue=coche" };
-  const aside = `<section class="detail" aria-label="Détail du todo">
+  const aside = `<section class="detail${editing ? " detail--writing" : ""}" aria-label="Détail du todo">
     <header class="detail__top">
       <button type="button" class="btn btn--ghost only-mobile" data-aller="aujourdhui.html?vue=liste">${icon("arrow-left")}Aujourd'hui</button>
       <button type="button" class="iconbtn only-desktop" aria-label="Fermer le détail" data-aller="aujourdhui.html?vue=liste">${icon("x")}</button>
@@ -27,9 +26,7 @@ function detail({ key, hidden, title = REPORT, space = "pro", project = "Budget 
       <div class="prop">${icon("inbox")}<span class="prop__label">Espace</span>${spacePicker(space, space === "pro" ? { perso: "espace" } : { pro: "detail" })}</div>
       ${field("project", "folder", "Projet", project, "projet")}
     </div>
-    ${editing
-      ? `<label class="note"><span>Note</span><textarea class="input is-focus" rows="7">${note.replace(/<\/p><p>/g, "\n\n").replace(/<[^>]+>/g, "").replace("docs.", "https://docs.")}</textarea></label>`
-      : `<div class="note"><span>Note</span><div class="note__text" data-aller="note">${note || `<p class="is-empty">Ajouter une note</p>`}</div></div>`}
+    ${noteField({ note, editing, write, read, title })}
     <p class="detail__foot">${state === "waiting" ? "En attente depuis aujourd'hui. " : ""}Noté ${noted}.</p>
   </section>`;
   const draw = (t, isLate) => row(t, { late: isLate, cls: t.title === REPORT && title === REPORT ? "row--active" : "" });
@@ -56,8 +53,13 @@ const detailProjects = `${scrim("detail", "scrim--menu")}
   </div>`;
 const detailPage = build("Détail d'un todo", "detail.html", [
   { key: "detail", label: "Détail" },
-  { key: "simple", label: "Titre seul", title: "Répondre à Karim sur les horaires du support", project: "", plan: "jeu. 14 janvier", late: false, note: "", noted: "hier" },
-  { key: "note", label: "Note en cours d'écriture", editing: true, escape: "detail" },
+  { key: "simple", label: "Titre seul, note vide", title: "Répondre à Karim sur les horaires du support", project: "", plan: "jeu. 14 janvier", late: false, note: "", noted: "hier", write: "note-vide" },
+  { key: "note", label: "Note courte, en écriture", editing: true, escape: "detail" },
+  { key: "note-vide", label: "Note vide, en écriture", title: "Répondre à Karim sur les horaires du support", project: "", plan: "jeu. 14 janvier", late: false, note: "", noted: "hier", editing: true, read: "simple", escape: "simple" },
+  { key: "note-longue", label: "Note longue, lue", note: LONG, write: "note-longue-ecriture" },
+  { key: "note-longue-ecriture", label: "Note longue, en écriture", note: LONG, editing: true, read: "note-longue", escape: "note-longue" },
+  { key: "note-markdown", label: "Note avec tous les éléments mis en forme", note: ALL, write: "note-markdown-ecriture" },
+  { key: "note-markdown-ecriture", label: "La même note, en écriture", note: ALL, editing: true, read: "note-markdown", escape: "note-markdown" },
   { key: "date", label: "Changer la date", menuOpen: "plan", escape: "detail", over: reportMenu("Prévu le", REPORT, "13rem", "detail").replaceAll('data-aller="liste"', 'data-aller="detail"').replace("sheet--menu", "sheet--menu sheet--detail") },
   { key: "priorite", label: "Choisir la priorité", menuOpen: "priority", escape: "detail", over: detailPriority("") },
   { key: "priorite-p0", label: "Priorité P0", priority: "P0", skip: true },
@@ -67,7 +69,8 @@ const detailPage = build("Détail d'un todo", "detail.html", [
   { key: "projet", label: "Changer le projet", menuOpen: "project", escape: "detail", over: detailProjects },
   { key: "espace", label: "Espace changé", space: "perso", project: "", message: "Passé en Perso et sorti de Budget 2027" },
   { key: "attente", label: "Mis en attente", state: "waiting", late: false, message: "Mis en attente, à retrouver dans En attente" },
-  { key: "long", label: "Contenu long", title: LONG_TITLE, project: "Refonte du site", plan: "lun. 18 janvier", late: false, due: "ven. 29 janvier", priority: "P0", note: LONG_NOTE, noted: "le 12 décembre 2026" },
+  { key: "long", label: "Contenu long", title: LONG_TITLE, project: "Refonte du site", plan: "lun. 18 janvier", late: false, due: "ven. 29 janvier", priority: "P0", note: LONG, noted: "le 12 décembre 2026", write: "long-ecriture" },
+  { key: "long-ecriture", label: "Contenu long, note en écriture", title: LONG_TITLE, project: "Refonte du site", plan: "lun. 18 janvier", late: false, due: "ven. 29 janvier", priority: "P0", note: LONG, noted: "le 12 décembre 2026", editing: true, read: "long", escape: "long", skip: true },
   { key: "supprime", label: "Supprimé", deleted: true },
 ], (v) => (v.deleted
   ? shell({

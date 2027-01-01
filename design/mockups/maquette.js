@@ -7,6 +7,7 @@
  * la page affiche son premier écran en thème clair.
  *
  *   data-ecran="cle"          un écran complet, un seul visible à la fois
+ *   data-bascule              au clic, coche ou décoche une case de la note
  *   data-aller="cle"          au clic, ouvre cet écran (ou « page.html?vue=cle »)
  */
 (function () {
@@ -46,17 +47,22 @@
     params.set("vue", target);
     try { history.replaceState(null, "", "?" + params); } catch { /* refusé en file:// par certains navigateurs */ }
     apply();
+    each("[data-ecran]:not([hidden]) textarea", function (el) { el.focus(); }); // prêt à écrire
   }
 
   document.addEventListener("click", function (e) {
+    var box = e.target.closest("[data-bascule]");
+    if (box) return box.setAttribute("aria-checked", String(box.getAttribute("aria-checked") !== "true"));
     var el = e.target.closest("[data-aller]");
-    if (!el) return;
+    var link = e.target.closest(".md a");
+    if (link) return e.preventDefault(); // adresses fictives
+    if (!el || (el.matches(".md") && String(getSelection()))) return;
     e.preventDefault();
     go(el.dataset.aller);
   });
   // Échap ferme le panneau ouvert, N ouvre la saisie : les deux raccourcis de ces maquettes.
   document.addEventListener("keydown", function (e) {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || (e.key !== "Escape" && e.target.matches("textarea"))) return;
     var open = document.querySelector("[data-ecran]:not([hidden])");
     var target = open && (e.key === "Escape" ? open.dataset.echap : e.key === "n" ? open.dataset.nouveau : null);
     if (target) go(target);
