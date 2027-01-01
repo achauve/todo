@@ -23,7 +23,8 @@ import {
   readJson,
   refuseForeignRequest,
 } from "@/server/http";
-import { logFailure } from "@/server/log";
+import { reportFailure } from "@/server/log";
+import { shortSessionId } from "@/server/observability/failure-report";
 
 import { readChanges } from "./pull";
 import { processPush } from "./push";
@@ -47,12 +48,17 @@ async function handle<Body>(
   run: (db: Db, body: Body) => Promise<object>,
   db?: Db,
 ): Promise<Response> {
+  const route = `/api/sync/${step}`;
+  let device: string;
   try {
-    await requireSession(request, { counts: step, db });
+    const session = await requireSession(request, { counts: step, db });
+    device = shortSessionId(session.id);
   } catch (error) {
     const refusal = refusedSession(error);
     if (refusal !== null) return refusal;
-    logFailure(`Sync ${step}: the session cannot be checked`, error);
+    reportFailure(`Sync ${step}: the session cannot be checked`, error, {
+      route,
+    });
     return answer(503, { error: SYNC_ERRORS.unavailable });
   }
   const foreign = refuseForeignRequest(request);
@@ -87,7 +93,7 @@ async function handle<Body>(
     const cookie = renewedSessionCookie(request);
     return answer(200, result, cookie === null ? {} : { "Set-Cookie": cookie });
   } catch (error) {
-    logFailure(`Sync ${step}: the request failed`, error);
+    reportFailure(`Sync ${step}: the request failed`, error, { route, device });
     return answer(500, { error: SYNC_ERRORS.unavailable });
   }
 }

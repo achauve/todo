@@ -12,7 +12,9 @@ allowBuilds:
   unrs-resolver: false
 
 # @serwist/build, which lists the files of the service worker during the build,
-# asks for glob 14: two advisories are open on it, and no 14.x version is fixed.
-# Remove this once @serwist/build accepts a fixed glob by itself.
+# and the build plugin of Sentry, which lists the source maps, ask for glob 14:
+# two advisories are open on it, and no 14.x version is fixed. Remove each line
+# once its package accepts a fixed glob by itself.
 overrides:
+  "@sentry/bundler-plugins>glob": ^15.0.14
   "@serwist/build>glob": ^15.0.14
