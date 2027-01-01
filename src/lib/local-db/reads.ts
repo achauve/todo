@@ -195,6 +195,12 @@ export interface ListedProject {
   openCount: number;
 }
 
+const names = new Intl.Collator("fr", { numeric: true });
+
+/** The order of the projects: « Projet 2 » comes before « Projet 10 ». */
+export const byName = (a: Project, b: Project): number =>
+  names.compare(a.name, b.name);
+
 /** Every project by name, archived ones included. */
 export async function readProjectList(db: LocalDb): Promise<ListedProject[]> {
   return db.transaction("r", db.todos, db.projects, async () => {
@@ -210,7 +216,7 @@ export async function readProjectList(db: LocalDb): Promise<ListedProject[]> {
       });
     return projects
       .filter(isListed)
-      .sort((a, b) => a.name.localeCompare(b.name, "fr"))
+      .sort(byName)
       .map((project) => ({ project, openCount: counts.get(project.id) ?? 0 }));
   });
 }

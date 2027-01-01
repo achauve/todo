@@ -89,15 +89,17 @@ describe("signing in", () => {
     [
       { status: 400, body: { error: "invalid_code", attemptsLeft: 1 } },
       "Code incorrect. Il vous reste 1 essai.",
+      true,
     ],
-    [{ status: 410, body: { error: "expired" } }, /n'est plus valable/],
+    [{ status: 410, body: { error: "expired" } }, /n'est plus valable/, true],
     [
       { status: 429, body: { error: "too_many_requests", retryAfter: 150 } },
       /Réessayez dans 3 min/,
+      false,
     ],
-    [{ status: 503, body: { error: "unavailable" } }, /impossible/],
-    ["offline" as const, /impossible/],
-  ])("says why a code did not work: %j", async (answer, text) => {
+    [{ status: 503, body: { error: "unavailable" } }, /impossible/, false],
+    ["offline" as const, /impossible/, false],
+  ])("says why a code did not work: %j", async (answer, text, isRefused) => {
     mockRoutes({ request: [requested()], verify: [answer] });
     render(<SignInScreen />);
     await askForCode();
@@ -108,6 +110,9 @@ describe("signing in", () => {
     // The next key replaces it.
     expect(field).toHaveFocus();
     expect(field.selectionEnd! - field.selectionStart!).toBe(6);
+    // Refused, the same code is not sent again.
+    const button = screen.getByRole("button", { name: "Se connecter" });
+    expect(button).toHaveProperty("disabled", isRefused);
     expect((await readDeviceState(db)).lock).toBe("neverSignedIn");
   });
 

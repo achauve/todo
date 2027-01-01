@@ -57,6 +57,12 @@ test("creates, fills, moves, archives and deletes a project without network", as
   await expect(title).toHaveText("Projets");
   await expect(page.getByText("Vacances est archivé")).toBeVisible();
   await page.getByRole("button", { name: /^Archivés/ }).click();
+  const archived = page
+    .getByRole("region", { name: "Archivés" })
+    .getByRole("link", { name: /^Vacances/ });
+  if (isMobile) {
+    expect((await archived.boundingBox())!.height).toBeGreaterThanOrEqual(43.9);
+  }
   await page.getByRole("button", { name: "Désarchiver Vacances" }).click();
 
   // Not its link among the archived ones, which is still there for a moment.

@@ -6,6 +6,7 @@ import type { Todo } from "@/lib/model/schema";
 
 import { createLocalDb, type LocalDb } from "./db";
 import {
+  byName,
   readCounted,
   readDay,
   readInbox,
@@ -193,4 +194,14 @@ it("reads a project with its todos in every state, and counts the open ones", as
     ["Ancien", 0],
     ["Travaux", 1],
   ]);
+});
+
+it("puts « Projet 2 » before « Projet 10 »", () => {
+  const names = ["Projet 10", "Été", "Projet 2", "Zoo"];
+  expect(
+    names
+      .map((name) => sampleProject({ name }))
+      .sort(byName)
+      .map(({ name }) => name),
+  ).toEqual(["Été", "Projet 2", "Projet 10", "Zoo"]);
 });

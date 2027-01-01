@@ -252,7 +252,12 @@ export function CaptureForm({
         </button>
       </div>
 
-      <div className={cn(PICKS, wraps(read.dueOn))}>
+      <div
+        className={cn(
+          PICKS,
+          read.project === null ? wraps(read.dueOn) : "flex-wrap",
+        )}
+      >
         <fieldset className="flex flex-none rounded-lg bg-secondary p-px">
           <legend className="sr-only">Espace</legend>
           {SPACES.map((space) => (
@@ -273,20 +278,17 @@ export function CaptureForm({
             </label>
           ))}
         </fieldset>
-        <button
-          type="button"
-          aria-label={
-            read.project === null ? "Projet" : `Projet : ${read.project.name}`
-          }
-          aria-expanded={picker === "project"}
-          onClick={() => toggle("project")}
-          className={PICK}
-        >
-          {read.project === null ? (
+        {read.project === null ? (
+          <button
+            type="button"
+            aria-expanded={picker === "project"}
+            onClick={() => toggle("project")}
+            className={PICK}
+          >
             <Folder aria-hidden="true" className="size-4 flex-none" />
-          ) : null}
-          <span className="truncate">{read.project?.name ?? "Projet"}</span>
-        </button>
+            Projet
+          </button>
+        ) : null}
         <button
           type="button"
           aria-label={
@@ -304,6 +306,22 @@ export function CaptureForm({
             ? "Échéance"
             : formatDay(read.dueOn, today, "compact")}
         </button>
+        {read.project === null ? null : (
+          // On its own line on mobile, where its name is never cut.
+          <button
+            type="button"
+            aria-label={`Projet : ${read.project.name}`}
+            aria-expanded={picker === "project"}
+            onClick={() => toggle("project")}
+            className={cn(
+              PICK,
+              "basis-full justify-start px-3 py-1.5 text-left whitespace-normal lg:flex-initial lg:py-0.5",
+            )}
+          >
+            <Folder aria-hidden="true" className="size-4 flex-none" />
+            <span className="min-w-0 wrap-anywhere">{read.project.name}</span>
+          </button>
+        )}
       </div>
 
       {picker === null ? null : (

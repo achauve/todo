@@ -67,3 +67,16 @@ test("follows the light or dark theme of the system", async ({ page }) => {
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
   expect(await colors()).toEqual(["rgb(17, 19, 21)", "rgb(236, 238, 240)"]);
 });
+
+test("leads back to the application from an unknown address", async ({
+  page,
+}) => {
+  await openSignedIn(page);
+  const response = await page.goto("/nulle-part");
+  expect(response?.status()).toBe(404);
+  await expect(page).toHaveTitle(/^Page introuvable/);
+  await page.getByRole("link", { name: "Aller à Aujourd’hui" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    /Aujourd’hui/,
+  );
+});
