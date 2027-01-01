@@ -101,14 +101,16 @@ function ConflictList() {
             Deux appareils ont modifié la même chose sans se voir. Rien n’a été
             écrasé : choisissez quoi garder, quand vous voulez.
           </p>
-          {conflicts.map((conflict) => (
-            <ConflictSection
-              key={keyOf(conflict)}
-              conflict={conflict}
-              today={today}
-              choose={choose}
-            />
-          ))}
+          <div className="huge:grid huge:grid-cols-[repeat(auto-fill,minmax(44rem,1fr))] huge:items-start huge:gap-x-10 huge:gap-y-4">
+            {conflicts.map((conflict) => (
+              <ConflictSection
+                key={keyOf(conflict)}
+                conflict={conflict}
+                today={today}
+                choose={choose}
+              />
+            ))}
+          </div>
         </>
       )}
     </div>

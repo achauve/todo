@@ -113,7 +113,7 @@ Il n'y a pas de seuil à 1920 px : les valeurs de cette largeur, plus bas, vienn
 
 **Textes.** À partir de 1440 px, le titre d'un todo et l'extrait d'une note trouvée passent à la ligne après 768 px (`48rem`). Le texte d'un écran vide s'arrête à 512 px (`32rem`), à toutes les largeurs.
 
-**Menu d'une ligne ou d'un projet.** Accroché à 24 px du bord droit de l'écran ; à 16 px dans le détail.
+**Menu d'une ligne ou d'un projet.** Aligné sur le bord droit de la liste, au même endroit pour toutes les lignes : à 24 px du bord droit de l'écran quand le détail est fermé. Dans le détail, à 16 px du bord. À côté du détail, `R` ouvre le menu d'une ligne à partir de 1800 px, là où son bouton est visible.
 
 Les écrans qui ne sont pas des listes de todos passent en colonnes :
 
@@ -125,6 +125,8 @@ Les écrans qui ne sont pas des listes de todos passent en colonnes :
 | Écran vide | Bloc de 576 px (`36rem`) centré dans la largeur, à 18 % de la hauteur de l'écran sous l'en-tête, texte aligné à gauche | Pareil |
 
 - Projets et Réglages : colonnes de même largeur, 768 px (`48rem`) au plus. « Nouveau projet » reste seul sur sa ligne, au-dessus.
+- Projets, avec le filtre Pro ou Perso : Archivés prend la colonne libre, à côté du seul espace affiché.
+- Réglages : « Installer l'application », quand elle est proposée, reste au-dessus de Compte. Le numéro de version reste en dernier dans la première colonne.
 - 40 px (`2.5rem`) entre deux colonnes. Les deux versions d'un conflit font 832 px (`52rem`) au plus ensemble, à toutes les largeurs.
 - L'ordre du code et du clavier ne change pas : Compte, Appareils connectés, Clavier.
 - La connexion, la saisie rapide et les boîtes de dialogue gardent leur largeur et restent centrées.

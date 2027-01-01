@@ -170,7 +170,10 @@ function ConnectedDevices({ signInId }: { signInId: string }) {
   }
 
   return (
-    <SettingsSection title="Appareils connectés">
+    <SettingsSection
+      title="Appareils connectés"
+      className="wide:col-start-2 wide:row-span-4 wide:row-start-1"
+    >
       {devices === "loading" ? (
         <p role="status" className={NOTE}>
           Chargement de vos appareils…

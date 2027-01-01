@@ -72,7 +72,7 @@ export function SearchScreen() {
         <h1 className="text-xl font-bold tracking-tight max-lg:sr-only lg:mr-4">
           Recherche
         </h1>
-        <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-md border border-input pl-3 text-muted-foreground focus-within:border-ring focus-within:ring-1 focus-within:ring-ring lg:h-8.5 lg:max-w-120">
+        <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-md border border-input pl-3 text-muted-foreground focus-within:border-ring focus-within:ring-1 focus-within:ring-ring lg:h-8.5 lg:max-w-120 wide:max-w-none">
           <Search
             aria-hidden="true"
             className="size-4 flex-none stroke-[1.75]"

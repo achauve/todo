@@ -9,11 +9,13 @@ export function SettingsScreen() {
   return (
     <>
       <PageHeader title={SETTINGS.label} hasFilter={false} />
-      <div className="grid max-w-2xl gap-6 px-4 py-2 lg:px-0">
+      {/* On a large screen, what is not in the first column spans its rows, the
+          last one taking what is left. */}
+      <div className="grid max-w-2xl gap-6 px-4 py-2 lg:px-0 wide:max-w-none wide:grid-cols-[repeat(2,minmax(0,48rem))] wide:grid-rows-[auto_auto_auto_1fr] wide:items-start wide:gap-x-10 huge:grid-cols-[repeat(3,minmax(0,48rem))]">
         <InstallSection />
         <AccountSection />
         <ShortcutsSection />
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground wide:col-start-1">
           Version {APP_VERSION}
           {APP_COMMIT === null ? null : ` (${APP_COMMIT})`}
         </p>

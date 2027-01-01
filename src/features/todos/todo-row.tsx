@@ -21,7 +21,7 @@ import { shortcutKey } from "@/lib/shortcuts";
 import type { TextRange } from "@/lib/text-search";
 import { cn } from "@/lib/utils";
 
-import { isTodoOpen, openTodo, useOpenTodoId } from "./open-todo";
+import { openTodo, useOpenTodoId } from "./open-todo";
 import { nextWeekOf, tomorrowOf } from "./postpone";
 import { PostponeMenu } from "./postpone-menu";
 import { PriorityMark } from "./priority-mark";
@@ -29,11 +29,17 @@ import { INERT, useRowClick } from "./use-row-click";
 import { useSwipeLeft } from "./use-swipe-left";
 import type { TodoActions } from "./use-todo-actions";
 
-/** The columns on desktop, shared with their headings. */
+/**
+ * The columns on desktop, shared with their headings. Past 1280 px, they grow
+ * with the title, to leave no single gap to cross up to the due date.
+ */
 export const COLUMNS =
-  "lg:grid lg:grid-cols-[1.75rem_minmax(0,1fr)_10rem_6rem_6.5rem_7rem] lg:items-center lg:group-has-data-detail/shell:grid-cols-[1.75rem_minmax(0,1fr)_0_0_6rem_0]";
-/** Next to the detail, the list keeps the title and the due date only. */
-export const WITHOUT_DETAIL = "lg:group-has-data-detail/shell:hidden";
+  "lg:grid lg:grid-cols-[1.75rem_minmax(0,1fr)_max(10rem,40%-15rem)_max(6rem,16%-4rem)_max(6.5rem,16%-3.5rem)_7rem] lg:items-center lg:max-huge:group-has-data-detail/shell:grid-cols-[1.75rem_minmax(0,1fr)_0_0_6rem_0]";
+/**
+ * Next to the detail, the list keeps the title and the due date only, up to
+ * the screens that have room for both.
+ */
+export const WITHOUT_DETAIL = "lg:max-huge:group-has-data-detail/shell:hidden";
 
 const SPACE_NAMES: Record<Space, string> = { pro: "Pro", perso: "Perso" };
 
@@ -420,13 +426,17 @@ export function TodoRow({
   const setDone = (next: boolean) =>
     isHistory && !next ? actions.resume(item) : actions.setDone(todo, next);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const buttons = useRef<HTMLDivElement>(null);
   const canPostpone = !isDone && menu !== null;
+  /** Next to the detail, a row may have no button to hang the menu to. */
+  const isMenuShown = () =>
+    buttons.current !== null &&
+    getComputedStyle(buttons.current).display !== "none";
   const onShortcut = (key: string | null): boolean => {
     if (key === "c") setDone(!isDone);
     else if (key === "d" && canPostpone) toTomorrow();
     else if (key === "s" && canPostpone) postpone(nextWeekOf(today));
-    // Next to the detail, the row has no button to hang the menu to.
-    else if (key === "r" && canPostpone && !isTodoOpen())
+    else if (key === "r" && canPostpone && isMenuShown())
       menuButton.current?.click();
     else if (key === "w" && !isDone)
       if (todo.status === "waiting") actions.resume(item);
@@ -469,7 +479,7 @@ export function TodoRow({
           onClick={() => openTodo(todo.id)}
           className={cn(
             // The whole width opens, down to the details under the title.
-            "-my-2.75 block w-full cursor-pointer py-2.75 text-left wrap-anywhere lg:col-start-2 lg:row-start-1 lg:my-0 lg:py-2 lg:pr-4",
+            "-my-2.75 block w-full cursor-pointer py-2.75 text-left wrap-anywhere lg:col-start-2 lg:row-start-1 lg:my-0 lg:py-2 lg:pr-4 wide:pr-[max(1rem,100%-48rem)]",
             isDone && !isHistory && "text-muted-foreground line-through",
           )}
         >
@@ -501,13 +511,14 @@ export function TodoRow({
           mark={mark?.(item)}
         />
         {text?.excerpt ? (
-          <p className="mt-0.5 text-sm/5 wrap-anywhere text-muted-foreground lg:col-[2/-1] lg:-mt-1.5 lg:mb-2 lg:text-[0.8125rem]/4.5">
+          <p className="mt-0.5 text-sm/5 wrap-anywhere text-muted-foreground lg:col-[2/-1] lg:-mt-1.5 lg:mb-2 lg:text-[0.8125rem]/4.5 wide:max-w-3xl">
             <MarkedText {...text.excerpt} />
           </p>
         ) : null}
       </div>
       {isDone ? null : (
         <div
+          ref={buttons}
           className={cn(
             "flex justify-end lg:col-start-6 lg:row-start-1",
             WITHOUT_DETAIL,

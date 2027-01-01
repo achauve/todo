@@ -137,6 +137,14 @@
   --elevation: 0 0 0 1px rgb(255 255 255 / 0.1), 0 12px 32px rgb(0 0 0 / 0.5);
 }
 
+/* The large screens, beyond the `lg` of desktop: see design/README.md. */
+@theme {
+  /* 1440 px: the screens that are not lists of todos go in two columns. */
+  --breakpoint-wide: 90rem;
+  /* 1800 px: in three, and a list keeps all its columns next to the detail. */
+  --breakpoint-huge: 112.5rem;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
