@@ -56,3 +56,22 @@ it("shows a done todo only while it was just ticked", () => {
   expect(read([done])).toEqual([]);
   expect(read([done], [done.todo.id])).toEqual([["Cette semaine", "Fait"]]);
 });
+
+it("puts the priorities first in each week, a todo just ticked included", () => {
+  const ticked = noted("P1 ticked", 12, { priority: "P1", status: "done" });
+  expect(
+    read(
+      [
+        noted("last noted", 14),
+        noted("P2", 13, { priority: "P2" }),
+        ticked,
+        noted("P1", 13, { priority: "P1" }),
+        noted("P0 of last week", 5, { priority: "P0" }),
+      ],
+      [ticked.todo.id],
+    ),
+  ).toEqual([
+    ["Cette semaine", "P1", "P1 ticked", "P2", "last noted"],
+    ["La semaine dernière", "P0 of last week"],
+  ]);
+});

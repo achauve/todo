@@ -88,6 +88,7 @@ export const TABLES = {
       },
       plannedOn: { type: "date", nullable: true, indexed: true },
       dueOn: { type: "date", nullable: true, indexed: true },
+      priority: { type: "text", nullable: true },
       status: {
         type: "text",
         nullable: false,

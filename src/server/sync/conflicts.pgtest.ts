@@ -77,6 +77,7 @@ describe("edit against edit", () => {
     ["note", { note: "Une" }, { note: "Deux" }],
     ["plannedOn", { plannedOn: "2027-01-05" }, { plannedOn: "2027-01-06" }],
     ["dueOn", { dueOn: "2027-01-05" }, { dueOn: null }],
+    ["priority", { priority: "P0" }, { priority: "P2" }],
   ])("duplicates a %s changed on both sides", async (_, first, second) => {
     const id = await sharedTodo({ dueOn: "2027-01-10" });
     phone.edit(id, first);

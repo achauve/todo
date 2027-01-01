@@ -56,3 +56,32 @@ it("keeps in its place, without counting it, a todo just ticked", () => {
   expect(titles(groups.done)).toEqual(["done"]);
   expect(countOpen(groups.today)).toBe(1);
 });
+
+it("puts the priorities first in each group, a todo just ticked included", () => {
+  const ticked = item("P1 ticked", {
+    plannedOn: TODAY,
+    priority: "P1",
+    status: "done",
+  });
+  const { late, today } = groupDay(
+    [
+      item("late", { plannedOn: "2027-01-11" }),
+      item("late P2", { plannedOn: "2027-01-13", priority: "P2" }),
+      item("due today", { dueOn: TODAY }),
+      item("P2", { plannedOn: TODAY, priority: "P2" }),
+      ticked,
+      item("P1 due today", { dueOn: TODAY, priority: "P1" }),
+      item("P0", { plannedOn: TODAY, priority: "P0" }),
+    ],
+    TODAY,
+    new Set([ticked.todo.id]),
+  );
+  expect(titles(late)).toEqual(["late P2", "late"]);
+  expect(titles(today)).toEqual([
+    "P0",
+    "P1 due today",
+    "P1 ticked",
+    "P2",
+    "due today",
+  ]);
+});

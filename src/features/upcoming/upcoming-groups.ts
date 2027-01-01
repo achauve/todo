@@ -1,3 +1,4 @@
+import { byPriority } from "@/features/todos/by-priority";
 import { addDays } from "@/lib/dates/civil-date";
 import { formatDay, formatMonth } from "@/lib/dates/format";
 import type { PlacedTodo } from "@/lib/local-db/reads";
@@ -29,7 +30,8 @@ function titleOf(key: string, isDay: boolean, today: CivilDate): string {
 
 /**
  * The groups of « À venir ». A todo is at the day it is planned, and recalled
- * at the day it is due; a month holds it only once. A done todo shows only
+ * at the day it is due; a month holds it only once. Each group is by priority,
+ * then by date. A done todo shows only
  * while it is in `heldIds`: just ticked, it keeps its place.
  */
 export function groupUpcoming(
@@ -67,5 +69,8 @@ export function groupUpcoming(
     }
     if (!group.items.includes(item)) group.items.push(item);
   }
-  return [...groups.values()];
+  return [...groups.values()].map((group) => ({
+    ...group,
+    items: byPriority(group.items),
+  }));
 }

@@ -5,7 +5,13 @@
  * Reading stays on the screens (`useLiveQuery`, `liveQuery`).
  */
 import type { CivilDate } from "@/lib/model/civil-date";
-import type { Project, Space, Todo, TodoStatus } from "@/lib/model/schema";
+import type {
+  Priority,
+  Project,
+  Space,
+  Todo,
+  TodoStatus,
+} from "@/lib/model/schema";
 
 import type { LocalDb } from "./db";
 import { write, type WriteOptions } from "./write";
@@ -28,6 +34,7 @@ export interface NewTodo {
   note?: string | null;
   plannedOn?: CivilDate | null;
   dueOn?: CivilDate | null;
+  priority?: Priority | null;
 }
 
 /**
@@ -36,7 +43,14 @@ export interface NewTodo {
  */
 export function createTodo(
   db: LocalDb,
-  { title, place, note = null, plannedOn = null, dueOn = null }: NewTodo,
+  {
+    title,
+    place,
+    note = null,
+    plannedOn = null,
+    dueOn = null,
+    priority = null,
+  }: NewTodo,
   { id, ...options }: WriteOptions & { id?: string } = {},
 ): Promise<string> {
   return write(
@@ -51,6 +65,7 @@ export function createTodo(
           ...placeColumns(place),
           plannedOn,
           dueOn,
+          priority,
           status: "open",
           notedAt: tx.now,
         },

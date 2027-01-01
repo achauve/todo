@@ -5,6 +5,7 @@
 import { newId } from "./ids";
 import {
   CONFLICT_KINDS,
+  PRIORITIES,
   SPACES,
   TODO_STATUSES,
   newRowDefaults,
@@ -36,6 +37,7 @@ export function sampleTodo(changes: Partial<Todo> = {}): Todo {
     projectId: null,
     plannedOn: null,
     dueOn: null,
+    priority: null,
     status: "open",
     statusAt: NOW,
     notedAt: NOW,
@@ -136,6 +138,10 @@ export const CASES: Case[] = [
     valid("todos", `the status "${status}"`, { status }),
   ),
   invalid("todos", "an unknown status", { status: "cancelled" }),
+  ...PRIORITIES.map((priority) =>
+    valid("todos", `the priority "${priority}"`, { priority }),
+  ),
+  invalid("todos", "an unknown priority", { priority: "P3" }),
   invalid("todos", "no time of status", { statusAt: null }),
   valid("todos", "both days, the due one first", {
     plannedOn: "2027-01-05",
