@@ -130,6 +130,27 @@ it("changes both dates", async () => {
   await waitFor(async () => expect((await stored(todo))?.dueOn).toBeNull());
 });
 
+it("gives a priority, changes it and takes it off", async () => {
+  const todo = await show();
+  const priority = async () => (await stored(todo))?.priority;
+  await press(/^Priorité.*Ajouter$/);
+  expect(
+    await screen.findByRole("menuitemradio", { name: "Sans priorité" }),
+  ).toBeChecked();
+  await choose("menuitemradio", "P1 Après les P0");
+  expect(await screen.findByText("Priorité P1")).toBeVisible();
+  expect(await priority()).toBe("P1");
+  await press(/^Priorité.*P1$/);
+  await choose("menuitemradio", "P0 En premier");
+  await waitFor(async () => expect(await priority()).toBe("P0"));
+  await press(/^Priorité.*P0$/);
+  await choose("menuitemradio", "Sans priorité");
+  expect(await screen.findByText("Priorité retirée")).toBeVisible();
+  expect(await priority()).toBeNull();
+  await press("Annuler");
+  await waitFor(async () => expect(await priority()).toBe("P0"));
+});
+
 it("leaves its project for the other space, and comes back", async () => {
   const project = sampleProject({ name: "Budget", space: "pro" });
   const todo = await show({ space: null, projectId: project.id }, [project]);

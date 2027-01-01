@@ -15,7 +15,13 @@ import {
 import type { PlacedTodo } from "@/lib/local-db/reads";
 import { formatDay } from "@/lib/dates/format";
 import type { CivilDate } from "@/lib/model/civil-date";
-import type { Project, Space, Todo, TodoStatus } from "@/lib/model/schema";
+import type {
+  Priority,
+  Project,
+  Space,
+  Todo,
+  TodoStatus,
+} from "@/lib/model/schema";
 
 import { postponedText } from "./postpone";
 import { screenOf } from "./screen-of";
@@ -29,6 +35,8 @@ export interface TodoActions {
   postpone: (todos: readonly Todo[], date: CivilDate | null) => void;
   /** Changes the due date. `null` removes it. */
   setDue: (todo: Todo, date: CivilDate | null) => void;
+  /** `null` removes it. */
+  setPriority: (todo: Todo, priority: Priority | null) => void;
   /** The todo takes the space of its project, and keeps it without one. */
   moveToProject: (item: PlacedTodo, project: Project | null) => void;
   /** Out of its project, which is in the other space. */
@@ -122,6 +130,16 @@ export function useTodoActions(today: CivilDate): TodoActions {
                 ? "Échéance retirée"
                 : `Échéance ${formatDay(date, today)}`,
             undo: () => updateTodo(db, todo.id, { dueOn: todo.dueOn }),
+          });
+        }),
+      setPriority: (todo, priority) =>
+        run(async () => {
+          const db = getLocalDb();
+          if (!(await updateTodo(db, todo.id, { priority }))) return;
+          showUndo({
+            text:
+              priority === null ? "Priorité retirée" : `Priorité ${priority}`,
+            undo: () => updateTodo(db, todo.id, { priority: todo.priority }),
           });
         }),
       moveToProject: (item, project) => {

@@ -2,13 +2,13 @@
 
 import type { RefObject } from "react";
 
-import type { DateMatch } from "@/lib/dates/parse-title-dates";
+import type { TitleMatch } from "./parse-title";
 
 const TEXT =
   "col-start-1 row-start-1 min-w-0 py-2.75 text-[1.0625rem]/5.5 break-words whitespace-pre-wrap lg:py-2.25";
 
 /**
- * The title, where the dates read are highlighted. A text field cannot mark a
+ * The title, where the words read are highlighted. A text field cannot mark a
  * part of its text: the same text lies behind it, unseen, and carries the
  * marks. It also gives the field its height, line after line.
  */
@@ -20,7 +20,7 @@ export function TitleField({
   field,
 }: {
   value: string;
-  matches: readonly DateMatch[];
+  matches: readonly TitleMatch[];
   onChange: (value: string) => void;
   onSubmit: () => void;
   field: RefObject<HTMLTextAreaElement | null>;
@@ -61,7 +61,7 @@ export function TitleField({
   );
 }
 
-function highlighted(value: string, matches: readonly DateMatch[]) {
+function highlighted(value: string, matches: readonly TitleMatch[]) {
   let from = 0;
   const parts = matches.map(({ start, end }) => {
     const before = value.slice(from, start);

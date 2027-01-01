@@ -43,3 +43,18 @@ it("puts the priorities first in each group, a todo just ticked included", () =>
   ]);
   expect(titles(waiting)).toEqual(["on hold P2", "on hold first"]);
 });
+
+it("keeps the done ones by date, whatever their priority", () => {
+  const { done } = groupProject(
+    [
+      item("first, P0", {
+        status: "done",
+        statusAt: "2027-01-01T08:00:00.000Z",
+        priority: "P0",
+      }),
+      item("last", { status: "done", statusAt: "2027-01-02T08:00:00.000Z" }),
+    ],
+    new Set(),
+  );
+  expect(titles(done)).toEqual(["last", "first, P0"]);
+});

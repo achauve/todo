@@ -330,7 +330,7 @@ const ARTICLES: [part: RegExp, article: string][] = [
 /** Between two dates: a range or a choice. */
 const LINKED = /^ *(?:et|ou|puis|au|a|[-–—→]) *$/;
 
-const QUOTED = /«[^»]*»|“[^”]*”|"[^"]*"/g;
+export const QUOTED = /«[^»]*»|“[^”]*”|"[^"]*"/g;
 
 /**
  * Lower case, without accents, with plain spaces, apostrophes and hyphens.
@@ -436,7 +436,10 @@ function withArticle(rest: string): string {
 }
 
 /** The text without these parts, and without the punctuation they leave. */
-function cleanTitle(text: string, matches: readonly DateMatch[]): string {
+export function cleanTitle(
+  text: string,
+  matches: readonly Pick<DateMatch, "start" | "end">[],
+): string {
   let title = text;
   for (const { start, end } of matches.toReversed()) {
     const before = title.slice(0, start).trimEnd();
@@ -449,8 +452,9 @@ function cleanTitle(text: string, matches: readonly DateMatch[]): string {
     ) {
       title = before.slice(0, -1).trimEnd() + after.slice(1);
     } else if (before === "") {
-      // "Demain, appeler Paul": the capital of the sentence moves on.
-      const capital = /^\p{Lu}/u.test(title.slice(start));
+      // "Demain, appeler Paul": the capital of the sentence moves on,
+      // not the one of "P1".
+      const capital = /^\p{Lu}(?!\d)/u.test(title.slice(start));
       title = rest.replace(/^[,;:.–—-]\s*/, "");
       if (capital) title = title.replace(/^\p{L}/u, (c) => c.toUpperCase());
     } else if (rest === "" || /^[,;:.–—-]/.test(rest)) {

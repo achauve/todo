@@ -85,3 +85,18 @@ it("puts the priorities first in each group, a todo just ticked included", () =>
     "due today",
   ]);
 });
+
+it("keeps the done ones by date, whatever their priority", () => {
+  const done = (title: string, hour: string, changes: Partial<Todo> = {}) =>
+    item(title, {
+      status: "done",
+      statusAt: `2027-01-14T${hour}:00:00.000Z`,
+      ...changes,
+    });
+  const groups = groupDay(
+    [done("first, P0", "08", { priority: "P0" }), done("last", "10")],
+    TODAY,
+    NOBODY,
+  );
+  expect(titles(groups.done)).toEqual(["last", "first, P0"]);
+});

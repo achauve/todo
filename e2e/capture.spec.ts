@@ -126,7 +126,7 @@ test("fits the iPhone, with targets a finger can hit", async ({
   await open(page);
   await title(page).fill("Appeler Paul le 3 mars 2028 pour demain");
   const panel = page.getByRole("dialog");
-  for (const picker of [null, /^Prévu/, /^Échéance/, "Projet"]) {
+  for (const picker of [null, /^Prévu/, /^Échéance/, /^Priorité :/, "Projet"]) {
     if (picker !== null) {
       await panel.getByRole("button", { name: picker }).last().click();
     }

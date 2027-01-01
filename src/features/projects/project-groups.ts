@@ -12,9 +12,9 @@ export interface ProjectGroups {
 }
 
 /**
- * Each group by priority, then: to do, by day planned; on hold, the oldest
- * first; done, the last first. A todo in `heldIds` was just ticked, and does
- * not leave for the end at once.
+ * To do, by priority, then by day planned; on hold, by priority, then the
+ * oldest first; done, the last first. A todo in `heldIds` was just ticked, and
+ * does not leave for the end at once.
  */
 export function groupProject(
   todos: readonly PlacedTodo[],
@@ -39,8 +39,8 @@ export function groupProject(
         compare(a.todo.statusAt, b.todo.statusAt),
       ),
     ),
-    done: byPriority(
-      having("done").sort((a, b) => compare(b.todo.statusAt, a.todo.statusAt)),
+    done: having("done").sort((a, b) =>
+      compare(b.todo.statusAt, a.todo.statusAt),
     ),
   };
 }

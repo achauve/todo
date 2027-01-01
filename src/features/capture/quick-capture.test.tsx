@@ -194,6 +194,47 @@ describe("a date in the title", () => {
   });
 });
 
+describe("a priority", () => {
+  it("is read in the title with the date, and both are refused at once", async () => {
+    show();
+    type("Appeler Paul demain p1");
+    expect(
+      screen.getByText("Prévu demain, ven. 15 janvier. Priorité P1"),
+    ).toBeVisible();
+    expect(button("Priorité : P1")).toBeVisible();
+    press("Ignorer « demain » et « p1 »");
+    expect(button("Priorité : aucune")).toBeVisible();
+    expect(chosen("Aujourd’hui")).toBe("true");
+    type("Appeler Léa p2");
+    enter();
+    await waitFor(async () =>
+      expect(await todos()).toMatchObject([
+        { title: "Appeler Léa", priority: "P2" },
+      ]),
+    );
+  });
+
+  it("is chosen, changed and taken off in the list", async () => {
+    show();
+    type("Appeler Paul");
+    press("Priorité : aucune");
+    expect(button("Sans priorité")).toHaveFocus();
+    press("P0 En premier");
+    expect(title()).toHaveFocus();
+    press("Priorité : P0");
+    expect(button("P0 En premier")).toHaveFocus();
+    press("Sans priorité");
+    press("Priorité : aucune");
+    press("P1 Après les P0");
+    enter();
+    await waitFor(async () =>
+      expect(await todos()).toMatchObject([{ priority: "P1" }]),
+    );
+    // The next todo starts without.
+    expect(button("Priorité : aucune")).toBeVisible();
+  });
+});
+
 describe("the pickers", () => {
   it("choose another day, then take it off", async () => {
     show();

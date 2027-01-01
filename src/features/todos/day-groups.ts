@@ -26,9 +26,9 @@ const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const NO_DATE = "9999-99-99";
 
 /**
- * The groups of the screen of the day, each by priority, then: late, the oldest first; the day, the
- * nearest due date first; done, the last one first. A todo in `heldIds` was
- * just ticked, and keeps its place.
+ * The groups of the screen of the day. Late, by priority, then the oldest
+ * first; the day, by priority, then the nearest due date first; done, the last
+ * one first. A todo in `heldIds` was just ticked, and keeps its place.
  */
 export function groupDay(
   todos: readonly PlacedTodo[],
@@ -60,11 +60,9 @@ export function groupDay(
             byNotedAt(a, b),
         ),
     ),
-    done: byPriority(
-      todos
-        .filter((item) => !isListed(item))
-        .sort((a, b) => compare(b.todo.statusAt, a.todo.statusAt)),
-    ),
+    done: todos
+      .filter((item) => !isListed(item))
+      .sort((a, b) => compare(b.todo.statusAt, a.todo.statusAt)),
   };
 }
 
