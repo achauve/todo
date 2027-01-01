@@ -16,6 +16,49 @@ declare global {
 
 declare const self: ServiceWorkerGlobalScope;
 
+// Temporary: what the worker did, asked for after a hang. Never merged.
+const diary: string[] = [`born ${Date.now()}`];
+const note = (line: string) => {
+  if (diary.length > 4000) diary.splice(1, 2000);
+  diary.push(`${Date.now()} ${line}`);
+};
+self.addEventListener("fetch", (event) => {
+  const name = `${event.request.mode} ${new URL(event.request.url).pathname}`;
+  note(`event ${name}`);
+  const respondWith = event.respondWith.bind(event);
+  event.respondWith = (answer) => {
+    Promise.resolve(answer).then(
+      (response) => note(`answer ${response.status} ${name}`),
+      (error: unknown) => note(`refused ${String(error)} ${name}`),
+    );
+    respondWith(answer);
+  };
+});
+const cacheMatch = Cache.prototype.match;
+Cache.prototype.match = async function (request, options) {
+  const url =
+    typeof request === "string"
+      ? request
+      : "url" in request
+        ? request.url
+        : String(request);
+  const name = new URL(url, self.location.href).pathname;
+  note(`match< ${name}`);
+  const found = await cacheMatch.call(this, request, options);
+  note(`match> ${found === undefined ? "nothing" : "found"} ${name}`);
+  return found;
+};
+const storageMatch = CacheStorage.prototype.match;
+CacheStorage.prototype.match = async function (request, options) {
+  note("storage<");
+  const found = await storageMatch.call(this, request, options);
+  note(`storage> ${found === undefined ? "nothing" : "found"}`);
+  return found;
+};
+self.addEventListener("message", (event) => {
+  if (event.data === "diary") event.ports[0]?.postMessage(diary);
+});
+
 /**
  * What the router asks for to move to a screen, answered from this script and
  * never from the network. A request that fails sends the router
