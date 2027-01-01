@@ -137,6 +137,12 @@ it("starts from the priority of the filter, which the title and the person beat"
   ).toBe("P1");
   const without = choosePriority(draft, read(draft, filtered), null);
   expect(read(without, filtered).priority).toBeNull();
+  // Chosen while it was already the one shown: a filter set later keeps it.
+  for (const startPriority of ["P1", null] as const) {
+    const before = { startPriority };
+    const chosen = choosePriority(draft, read(draft, before), startPriority);
+    expect(read(chosen, { startPriority: "P0" }).priority).toBe(startPriority);
+  }
 });
 
 it("takes off the date chosen when it is pressed again", () => {

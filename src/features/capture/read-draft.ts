@@ -129,13 +129,18 @@ export function chooseDate(
     : { ...next, dueOn: chosen };
 }
 
-/** A priority chosen in the list takes the place of the one in the title. */
+/**
+ * A priority chosen in the list takes the place of the one in the title. Kept
+ * even when it is the one of the filter, which may change before the todo is
+ * added.
+ */
 export const choosePriority = (
   draft: CaptureDraft,
   read: ReadDraft,
   priority: Priority | null,
 ): CaptureDraft =>
-  priority === read.priority
+  priority === read.priority &&
+  read.matches.some((match) => match.kind === "priority")
     ? draft
     : { ...ignoreKind(draft, read, "priority"), priority };
 
