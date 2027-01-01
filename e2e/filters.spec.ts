@@ -71,13 +71,15 @@ test("combines the space and the priorities on every screen, offline and once op
   await waitForServiceWorker(page);
   await context.setOffline(true);
   await expect.poll(() => titles(page)).toHaveLength(5);
-  expect(await pressed(page)).toEqual(["Tout"]);
+  await expect.poll(() => pressed(page)).toEqual(["Tout"]);
 
   await priority(page, "P0").click();
-  expect(await titles(page)).toEqual(["Jour perso P0", "Jour pro P0"]);
+  await expect
+    .poll(() => titles(page))
+    .toEqual(["Jour perso P0", "Jour pro P0"]);
   await priority(page, "P1").click();
   await space(page, "Pro").click();
-  expect(await pressed(page)).toEqual(["P0", "P1"]);
+  await expect.poll(() => pressed(page)).toEqual(["P0", "P1"]);
   await expect(
     page.getByText("3 todos masqués par les filtres, dont 1 en retard."),
   ).toBeVisible();
@@ -106,7 +108,7 @@ test("combines the space and the priorities on every screen, offline and once op
 
   await page.reload();
   await expect.poll(() => titles(page)).toEqual(["Fini pro P0", "Fini pro P1"]);
-  expect(await pressed(page)).toEqual(["P0", "P1"]);
+  await expect.poll(() => pressed(page)).toEqual(["P0", "P1"]);
 
   // Every project of the space stays, and only its count changes.
   await goTo(page, isMobile, "Projets");
@@ -120,10 +122,10 @@ test("combines the space and the priorities on every screen, offline and once op
 
   // Both filters go at once.
   await page.getByRole("button", { name: "Tout afficher" }).click();
-  expect(await titles(page)).toEqual(["Site P0", "Site sans"]);
+  await expect.poll(() => titles(page)).toEqual(["Site P0", "Site sans"]);
   await goTo(page, isMobile, "Aujourd’hui");
   await expect.poll(() => titles(page)).toHaveLength(5);
-  expect(await pressed(page)).toEqual(["Tout"]);
+  await expect.poll(() => pressed(page)).toEqual(["Tout"]);
 
   // The search too.
   await page.getByRole("link", { name: "Rechercher" }).click();
@@ -131,18 +133,16 @@ test("combines the space and the priorities on every screen, offline and once op
   await page.keyboard.type("jour");
   await expect.poll(() => titles(page)).toHaveLength(4);
   for (const name of PRIORITIES) await priority(page, name).click();
-  expect(await titles(page)).toEqual([
-    "Jour perso P0",
-    "Jour pro P0",
-    "Jour pro P1",
-  ]);
+  await expect
+    .poll(() => titles(page))
+    .toEqual(["Jour perso P0", "Jour pro P0", "Jour pro P1"]);
   await expect(
     page.getByText("1 résultat sans priorité masqué par le filtre."),
   ).toBeVisible();
   // The last one taken off shows everything again.
   for (const name of PRIORITIES) await priority(page, name).click();
-  expect(await pressed(page)).toEqual(["Tout"]);
-  expect(await titles(page)).toHaveLength(4);
+  await expect.poll(() => pressed(page)).toEqual(["Tout"]);
+  await expect.poll(() => titles(page)).toHaveLength(4);
 });
 
 test("adds a todo with the priority of the filter, and says when it is hidden", async ({
@@ -174,7 +174,7 @@ test("adds a todo with the priority of the filter, and says when it is hidden", 
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
-  expect(await titles(page)).toEqual(["Relire le contrat"]);
+  await expect.poll(() => titles(page)).toEqual(["Relire le contrat"]);
 
   // From the detail, which stays open over a list the todo has left.
   await page
@@ -216,10 +216,10 @@ test("chooses the priorities from a French keyboard", async ({
   await digit("à", "Digit0");
   await page.keyboard.press("p");
   await digit("é", "Digit2");
-  expect(await pressed(page)).toEqual(["P0", "P2"]);
+  await expect.poll(() => pressed(page)).toEqual(["P0", "P2"]);
   await page.keyboard.press("p");
   await page.keyboard.press("t");
-  expect(await pressed(page)).toEqual(["Tout"]);
+  await expect.poll(() => pressed(page)).toEqual(["Tout"]);
   await page.keyboard.press("g");
   await page.keyboard.press("p");
   await expect(page).toHaveURL("/projets");
@@ -231,6 +231,9 @@ test("holds the two filters on one line of an iPhone, and on two below 375 px", 
 }) => {
   test.skip(!isMobile, "The size of an iPhone");
   await openSignedIn(page);
+  // What is measured below does not wait for the device to open.
+  await expect(space(page, "Pro")).toBeVisible();
+  await expect(priority(page, "P0")).toBeVisible();
   for (const [width, lines] of [
     [430, 1],
     [375, 1],
@@ -238,6 +241,7 @@ test("holds the two filters on one line of an iPhone, and on two below 375 px", 
     [320, 2],
   ] as const) {
     await page.setViewportSize({ width, height: 700 });
+    await expect.poll(() => page.evaluate(() => innerWidth)).toBe(width);
     const buttons = await Promise.all(
       ["Espace affiché", "Priorités affichées"].map((name) =>
         group(page, name).getByRole("button").all(),
