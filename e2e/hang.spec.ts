@@ -178,10 +178,7 @@ async function measure(given: Browser, mode: string, baseURL: string) {
   );
 }
 
-for (const [mode, lanes] of [
-  ["close", 2],
-  ["buffer", 7],
-] as const) {
+for (const [mode, lanes] of [["plain", 9]] as const) {
   for (let lane = 0; lane < lanes; lane++) {
     test(`${mode} ${lane}`, async ({ browser, baseURL }) => {
       test.setTimeout((SECONDS + 90) * 1000);
