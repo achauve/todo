@@ -44,7 +44,8 @@ L'état est dans la table locale `meta` (`src/lib/local-db/device.ts`).
 
 - Toute écriture locale appelle `refuseIfLocked` en premier, dans une transaction qui couvre `db.meta`.
 - Tout appel au serveur lit `signInId` avant de partir et confie un `401` à `applyRefusal`, qui verrouille ou vide l'appareil. Une réponse en retard à la session précédente est ignorée.
-- À la déconnexion, l'appareil envoie d'abord ses modifications en attente, pendant dix secondes au plus. S'il en reste, la confirmation dit combien seraient perdues. L'appareil se vide ensuite, avant de prévenir le serveur. Sans réseau, la page de connexion redemande la fin de la session jusqu'à confirmation.
+- À la déconnexion, l'appareil envoie d'abord ses modifications en attente, pendant dix secondes au plus. S'il en reste, la confirmation dit combien seraient perdues. L'appareil se vide ensuite, avant de prévenir le serveur. Si le serveur ne confirme pas, la page de connexion redemande la fin de la session : après un échec, au bout de 2 s, puis deux fois plus tard à chaque fois, jusqu'à 5 min ; tout de suite au retour du réseau ou de la page au premier plan (`src/features/auth/use-revocation.ts`).
+- Une déconnexion en retard ne ferme jamais la session suivante : plus aucune ne part dès que le champ du code s'affiche, dans aucun onglet, et le code attend la fin de celle qui serait déjà partie d'un autre onglet. Un verrou du navigateur les sépare (`src/lib/auth/session-lock.ts`).
 - Le verrou ferme l'application, il ne chiffre pas la base locale.
 
 Changer `AUTH_EMAIL` ou `AUTH_SECRET` termine toutes les sessions : chaque appareil redemande un code, sans rien perdre.

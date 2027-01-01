@@ -46,7 +46,7 @@ export type DevicesFailure =
   Failure<"unavailable"> | (Failure<"refused"> & { wipe: boolean });
 
 /** Past it, a network that stays silent counts as none. */
-const TIMEOUT_MS = 20_000;
+export const REQUEST_TIMEOUT_MS = 20_000;
 
 const UNAVAILABLE = { ok: false, reason: "unavailable" } as const;
 
@@ -64,7 +64,7 @@ async function post<Schema extends z.ZodType>(
       body: JSON.stringify(body),
       credentials: "same-origin",
       signal: AbortSignal.any([
-        AbortSignal.timeout(TIMEOUT_MS),
+        AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         ...(signal ? [signal] : []),
       ]),
     });
