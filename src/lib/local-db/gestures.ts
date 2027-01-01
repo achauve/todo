@@ -97,6 +97,26 @@ export function updateTodo(
   );
 }
 
+/**
+ * Changes the note from what it is now, which may not be on the screen yet.
+ * Null changes nothing.
+ */
+export function rewriteNote(
+  db: LocalDb,
+  id: string,
+  rewrite: (note: string) => string | null,
+  options?: WriteOptions,
+): Promise<boolean> {
+  return write(
+    db,
+    async (tx) => {
+      const note = rewrite((await tx.get("todos", id))?.note ?? "");
+      return note !== null && tx.update("todos", id, noteColumn(note));
+    },
+    options,
+  );
+}
+
 /** Opens, puts on hold or finishes a todo, now. */
 export function setTodoStatus(
   db: LocalDb,

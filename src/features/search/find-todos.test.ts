@@ -67,3 +67,14 @@ it("cuts a long note between two words, around the one found", () => {
 it("finds nothing without a word", () => {
   expect(find("  ", { title: "Un" })).toEqual({ open: [], done: [] });
 });
+
+it("finds and shows a note without the signs of its Markdown", () => {
+  const { open } = find("budget", {
+    title: "Comité",
+    note: "- [ ] Le **bud**get\n- Fin",
+  });
+  expect(open[0]!.found.excerpt).toEqual({
+    text: "Le budget Fin",
+    ranges: [{ start: 3, end: 9 }],
+  });
+});

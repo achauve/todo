@@ -7,11 +7,13 @@ import {
   type SearchableText,
 } from "@/lib/text-search";
 
+import { noteText } from "./note-text";
+
 /** A todo whose texts are ready to be searched at each letter typed. */
 export interface IndexedTodo {
   item: PlacedTodo;
   title: SearchableText;
-  /** On one line. */
+  /** On one line, without the signs of the Markdown. */
   note: SearchableText;
 }
 
@@ -24,7 +26,7 @@ export const indexTodos = (todos: readonly PlacedTodo[]): IndexedTodo[] =>
   todos.map((item) => ({
     item,
     title: searchable(item.todo.title),
-    note: searchable((item.todo.note ?? "").replace(/\s+/g, " ").trim()),
+    note: searchable(noteText(item.todo.note ?? "")),
   }));
 
 const BEFORE = 40;

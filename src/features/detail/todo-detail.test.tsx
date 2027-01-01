@@ -108,6 +108,30 @@ it("opens the links of the note apart, and writes it when it is pressed", async 
   ).toBeVisible();
 });
 
+it("ticks boxes of the note one after the other, in the local database", async () => {
+  const todo = await show({ note: "- [ ] Lait\n- [ ] Pain\n- [x] Sel" });
+  const box = (name: string) => screen.getByRole("checkbox", { name });
+  await screen.findByRole("checkbox", { name: "Lait" });
+  // The second press comes before the first one is on the screen.
+  fireEvent.click(box("Lait"));
+  fireEvent.click(box("Pain"));
+  await waitFor(async () =>
+    expect((await stored(todo))?.note).toBe(
+      "- [x] Lait\n- [x] Pain\n- [x] Sel",
+    ),
+  );
+  await waitFor(() => expect(box("Pain")).toBeChecked());
+  fireEvent.click(box("Sel"));
+  await waitFor(() => expect(box("Sel")).not.toBeChecked());
+  const sent = await db.mutations.where("rowId").equals(todo.id).toArray();
+  expect(sent.map(({ fields }) => Object.keys(fields))).toEqual([
+    ["note"],
+    ["note"],
+    ["note"],
+  ]);
+  expect(screen.queryByText("Annuler")).toBeNull();
+});
+
 it("changes both dates", async () => {
   const yesterday = addDays(TODAY, -1);
   const tomorrow = addDays(TODAY, 1);

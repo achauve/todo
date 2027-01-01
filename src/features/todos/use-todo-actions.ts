@@ -8,6 +8,7 @@ import {
   deleteTodo,
   planTodos,
   restoreTodo,
+  rewriteNote,
   setTodoStatus,
   updateTodo,
   type PlaceChoice,
@@ -22,6 +23,7 @@ import type {
   Todo,
   TodoStatus,
 } from "@/lib/model/schema";
+import { setTask } from "@/lib/note-tasks";
 
 import { postponedText } from "./postpone";
 import { screenOf } from "./screen-of";
@@ -43,6 +45,8 @@ export interface TodoActions {
   moveToSpace: (item: PlacedTodo, space: Space) => void;
   /** Texts, saved as they are typed: nothing is said, nor undone. */
   change: (todo: Todo, texts: { title?: string; note?: string }) => void;
+  /** Ticks a box of the note, or unticks it, which takes no « Annuler ». */
+  setTask: (todo: Todo, position: number, isDone: boolean) => void;
   remove: (todo: Todo) => void;
 }
 
@@ -158,6 +162,12 @@ export function useTodoActions(today: CivilDate): TodoActions {
       change: (todo, texts) =>
         run(async () => {
           await updateTodo(getLocalDb(), todo.id, texts);
+        }),
+      setTask: (todo, position, isDone) =>
+        run(async () => {
+          await rewriteNote(getLocalDb(), todo.id, (note) =>
+            setTask(note, todo.note ?? "", position, isDone),
+          );
         }),
       remove: (todo) =>
         run(async () => {
