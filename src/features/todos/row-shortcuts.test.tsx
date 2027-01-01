@@ -16,7 +16,7 @@ import { readAll } from "@/lib/local-db/reads";
 import { useLiveQuery } from "@/lib/local-db/use-live-query";
 import { sampleTodo } from "@/lib/model/samples";
 import type { Todo } from "@/lib/model/schema";
-import { pressNow, whenShown } from "@/test/when-shown";
+import { keepClosedPanels, pressNow, whenShown } from "@/test/when-shown";
 
 import { nextWeekOf } from "./postpone";
 import { TodoList, TodoGroup } from "./todo-list";
@@ -94,6 +94,26 @@ it("answers to the arrows as soon as the todos show", async () => {
   });
   await show([{ title: "Un" }]);
   await shown;
+});
+
+it("answers while the menu that was closed leaves", async () => {
+  const release = keepClosedPanels();
+  const [read] = await show([{ title: "Un" }]);
+  press("ArrowDown");
+  press("r");
+  const first = await screen.findByRole("menuitem", { name: /^Aujourd’hui/ });
+  act(() => first.focus());
+  press("Escape");
+  await waitFor(() =>
+    expect(document.querySelector('[role="menu"]')).toHaveAttribute(
+      "data-closed",
+    ),
+  );
+  pressNow("w");
+  await waitFor(async () =>
+    expect(await read!()).toMatchObject({ status: "waiting" }),
+  );
+  release();
 });
 
 it("undoes with Z as soon as the message shows", async () => {

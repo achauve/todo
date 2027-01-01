@@ -17,7 +17,7 @@ import { getLocalDb } from "@/lib/local-db/db";
 import { openDevice } from "@/lib/local-db/device";
 import { sampleProject, sampleTodo } from "@/lib/model/samples";
 import type { Project, Todo } from "@/lib/model/schema";
-import { pressNow, whenShown } from "@/test/when-shown";
+import { keepClosedPanels, pressNow, whenShown } from "@/test/when-shown";
 
 import { TodoDetail } from "./todo-detail";
 
@@ -247,6 +247,31 @@ it("has the focus, and answers to Escape, as soon as it shows", async () => {
   await show();
   await shown;
   back.mockRestore();
+});
+
+it("closes its menu first with Escape, and itself while the menu leaves", async () => {
+  const release = keepClosedPanels();
+  const back = vi.spyOn(window.history, "back").mockReturnValue();
+  await show();
+  const openMenu = async () => {
+    await press(/^Priorité/);
+    const first = await screen.findByRole("menuitemradio", { name: /^P0/ });
+    act(() => first.focus());
+    return first;
+  };
+  fireEvent.keyDown(await openMenu(), { key: "Escape" });
+  await waitFor(() =>
+    expect(document.querySelector('[role="menu"]')).toHaveAttribute(
+      "data-closed",
+    ),
+  );
+  expect(back).not.toHaveBeenCalled();
+  // The focus is still in the menu that leaves.
+  pressNow("Escape");
+  expect(document.querySelector('[role="menu"]')).not.toBeNull();
+  expect(back).toHaveBeenCalledOnce();
+  back.mockRestore();
+  release();
 });
 
 it("keeps the focus from one todo to the next, then gives it back", async () => {

@@ -29,6 +29,7 @@ import { formatPastDay } from "@/lib/dates/format";
 import { useToday } from "@/lib/dates/use-today";
 import { readAll, type PlacedTodo } from "@/lib/local-db/reads";
 import { useLiveQuery } from "@/lib/local-db/use-live-query";
+import { hasOpenPanel } from "@/lib/shortcuts";
 import { isInFilter, useSpaceFilter } from "@/lib/space-filter";
 
 import { findTodos, indexTodos, type FoundTodo } from "./find-todos";
@@ -55,9 +56,7 @@ export function SearchScreen() {
       if (event.defaultPrevented) return;
       // The detail of a todo, a panel or a menu closes first.
       if (isTodoOpen()) return;
-      if (document.querySelector('[role="dialog"], [role="menu"]') !== null) {
-        return;
-      }
+      if (hasOpenPanel()) return;
       close();
     };
     // Before the panels, which are gone once they have read the key.

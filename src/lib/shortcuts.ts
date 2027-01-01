@@ -8,9 +8,14 @@ const isTyping = (target: EventTarget | null) =>
       'input:not([type="radio"], [type="checkbox"]), textarea, select',
     ));
 
-/** Nothing under a panel or a menu answers to the keyboard. */
-const hasPanel = () =>
-  document.querySelector('[role="dialog"], [role="menu"]') !== null;
+/**
+ * Nothing under a panel or a menu answers to the keyboard. Once closed, it
+ * stays in the page for a few frames: a key pressed then is not for it.
+ */
+export const hasOpenPanel = (): boolean =>
+  document.querySelector(
+    ':is([role="dialog"], [role="menu"]):not([data-closed])',
+  ) !== null;
 
 /** Whether the key is free for a shortcut, held down or not. */
 export const isFreeKey = (event: KeyboardEvent): boolean =>
@@ -20,7 +25,7 @@ export const isFreeKey = (event: KeyboardEvent): boolean =>
   !event.isComposing &&
   !event.defaultPrevented &&
   !isTyping(event.target) &&
-  !hasPanel();
+  !hasOpenPanel();
 
 /** The key of a shortcut, in lower case; null when it is not one. */
 export const shortcutKey = (event: KeyboardEvent): string | null =>
