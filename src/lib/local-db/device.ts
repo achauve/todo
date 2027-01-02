@@ -13,6 +13,7 @@ import { forgetMonitoring } from "@/lib/monitoring/identity";
 
 import { clearCapture } from "./capture-store";
 import type { LocalDb } from "./db";
+import { clearTypedTexts } from "./typed-texts-store";
 
 export type DeviceState =
   | { lock: "neverSignedIn" }
@@ -44,6 +45,12 @@ export type DeviceLock = DeviceState["lock"];
 
 const DEVICE = "device";
 
+/** What is typed and kept outside of the database. */
+function clearTyped(): void {
+  clearCapture();
+  clearTypedTexts();
+}
+
 /** Never throws for what is stored: this module alone writes it. */
 export async function readDeviceState(db: LocalDb): Promise<DeviceState> {
   const entry = await db.meta.get(DEVICE);
@@ -74,7 +81,7 @@ export async function refuseIfLocked(db: LocalDb): Promise<void> {
 export async function openDevice(db: LocalDb, email: string): Promise<void> {
   // A tab may have been typing while another one emptied the device.
   const { lock } = await readDeviceState(db);
-  if (lock !== "sessionRefused" && lock !== "open") clearCapture();
+  if (lock !== "sessionRefused" && lock !== "open") clearTyped();
   await writeDeviceState(db, { lock: "open", email, signInId: newId() });
 }
 
@@ -131,7 +138,7 @@ export async function applyRefusal(
  */
 async function emptyDevice(db: LocalDb, fromElsewhere: boolean): Promise<void> {
   for (const table of db.tables) await table.clear();
-  clearCapture();
+  clearTyped();
   await writeDeviceState(db, {
     lock: "signedOut",
     revocationPending: true,

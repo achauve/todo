@@ -12,6 +12,7 @@ import { Kbd } from "@/components/kbd";
 import { Button } from "@/components/ui/button";
 import { useAboveKeyboard } from "@/features/capture/use-above-keyboard";
 import { NOTE_MAX_LENGTH } from "@/lib/model/schema";
+import { setTask } from "@/lib/note-tasks";
 
 import { NoteLink, shortAddress } from "./note-link";
 import { splitLinks } from "./note-links";
@@ -81,19 +82,34 @@ function revealCaret(field: HTMLTextAreaElement): void {
 /** Read, its links open and its boxes tick; pressed elsewhere, it is written. */
 export function NoteField({
   title,
-  note,
+  note: saved,
+  unsaved,
+  onType,
   onSave,
+  onEnd,
   onTask,
 }: {
   title: string;
   note: string;
-  onSave: (note: string) => void;
-  onTask: OnTask;
+  unsaved: string | undefined;
+  /** At each key. */
+  onType: (note: string) => void;
+  /** What is stored then; null when it failed. */
+  onSave: (note: string) => Promise<string | null>;
+  /** Left, and saved. */
+  onEnd: () => void;
+  onTask: (seen: string, ...task: Parameters<OnTask>) => void;
 }) {
   const markdown = useMarkdown();
   /** Where the writing starts; null while the note is read. */
   const [caret, setCaret] = useState<number | null>(null);
-  const text = useSavedText(note, onSave);
+  const text = useSavedText(saved, {
+    unsaved,
+    keep: onType,
+    save: onSave,
+    end: onEnd,
+  });
+  const note = text.value;
   const reading = useRef<HTMLDivElement>(null);
   const scrolled = useRef(0);
 
@@ -111,7 +127,7 @@ export function NoteField({
       <Writing
         title={title}
         caret={caret}
-        value={text.value}
+        value={note}
         onChange={text.change}
         onLeave={() => {
           text.finish();
@@ -161,7 +177,16 @@ export function NoteField({
           {markdown === null ? (
             <AsTyped note={note} />
           ) : (
-            <markdown.NoteMarkdown note={note} onTask={onTask} />
+            <markdown.NoteMarkdown
+              note={note}
+              onTask={(position, isDone) => {
+                // What is on the screen may not be in the database yet.
+                const isTicked = text.changeUnsaved((unsaved) =>
+                  setTask(unsaved, note, position, isDone),
+                );
+                if (!isTicked) onTask(note, position, isDone);
+              }}
+            />
           )}
         </div>
       )}

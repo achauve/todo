@@ -25,7 +25,7 @@ const placeColumns = (place: PlaceChoice) =>
     : { space: place.space, projectId: null };
 
 /** An empty note is no note. */
-const noteColumn = (note: string | null | undefined) =>
+export const noteColumn = (note: string | null | undefined) =>
   note === undefined ? {} : { note: note === "" ? null : note };
 
 export interface NewTodo {

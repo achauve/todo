@@ -37,8 +37,14 @@ import { useTodoActions } from "@/features/todos/use-todo-actions";
 import { addDays } from "@/lib/dates/civil-date";
 import { formatDay } from "@/lib/dates/format";
 import { localToday, useToday } from "@/lib/dates/use-today";
-import type { LocalDb } from "@/lib/local-db/db";
+import { getLocalDb, type LocalDb } from "@/lib/local-db/db";
 import { readTodo, type PlacedTodo } from "@/lib/local-db/reads";
+import { holdTypedTexts, writeTypedTexts } from "@/lib/local-db/typed-texts";
+import {
+  endTyping,
+  keepTypedText,
+  typedTextOf,
+} from "@/lib/local-db/typed-texts-store";
 import { useLiveQuery } from "@/lib/local-db/use-live-query";
 import {
   listProjects,
@@ -61,6 +67,19 @@ import { TitleField } from "./title-field";
  */
 export function TodoDetail() {
   const id = useOpenTodoId();
+  // What the last visit had no time to write, or what iOS cut short by
+  // suspending the application.
+  useEffect(() => {
+    holdTypedTexts();
+    const writeLeft = () => {
+      if (document.visibilityState === "visible") {
+        void writeTypedTexts(getLocalDb());
+      }
+    };
+    writeLeft();
+    document.addEventListener("visibilitychange", writeLeft);
+    return () => document.removeEventListener("visibilitychange", writeLeft);
+  }, []);
   // Nothing of a todo stays for the next one: neither draft nor focus.
   return id === null ? null : <OpenTodo key={id} id={id} />;
 }
@@ -241,7 +260,10 @@ function Panel({ item }: { item: PlacedTodo }) {
 
       <TitleField
         title={todo.title}
-        onSave={(title) => actions.change(todo, { title })}
+        unsaved={typedTextOf(id, "title")?.text}
+        onType={(title) => keepTypedText(todo, "title", title)}
+        onSave={(title) => actions.saveText(todo, "title", title)}
+        onEnd={() => endTyping(id, "title")}
       />
 
       <fieldset className={cn(CHOICES, "mx-4 mb-2")}>
@@ -331,8 +353,11 @@ function Panel({ item }: { item: PlacedTodo }) {
       <NoteField
         title={todo.title}
         note={todo.note ?? ""}
-        onSave={(note) => actions.change(todo, { note })}
-        onTask={(position, isDone) => actions.setTask(todo, position, isDone)}
+        unsaved={typedTextOf(id, "note")?.text}
+        onType={(note) => keepTypedText(todo, "note", note)}
+        onSave={(note) => actions.saveText(todo, "note", note)}
+        onEnd={() => endTyping(id, "note")}
+        onTask={(...task) => actions.setTask(todo, ...task)}
       />
       <p className="px-4 text-[0.8125rem]/4.5 text-muted-foreground">
         {since === null ? null : `${since} ${dayOf(todo.statusAt, today)}. `}

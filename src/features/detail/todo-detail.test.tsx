@@ -20,11 +20,16 @@ import {
 } from "@/lib/filters";
 import { getLocalDb } from "@/lib/local-db/db";
 import { openDevice } from "@/lib/local-db/device";
+import {
+  clearTypedTexts,
+  readTypedTexts,
+} from "@/lib/local-db/typed-texts-store";
 import { sampleProject, sampleTodo } from "@/lib/model/samples";
 import type { Project, Todo } from "@/lib/model/schema";
 import { keepClosedPanels, pressNow, whenShown } from "@/test/when-shown";
 
 import { TodoDetail } from "./todo-detail";
+import { SAVE_DELAY_MS } from "./use-saved-text";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -39,6 +44,8 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   act(clearFilters);
+  clearTypedTexts();
+  vi.useRealTimers();
   window.history.replaceState(null, "", "/");
   await Promise.all(db.tables.map((table) => table.clear()));
 });
@@ -60,6 +67,17 @@ async function show(
   return todo;
 }
 
+/** The device is full: the database still reads, and writes nothing. */
+function refuseWrites() {
+  const run = db.transaction.bind(db) as (...args: unknown[]) => unknown;
+  return vi
+    .spyOn(db, "transaction")
+    .mockImplementation(((mode: string, ...rest: unknown[]) =>
+      mode === "rw"
+        ? Promise.reject(new DOMException("Full", "QuotaExceededError"))
+        : run(mode, ...rest)) as never);
+}
+
 const stored = (todo: Todo) => db.todos.get(todo.id);
 const press = async (name: string | RegExp) =>
   fireEvent.click(await screen.findByRole("button", { name }));
@@ -69,7 +87,14 @@ const choose = async (role: string, name: string | RegExp) =>
 it("saves the title as it is typed, but never an empty one", async () => {
   const todo = await show();
   const title = screen.getByRole("textbox", { name: "Titre" });
+  // The delay is not waited for: on a busy machine, it could take all the time
+  // that `waitFor` gives.
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   fireEvent.change(title, { target: { value: "Relire le\nbail" } });
+  vi.advanceTimersByTime(SAVE_DELAY_MS - 1);
+  expect(await db.mutations.count()).toBe(0);
+  vi.advanceTimersByTime(1);
+  vi.useRealTimers();
   await waitFor(async () =>
     expect((await stored(todo))?.title).toBe("Relire le bail"),
   );
@@ -77,6 +102,144 @@ it("saves the title as it is typed, but never an empty one", async () => {
   fireEvent.blur(title);
   await waitFor(() => expect(title).toHaveValue("Relire le bail"));
   expect((await stored(todo))?.title).toBe("Relire le bail");
+});
+
+it("finds again what was typed when the page closed before it was saved", async () => {
+  const todo = await show({ note: "Page 1" });
+  // A page that closes does not wait for the database.
+  const write = vi
+    .spyOn(db, "transaction")
+    .mockReturnValue(new Promise(() => {}) as never);
+  fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), {
+    target: { value: "Relire le bail" },
+  });
+  await press("Modifier la note");
+  fireEvent.change(screen.getByRole("textbox", { name: "Note" }), {
+    target: { value: "Page 2" },
+  });
+  cleanup();
+  write.mockRestore();
+  expect(await stored(todo)).toMatchObject({
+    title: "Relire le devis",
+    note: "Page 1",
+  });
+  render(<TodoDetail />);
+  expect(await screen.findByDisplayValue("Relire le bail")).toBeVisible();
+  expect(await screen.findByText("Page 2")).toBeVisible();
+});
+
+it("keeps in the field what the database refuses, and saves it later", async () => {
+  const said = vi.spyOn(console, "error").mockImplementation(() => {});
+  const todo = await show({ note: "Page 1" });
+  const refused = refuseWrites();
+  const title = screen.getByRole("textbox", { name: "Titre" });
+  fireEvent.change(title, { target: { value: "Relire le bail" } });
+  fireEvent.blur(title);
+  await press("Modifier la note");
+  const note = screen.getByRole("textbox", { name: "Note" });
+  fireEvent.change(note, { target: { value: "Page 2" } });
+  fireEvent.blur(note);
+  await waitFor(() => expect(said).toHaveBeenCalledTimes(2));
+  expect(title).toHaveValue("Relire le bail");
+  expect(screen.getByText("Page 2")).toBeVisible();
+  // Neither text goes to the console, which Sentry reads.
+  expect(JSON.stringify(said.mock.calls.map(String))).not.toMatch(
+    /bail|Page 2/,
+  );
+
+  // Closed and opened again, still refused.
+  cleanup();
+  render(<TodoDetail />);
+  expect(await screen.findByDisplayValue("Relire le bail")).toBeVisible();
+  expect(screen.getByText("Page 2")).toBeVisible();
+  expect(await stored(todo)).toMatchObject({
+    title: "Relire le devis",
+    note: "Page 1",
+  });
+
+  refused.mockRestore();
+  fireEvent(document, new Event("visibilitychange"));
+  await waitFor(async () =>
+    expect(await stored(todo)).toMatchObject({
+      title: "Relire le bail",
+      note: "Page 2",
+    }),
+  );
+  await waitFor(() => expect(readTypedTexts()).toEqual([]));
+  said.mockRestore();
+});
+
+it("saves what the database refused when the app is back, its detail closed", async () => {
+  const said = vi.spyOn(console, "error").mockImplementation(() => {});
+  const todo = await show();
+  const refused = refuseWrites();
+  fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), {
+    target: { value: "Relire le bail" },
+  });
+  cleanup();
+  await waitFor(() => expect(said).toHaveBeenCalled());
+  // Without a todo open, only the application itself can save it.
+  window.history.replaceState(null, "", "/");
+  refused.mockClear();
+  render(<TodoDetail />);
+  expect(screen.queryByRole("textbox")).toBeNull();
+  await waitFor(() => expect(refused).toHaveBeenCalled());
+  refused.mockRestore();
+  said.mockRestore();
+  fireEvent(document, new Event("visibilitychange"));
+  await waitFor(async () =>
+    expect((await stored(todo))?.title).toBe("Relire le bail"),
+  );
+});
+
+it("ticks a box in the text that the database refused, and saves both", async () => {
+  const said = vi.spyOn(console, "error").mockImplementation(() => {});
+  const todo = await show({ note: "- [ ] Lait" });
+  await screen.findByRole("checkbox", { name: "Lait" });
+  const refused = refuseWrites();
+  await press("Modifier la note");
+  const note = screen.getByRole("textbox", { name: "Note" });
+  fireEvent.change(note, { target: { value: "- [ ] Pain\n- [ ] Lait" } });
+  fireEvent.blur(note);
+  await waitFor(() => expect(said).toHaveBeenCalled());
+  refused.mockRestore();
+  said.mockRestore();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Lait" }));
+  await waitFor(async () =>
+    expect((await stored(todo))?.note).toBe("- [ ] Pain\n- [x] Lait"),
+  );
+  await waitFor(() => expect(readTypedTexts()).toEqual([]));
+});
+
+it("knows nothing of what came while it was typed in, until the field is left", async () => {
+  const todo = await show({ serverVersion: 3 });
+  const title = screen.getByRole("textbox", { name: "Titre" });
+  const type = async (text: string) => {
+    fireEvent.change(title, { target: { value: text } });
+    // Saved without leaving the field, as after a pause.
+    fireEvent(document, new Event("visibilitychange"));
+    await waitFor(async () => expect((await stored(todo))?.title).toBe(text));
+    await waitFor(() => expect(readTypedTexts()).toEqual([]));
+  };
+  /** The sync sends the queue, and brings the version of another device. */
+  const receive = async (serverVersion: number) => {
+    await db.mutations.clear();
+    await db.todos.update(todo.id, { title: "Ailleurs", serverVersion });
+    // Shown nowhere but in this line: the title hides its own.
+    await db.todos.update(todo.id, { priority: "P0" });
+    await screen.findByText("P0");
+  };
+  await type("Relire");
+  await receive(8);
+  expect(title).toHaveValue("Relire");
+  await type("Relire le bail");
+  expect(await db.mutations.toArray()).toMatchObject([{ baseVersion: 3 }]);
+
+  fireEvent.blur(title);
+  await receive(9);
+  await waitFor(() => expect(title).toHaveValue("Ailleurs"));
+  await type("Ailleurs, relu");
+  expect(await db.mutations.toArray()).toMatchObject([{ baseVersion: 9 }]);
 });
 
 it("saves what was just typed when the app is left", async () => {
@@ -92,6 +255,30 @@ it("saves what was just typed when the app is left", async () => {
   await waitFor(async () =>
     expect((await stored(todo))?.title).toBe("Relire le bail"),
   );
+});
+
+it("never shows the former note again once another one is written", async () => {
+  const todo = await show({ note: "Page 1" });
+  await press("Modifier la note");
+  const note = screen.getByRole("textbox", { name: "Note" });
+  fireEvent.change(note, { target: { value: "" } });
+  const shown = new Set<string>();
+  const observer = new MutationObserver(() => {
+    shown.add(
+      screen.queryByText("Page 1") === null ? "the new one" : "the former one",
+    );
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  fireEvent.blur(note);
+  await waitFor(async () => expect((await stored(todo))?.note).toBeNull());
+  // The screen has read what comes after the note too.
+  await db.todos.update(todo.id, { priority: "P0" });
+  await screen.findByText("P0");
+  observer.disconnect();
+  expect([...shown]).toEqual(["the new one"]);
+  expect(
+    screen.getByRole("button", { name: "Ajouter une note" }),
+  ).toBeVisible();
 });
 
 it("opens the links of the note apart, and writes it when it is pressed", async () => {

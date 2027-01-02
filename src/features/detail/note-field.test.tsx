@@ -5,7 +5,13 @@ import { NoteField } from "./note-field";
 import { NoteMarkdown } from "./note-markdown";
 
 async function show(note: string) {
-  const props = { onSave: vi.fn(), onTask: vi.fn() };
+  const props = {
+    unsaved: undefined,
+    onType: vi.fn(),
+    onSave: vi.fn(async (text: string) => text),
+    onEnd: vi.fn(),
+    onTask: vi.fn(),
+  };
   render(<NoteField title="Relire le devis" note={note} {...props} />);
   await vi.waitFor(() =>
     expect(document.querySelector("[data-at]")).not.toBeNull(),
@@ -58,13 +64,14 @@ it("does nothing of a script, of an image or of another address", async () => {
 });
 
 it("ticks a box without writing the note", async () => {
-  const { onTask } = await show("Liste\n- [ ] Lait **frais**\n- [x] Pain");
+  const NOTE = "Liste\n- [ ] Lait **frais**\n- [x] Pain";
+  const { onTask } = await show(NOTE);
   const milk = screen.getByRole("checkbox", { name: "Lait frais" });
   expect(milk).not.toBeChecked();
   fireEvent.click(milk);
-  expect(onTask).toHaveBeenCalledWith(8, true);
+  expect(onTask).toHaveBeenCalledWith(NOTE, 8, true);
   fireEvent.click(screen.getByRole("checkbox", { name: "Pain" }));
-  expect(onTask).toHaveBeenLastCalledWith(29, false);
+  expect(onTask).toHaveBeenLastCalledWith(NOTE, 29, false);
   expect(screen.queryByRole("textbox")).toBeNull();
 });
 

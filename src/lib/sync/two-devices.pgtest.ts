@@ -33,6 +33,8 @@ import {
 } from "@/lib/local-db/gestures";
 import { openDevice } from "@/lib/local-db/device";
 import { isListed } from "@/lib/local-db/reads";
+import { saveTypedText, writeTypedTexts } from "@/lib/local-db/typed-texts";
+import { endTyping, keepTypedText } from "@/lib/local-db/typed-texts-store";
 import { newId } from "@/lib/model/ids";
 import { placeOf } from "@/lib/model/place";
 import { sessionHeaders, stubAccount } from "@/server/sync/http-testing";
@@ -43,6 +45,22 @@ import { createSyncEngine, type SyncEngine } from "./engine";
 import { SYNC_PATHS } from "./protocol";
 
 const PLACE = { space: "pro" } as const;
+
+/** The storage of a page, its keys enumerable as in a browser. */
+function memoryStorage() {
+  const methods = {
+    getItem(this: Record<string, string>, key: string) {
+      return Object.hasOwn(this, key) ? this[key] : null;
+    },
+    setItem(this: Record<string, string>, key: string, value: string) {
+      this[key] = value;
+    },
+    removeItem(this: Record<string, string>, key: string) {
+      delete this[key];
+    },
+  };
+  return Object.create(methods) as Storage;
+}
 
 let client: Client;
 let close: () => Promise<void>;
@@ -186,6 +204,116 @@ describe("two devices", () => {
         conflictOf: id,
       }),
     );
+  });
+
+  it("set aside what a closed page left, when the other one wrote since", async () => {
+    vi.stubGlobal("window", {
+      matchMedia: () => ({ matches: false }),
+      localStorage: memoryStorage(),
+    });
+    const id = await createTodo(phone.db, { title: "Un", place: PLACE });
+    await sync(phone, mac);
+    keepTypedText((await mac.db.todos.get(id))!, "title", "Mac, page fermée");
+    await updateTodo(phone.db, id, { title: "Téléphone" });
+    // The version of the phone comes before the text is written.
+    await sync(phone, mac);
+    await writeTypedTexts(mac.db);
+    await expectSame();
+    expect(await mac.db.todos.toArray()).toHaveLength(2);
+    expect((await mac.db.todos.get(id))?.title).toBe("Téléphone");
+    const [conflict] = await readConflicts(phone.db);
+    expect(conflict!.setAside[0]!.row).toMatchObject({
+      title: "Mac, page fermée",
+      conflictKind: "edit",
+    });
+  });
+
+  it("make no conflict of a text left by a closed page when only this device wrote", async () => {
+    vi.stubGlobal("window", {
+      matchMedia: () => ({ matches: false }),
+      localStorage: memoryStorage(),
+    });
+    const id = await createTodo(phone.db, { title: "Un", place: PLACE });
+    await sync(phone, mac);
+    const seen = (await mac.db.todos.get(id))!;
+    const expectTitle = async (title: string) => {
+      await expectSame();
+      expect(await phone.db.todos.toArray()).toMatchObject([
+        { title, conflictKind: null },
+      ]);
+    };
+
+    // Nothing was written since.
+    keepTypedText(seen, "title", "Deux");
+    await writeTypedTexts(mac.db);
+    await expectTitle("Deux");
+
+    // Another tab wrote before the last key, and its version came back.
+    await updateTodo(mac.db, id, { title: "Trois" }, { now: new Date(0) });
+    await sync(mac);
+    keepTypedText(seen, "title", "Quatre");
+    await writeTypedTexts(mac.db);
+    await expectTitle("Quatre");
+
+    // And after it: the last gesture stays.
+    keepTypedText(seen, "title", "Cinq");
+    const later = new Date(Date.now() + 1000);
+    await updateTodo(mac.db, id, { title: "Six" }, { now: later });
+    await sync(mac);
+    await writeTypedTexts(mac.db);
+    await expectTitle("Six");
+  });
+
+  it("make one conflict of a text still being typed when the other one wrote", async () => {
+    vi.stubGlobal("window", {
+      matchMedia: () => ({ matches: false }),
+      localStorage: memoryStorage(),
+    });
+    const id = await createTodo(phone.db, { title: "Un", place: PLACE });
+    await sync(phone, mac);
+    /** A pause in the typing, long enough for the text to be sent. */
+    const type = async (title: string) => {
+      keepTypedText((await mac.db.todos.get(id))!, "title", title);
+      await saveTypedText(mac.db, id, "title", title);
+      await sync(mac);
+    };
+    await type("Mac");
+    await sync(phone);
+    await updateTodo(phone.db, id, { title: "Téléphone" });
+    // Received on the Mac, under what is being typed.
+    await sync(phone, mac);
+    await type("Mac, suite");
+    await type("Mac, suite et fin");
+    await expectSame();
+    expect((await mac.db.todos.get(id))?.title).toBe("Téléphone");
+    const conflicts = await readConflicts(phone.db);
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0]!.setAside.map(({ row }) => row)).toMatchObject([
+      { title: "Mac, suite et fin" },
+    ]);
+
+    // The field is left, and shows the title of the phone: now it is known.
+    endTyping(id, "title");
+    await type("Téléphone, relu");
+    await expectSame();
+    expect((await phone.db.todos.get(id))?.title).toBe("Téléphone, relu");
+    expect(await phone.db.todos.count()).toBe(2);
+  });
+
+  it("leave a todo deleted when a closed page left a text for it", async () => {
+    vi.stubGlobal("window", {
+      matchMedia: () => ({ matches: false }),
+      localStorage: memoryStorage(),
+    });
+    const id = await createTodo(phone.db, { title: "Un", place: PLACE });
+    await sync(phone, mac);
+    keepTypedText((await mac.db.todos.get(id))!, "title", "Mac, page fermée");
+    await deleteTodo(phone.db, id);
+    await sync(phone, mac);
+    await writeTypedTexts(mac.db);
+    await expectSame();
+    expect(await mac.db.todos.toArray()).toMatchObject([{ title: "Un" }]);
+    expect((await mac.db.todos.get(id))?.deletedAt).not.toBeNull();
   });
 
   it("sort out a conflict on one of them, and it leaves both", async () => {
