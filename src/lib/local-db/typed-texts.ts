@@ -49,13 +49,16 @@ export function holdTypedTexts(): void {
   locks.request(lockOf(TAB), () => new Promise(() => {})).catch(() => {});
 }
 
-/** Writes what was typed in this tab. It is kept when the database fails. */
+/**
+ * Writes what was typed in this tab, and gives what is stored then. The text is
+ * kept when the database fails.
+ */
 export const saveTypedText = (
   db: LocalDb,
   todoId: string,
   field: TextField,
   text: string,
-): Promise<void> => {
+): Promise<string | null> => {
   const now = new Date();
   const kept = typedTextOf(todoId, field);
   return writeTyped(
@@ -116,17 +119,17 @@ async function writeTyped(
     /** Read in the transaction: the text may have been replaced meanwhile. */
     isCurrent?: () => boolean;
   },
-): Promise<void> {
+): Promise<string | null> {
   const { todoId, field, text } = typed;
   const seen = start ?? typed;
   const known = { baseVersion: 0, ...typed };
-  await write(
+  const stored = await write(
     db,
     async ({ get, update }) => {
       const todo = await get("todos", todoId);
-      if (todo === undefined || todo.deletedAt !== null) return;
-      if (!isCurrent()) return;
-      if (await isWrittenSince(db, known)) return;
+      if (todo === undefined || todo.deletedAt !== null) return text;
+      if (!isCurrent()) return todo[field];
+      if (await isWrittenSince(db, known)) return todo[field];
       // Nothing of this typing was sent yet: no version of it is set aside.
       if (start !== undefined) {
         start.knownVersion ??= await readKnownVersion(db);
@@ -137,11 +140,13 @@ async function writeTyped(
         field === "note" ? noteColumn(text) : { title: text },
         seen,
       );
+      return (await get("todos", todoId))![field];
     },
     { now },
   );
   // Something else was typed since: it is kept, with what is known of it.
-  if (!isStillKept(known)) return;
+  if (!isStillKept(known)) return stored;
   forgetTypedText(known);
   await forgetWritten(db, known);
+  return stored;
 }

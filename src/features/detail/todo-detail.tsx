@@ -357,7 +357,7 @@ function Panel({ item }: { item: PlacedTodo }) {
         onType={(note) => keepTypedText(todo, "note", note)}
         onSave={(note) => actions.saveText(todo, "note", note)}
         onEnd={() => endTyping(id, "note")}
-        onTask={(position, isDone) => actions.setTask(todo, position, isDone)}
+        onTask={(...task) => actions.setTask(todo, ...task)}
       />
       <p className="px-4 text-[0.8125rem]/4.5 text-muted-foreground">
         {since === null ? null : `${since} ${dayOf(todo.statusAt, today)}. `}

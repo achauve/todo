@@ -16,15 +16,15 @@ export function TitleField({
   unsaved: string | undefined;
   /** At each key. */
   onType: (title: string) => void;
-  /** False when it failed. */
-  onSave: (title: string) => Promise<boolean>;
+  /** What is stored then; null when it failed. */
+  onSave: (title: string) => Promise<string | null>;
   /** Left, and saved. */
   onEnd: () => void;
 }) {
   const text = useSavedText(title, {
     unsaved,
     keep: onType,
-    save: async (next) => next.trim() === "" || onSave(next),
+    save: async (next) => (next.trim() === "" ? title : onSave(next)),
     end: onEnd,
   });
   return (

@@ -95,6 +95,10 @@ it("saves the title as it is typed, but never an empty one", async () => {
 
 it("finds again what was typed when the page closed before it was saved", async () => {
   const todo = await show({ note: "Page 1" });
+  // A page that closes does not wait for the database.
+  const write = vi
+    .spyOn(db, "transaction")
+    .mockReturnValue(new Promise(() => {}) as never);
   fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), {
     target: { value: "Relire le bail" },
   });
@@ -102,10 +106,6 @@ it("finds again what was typed when the page closed before it was saved", async 
   fireEvent.change(screen.getByRole("textbox", { name: "Note" }), {
     target: { value: "Page 2" },
   });
-  // A page that closes writes nothing more in the database.
-  const write = vi
-    .spyOn(db, "transaction")
-    .mockReturnValue(new Promise(() => {}) as never);
   cleanup();
   write.mockRestore();
   expect(await stored(todo)).toMatchObject({
@@ -244,6 +244,30 @@ it("saves what was just typed when the app is left", async () => {
   await waitFor(async () =>
     expect((await stored(todo))?.title).toBe("Relire le bail"),
   );
+});
+
+it("never shows the former note again once another one is written", async () => {
+  const todo = await show({ note: "Page 1" });
+  await press("Modifier la note");
+  const note = screen.getByRole("textbox", { name: "Note" });
+  fireEvent.change(note, { target: { value: "" } });
+  const shown = new Set<string>();
+  const observer = new MutationObserver(() => {
+    shown.add(
+      screen.queryByText("Page 1") === null ? "the new one" : "the former one",
+    );
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  fireEvent.blur(note);
+  await waitFor(async () => expect((await stored(todo))?.note).toBeNull());
+  // The screen has read what comes after the note too.
+  await db.todos.update(todo.id, { priority: "P0" });
+  await screen.findByText("P0");
+  observer.disconnect();
+  expect([...shown]).toEqual(["the new one"]);
+  expect(
+    screen.getByRole("button", { name: "Ajouter une note" }),
+  ).toBeVisible();
 });
 
 it("opens the links of the note apart, and writes it when it is pressed", async () => {

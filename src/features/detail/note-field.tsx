@@ -94,11 +94,11 @@ export function NoteField({
   unsaved: string | undefined;
   /** At each key. */
   onType: (note: string) => void;
-  /** False when it failed. */
-  onSave: (note: string) => Promise<boolean>;
+  /** What is stored then; null when it failed. */
+  onSave: (note: string) => Promise<string | null>;
   /** Left, and saved. */
   onEnd: () => void;
-  onTask: OnTask;
+  onTask: (seen: string, ...task: Parameters<OnTask>) => void;
 }) {
   const markdown = useMarkdown();
   /** Where the writing starts; null while the note is read. */
@@ -184,7 +184,7 @@ export function NoteField({
                 const isTicked = text.changeUnsaved((unsaved) =>
                   setTask(unsaved, note, position, isDone),
                 );
-                if (!isTicked) onTask(position, isDone);
+                if (!isTicked) onTask(note, position, isDone);
               }}
             />
           )}

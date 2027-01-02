@@ -22,33 +22,49 @@ export function useSavedText(
     unsaved: string | undefined;
     /** At each key, at once: what a page that closes does not lose. */
     keep: (text: string) => void;
-    /** False when it failed. */
-    save: (text: string) => Promise<boolean>;
+    /** What is stored then; null when it failed. */
+    save: (text: string) => Promise<string | null>;
     /** The field is left and saved: it shows what is saved again. */
     end: () => void;
   },
 ) {
   /** What is typed; null when what is saved shows. */
   const [draft, setDraft] = useState(left ?? null);
+  const [isLeft, setIsLeft] = useState(false);
+  /**
+   * The former text, while `saved` has not followed what was just stored: it
+   * must not show again meanwhile.
+   */
+  const [former, setFormer] = useState<string | null>(null);
+  if (former !== null && saved !== former) setFormer(null);
+  if (isLeft && former === null) {
+    setIsLeft(false);
+    setDraft(null);
+  }
   const unsaved = useRef(left ?? null);
   const isWriting = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const latest = useRef({ save, end });
+  const latest = useRef({ saved, save, end });
   useEffect(() => {
-    latest.current = { save, end };
+    latest.current = { saved, save, end };
   });
 
   const flush = useCallback(async () => {
     clearTimeout(timer.current);
     const text = unsaved.current;
     if (text !== null) {
-      if (!(await latest.current.save(text))) return;
+      const before = latest.current.saved;
+      const stored = await latest.current.save(text);
+      if (stored === null) return;
+      if (stored !== before && latest.current.saved === before) {
+        setFormer(before);
+      }
       // Something else was typed meanwhile: its own save comes.
       if (unsaved.current !== text) return;
       unsaved.current = null;
     }
     if (isWriting.current) return;
-    setDraft(null);
+    setIsLeft(true);
     latest.current.end();
   }, []);
 
@@ -67,6 +83,7 @@ export function useSavedText(
 
   const change = (text: string) => {
     isWriting.current = true;
+    setIsLeft(false);
     setDraft(text);
     keep(text);
     unsaved.current = text;
