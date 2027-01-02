@@ -15,6 +15,8 @@ import {
 } from "@/lib/local-db/gestures";
 import type { Filtered } from "@/lib/filters";
 import type { PlacedTodo } from "@/lib/local-db/reads";
+import { saveTypedText } from "@/lib/local-db/typed-texts";
+import type { TextField } from "@/lib/local-db/typed-texts-store";
 import { formatDay } from "@/lib/dates/format";
 import type { CivilDate } from "@/lib/model/civil-date";
 import type {
@@ -45,8 +47,8 @@ export interface TodoActions {
   moveToProject: (item: PlacedTodo, project: Project | null) => void;
   /** Out of its project, which is in the other space. */
   moveToSpace: (item: PlacedTodo, space: Space) => void;
-  /** Texts, saved as they are typed: nothing is said, nor undone. */
-  change: (todo: Todo, texts: { title?: string; note?: string }) => void;
+  /** A text, saved as it is typed: nothing is said, nor undone. */
+  saveText: (todo: Todo, field: TextField, text: string) => void;
   /** Ticks a box of the note, or unticks it, which takes no « Annuler ». */
   setTask: (todo: Todo, position: number, isDone: boolean) => void;
   remove: (todo: Todo) => void;
@@ -185,10 +187,8 @@ export function useTodoActions(today: CivilDate): TodoActions {
         const name = space === "pro" ? "Pro" : "Perso";
         move(item, { space }, space, `Passé en ${name}${from}`);
       },
-      change: (todo, texts) =>
-        run(async () => {
-          await updateTodo(getLocalDb(), todo.id, texts);
-        }),
+      saveText: (todo, field, text) =>
+        run(() => saveTypedText(getLocalDb(), todo.id, field, text)),
       setTask: (todo, position, isDone) =>
         run(async () => {
           await rewriteNote(getLocalDb(), todo.id, (note) =>

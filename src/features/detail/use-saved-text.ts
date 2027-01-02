@@ -9,7 +9,17 @@ export const SAVE_DELAY_MS = 500;
  * A text saved as it is typed. While it is being written, what comes from
  * another device does not replace it.
  */
-export function useSavedText(saved: string, save: (text: string) => void) {
+export function useSavedText(
+  saved: string,
+  {
+    keep,
+    save,
+  }: {
+    /** At each key, at once: what a page that closes does not lose. */
+    keep: (text: string) => void;
+    save: (text: string) => void;
+  },
+) {
   /** What is typed; null when nobody writes. */
   const [draft, setDraft] = useState<string | null>(null);
   const unsaved = useRef<string | null>(null);
@@ -42,6 +52,7 @@ export function useSavedText(saved: string, save: (text: string) => void) {
     value: draft ?? saved,
     change(text: string) {
       setDraft(text);
+      keep(text);
       unsaved.current = text;
       clearTimeout(timer.current);
       timer.current = setTimeout(flush, SAVE_DELAY_MS);

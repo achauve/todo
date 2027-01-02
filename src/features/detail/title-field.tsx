@@ -7,13 +7,19 @@ import { useSavedText } from "./use-saved-text";
 /** The title, written in place. Left empty, it takes its last value back. */
 export function TitleField({
   title,
+  onType,
   onSave,
 }: {
   title: string;
+  /** At each key. */
+  onType: (title: string) => void;
   onSave: (title: string) => void;
 }) {
-  const text = useSavedText(title, (next) => {
-    if (next.trim() !== "") onSave(next);
+  const text = useSavedText(title, {
+    keep: onType,
+    save: (next) => {
+      if (next.trim() !== "") onSave(next);
+    },
   });
   return (
     <textarea

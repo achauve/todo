@@ -82,18 +82,21 @@ function revealCaret(field: HTMLTextAreaElement): void {
 export function NoteField({
   title,
   note,
+  onType,
   onSave,
   onTask,
 }: {
   title: string;
   note: string;
+  /** At each key. */
+  onType: (note: string) => void;
   onSave: (note: string) => void;
   onTask: OnTask;
 }) {
   const markdown = useMarkdown();
   /** Where the writing starts; null while the note is read. */
   const [caret, setCaret] = useState<number | null>(null);
-  const text = useSavedText(note, onSave);
+  const text = useSavedText(note, { keep: onType, save: onSave });
   const reading = useRef<HTMLDivElement>(null);
   const scrolled = useRef(0);
 

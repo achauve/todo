@@ -167,3 +167,26 @@ test("goes back only once, however fast it is closed", async ({
   await expect(heading).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
 });
+
+test("keeps what was typed just before the page is loaded again", async ({
+  page,
+}) => {
+  const todo = sampleTodo({ title: "Relire le devis", note: "Page 1" });
+  await openWith(page, { todos: [todo] }, `/?todo=${todo.id}`);
+  for (const [field, text] of [
+    ["Titre", "Relire le bail"],
+    ["Note", "Page 2"],
+  ] as const) {
+    if (field === "Note") {
+      await page.getByRole("button", { name: "Modifier la note" }).click();
+    }
+    await page.getByRole("textbox", { name: field, exact: true }).fill(text);
+    await page.reload();
+  }
+  await expect(page.getByRole("textbox", { name: "Titre" })).toHaveValue(
+    "Relire le bail",
+  );
+  await expect(
+    page.getByRole("region", { name: "Note", exact: true }),
+  ).toHaveText("Page 2");
+});

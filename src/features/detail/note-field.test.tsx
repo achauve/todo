@@ -5,7 +5,7 @@ import { NoteField } from "./note-field";
 import { NoteMarkdown } from "./note-markdown";
 
 async function show(note: string) {
-  const props = { onSave: vi.fn(), onTask: vi.fn() };
+  const props = { onType: vi.fn(), onSave: vi.fn(), onTask: vi.fn() };
   render(<NoteField title="Relire le devis" note={note} {...props} />);
   await vi.waitFor(() =>
     expect(document.querySelector("[data-at]")).not.toBeNull(),

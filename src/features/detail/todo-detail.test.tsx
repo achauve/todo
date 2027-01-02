@@ -20,11 +20,13 @@ import {
 } from "@/lib/filters";
 import { getLocalDb } from "@/lib/local-db/db";
 import { openDevice } from "@/lib/local-db/device";
+import { clearTypedTexts } from "@/lib/local-db/typed-texts-store";
 import { sampleProject, sampleTodo } from "@/lib/model/samples";
 import type { Project, Todo } from "@/lib/model/schema";
 import { keepClosedPanels, pressNow, whenShown } from "@/test/when-shown";
 
 import { TodoDetail } from "./todo-detail";
+import { SAVE_DELAY_MS } from "./use-saved-text";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -39,6 +41,8 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   act(clearFilters);
+  clearTypedTexts();
+  vi.useRealTimers();
   window.history.replaceState(null, "", "/");
   await Promise.all(db.tables.map((table) => table.clear()));
 });
@@ -69,7 +73,14 @@ const choose = async (role: string, name: string | RegExp) =>
 it("saves the title as it is typed, but never an empty one", async () => {
   const todo = await show();
   const title = screen.getByRole("textbox", { name: "Titre" });
+  // The delay is not waited for: on a busy machine, it could take all the time
+  // that `waitFor` gives.
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   fireEvent.change(title, { target: { value: "Relire le\nbail" } });
+  vi.advanceTimersByTime(SAVE_DELAY_MS - 1);
+  expect(await db.mutations.count()).toBe(0);
+  vi.advanceTimersByTime(1);
+  vi.useRealTimers();
   await waitFor(async () =>
     expect((await stored(todo))?.title).toBe("Relire le bail"),
   );
@@ -77,6 +88,30 @@ it("saves the title as it is typed, but never an empty one", async () => {
   fireEvent.blur(title);
   await waitFor(() => expect(title).toHaveValue("Relire le bail"));
   expect((await stored(todo))?.title).toBe("Relire le bail");
+});
+
+it("finds again what was typed when the page closed before it was saved", async () => {
+  const todo = await show({ note: "Page 1" });
+  fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), {
+    target: { value: "Relire le bail" },
+  });
+  await press("Modifier la note");
+  fireEvent.change(screen.getByRole("textbox", { name: "Note" }), {
+    target: { value: "Page 2" },
+  });
+  // A page that closes writes nothing more in the database.
+  const write = vi
+    .spyOn(db, "transaction")
+    .mockReturnValue(new Promise(() => {}) as never);
+  cleanup();
+  write.mockRestore();
+  expect(await stored(todo)).toMatchObject({
+    title: "Relire le devis",
+    note: "Page 1",
+  });
+  render(<TodoDetail />);
+  expect(await screen.findByDisplayValue("Relire le bail")).toBeVisible();
+  expect(await screen.findByText("Page 2")).toBeVisible();
 });
 
 it("saves what was just typed when the app is left", async () => {
