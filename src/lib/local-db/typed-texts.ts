@@ -22,6 +22,7 @@ import { noteColumn } from "./gestures";
 import {
   TAB,
   forgetTypedText,
+  isStillKept,
   forgetWritten,
   isWrittenSince,
   readTypedTexts,
@@ -81,7 +82,10 @@ async function writeTab(db: LocalDb, tab: string): Promise<void> {
     for (const typed of readTypedTexts()) {
       if (typed.tab !== tab) continue;
       // Kept for the next time, as when the device is locked.
-      await writeTyped(db, typed, new Date(typed.at)).catch(() => {});
+      const isCurrent = () => isStillKept(typed);
+      await writeTyped(db, typed, new Date(typed.at), isCurrent).catch(
+        () => {},
+      );
     }
   };
   const locks = browserLocks();
@@ -99,6 +103,8 @@ async function writeTyped(
   db: LocalDb,
   typed: Omit<TypedText, "baseVersion"> & { baseVersion?: number },
   now: Date,
+  /** Read in the transaction: the text may have been replaced meanwhile. */
+  isCurrent: () => boolean = () => true,
 ): Promise<void> {
   const { todoId, field, text, baseVersion } = typed;
   const known = { baseVersion: 0, ...typed };
@@ -107,6 +113,7 @@ async function writeTyped(
     async ({ get, update }) => {
       const todo = await get("todos", todoId);
       if (todo === undefined || todo.deletedAt !== null) return;
+      if (!isCurrent()) return;
       if (await isWrittenSince(db, known)) return;
       await update(
         "todos",
@@ -116,6 +123,8 @@ async function writeTyped(
     },
     { now, baseVersion },
   );
+  // Something else was typed since: it is kept, with what is known of it.
+  if (!isStillKept(known)) return;
   forgetTypedText(known);
   await forgetWritten(db, known);
 }

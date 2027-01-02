@@ -199,6 +199,42 @@ it("does not erase the text of another tab by writing the same field", async () 
   expect(readTypedTexts()).toMatchObject([{ tab: "other" }]);
 });
 
+it("does not bring an older text back when the browser refuses the next one", async () => {
+  keepTypedText(TODO, "title", "Relire");
+  const refused = vi
+    .spyOn(Storage.prototype, "setItem")
+    .mockImplementation(() => {
+      throw new DOMException("Full", "QuotaExceededError");
+    });
+  keepTypedText(TODO, "title", "Relire le bail");
+  await saveTypedText(db, id, "title", "Relire le bail");
+  refused.mockRestore();
+  await writeTypedTexts(db);
+  expect((await db.todos.get(id))?.title).toBe("Relire le bail");
+});
+
+it("does not bring an older text back over one saved meanwhile", async () => {
+  keepTypedText(TODO, "title", "Relire");
+  const writing = writeTypedTexts(db);
+  keepTypedText(TODO, "title", "Relire le bail");
+  await saveTypedText(db, id, "title", "Relire le bail");
+  await writing;
+  expect((await db.todos.get(id))?.title).toBe("Relire le bail");
+
+  // Behind another text, which the database takes first.
+  keepTypedText(TODO, "note", "Page 2");
+  keepTypedText(TODO, "title", "Ancien");
+  const both = writeTypedTexts(db);
+  keepTypedText(TODO, "title", "Relire le bail signé");
+  await saveTypedText(db, id, "title", "Relire le bail signé");
+  await both;
+  expect(await db.todos.get(id)).toMatchObject({
+    title: "Relire le bail signé",
+    note: "Page 2",
+  });
+  expect(readTypedTexts()).toEqual([]);
+});
+
 it("keeps the last gesture of the device over an older text", async () => {
   keepTypedText(TODO, "title", "Ancien texte");
   keepTypedText(TODO, "note", "Page 2");

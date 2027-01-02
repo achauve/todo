@@ -64,11 +64,8 @@ export function keepTypedText(
   text: string,
 ): void {
   const place = { todoId: todo.id, field, tab: TAB };
+  if (field === "title" && text.trim() === "") return erase(place);
   try {
-    if (field === "title" && text.trim() === "") {
-      window.localStorage.removeItem(keyOf(place));
-      return;
-    }
     const typed: TypedText = {
       ...place,
       text,
@@ -78,17 +75,30 @@ export function keepTypedText(
     };
     window.localStorage.setItem(keyOf(place), JSON.stringify(typed));
   } catch {
-    // Refused: the text still goes to the database, a moment later.
+    // Refused: the text still goes to the database, a moment later. The one
+    // before must not come back over it.
+    erase(place);
   }
 }
 
-/** Once written, unless something else was typed since. */
-export function forgetTypedText(typed: TypedText): void {
-  const isStill = readTypedTexts().some(
-    (other) => keyOf(other) === keyOf(typed) && other.text === typed.text,
-  );
-  if (isStill) window.localStorage.removeItem(keyOf(typed));
+function erase(place: Place): void {
+  try {
+    window.localStorage.removeItem(keyOf(place));
+  } catch {
+    // Refused: nothing was stored either.
+  }
 }
+
+/** Whether nothing else was typed since, nor written. */
+export const isStillKept = (typed: TypedText): boolean =>
+  readTypedTexts().some(
+    (other) =>
+      keyOf(other) === keyOf(typed) &&
+      other.text === typed.text &&
+      other.at === typed.at,
+  );
+
+export const forgetTypedText = (typed: TypedText): void => erase(typed);
 
 export function clearTypedTexts(): void {
   try {

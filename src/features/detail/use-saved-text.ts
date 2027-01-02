@@ -59,20 +59,30 @@ export function useSavedText(
     };
   }, [flush]);
 
+  const change = (text: string) => {
+    isWriting.current = true;
+    setDraft(text);
+    keep(text);
+    unsaved.current = text;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => void flush(), SAVE_DELAY_MS);
+  };
+  /** The field is left. */
+  const finish = () => {
+    isWriting.current = false;
+    void flush();
+  };
   return {
     value: draft ?? saved,
-    change(text: string) {
-      isWriting.current = true;
-      setDraft(text);
-      keep(text);
-      unsaved.current = text;
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => void flush(), SAVE_DELAY_MS);
-    },
-    /** The field is left. */
-    finish() {
-      isWriting.current = false;
-      void flush();
+    change,
+    finish,
+    /** Changes what is not saved yet. False when everything is. */
+    changeUnsaved(rewrite: (text: string) => string | null): boolean {
+      if (unsaved.current === null) return false;
+      const text = rewrite(unsaved.current);
+      if (text !== null) change(text);
+      finish();
+      return true;
     },
   };
 }

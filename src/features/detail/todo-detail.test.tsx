@@ -160,6 +160,46 @@ it("keeps in the field what the database refuses, and saves it later", async () 
   said.mockRestore();
 });
 
+it("saves what the database refused when the app is back, its detail closed", async () => {
+  const said = vi.spyOn(console, "error").mockImplementation(() => {});
+  const todo = await show();
+  const refused = vi
+    .spyOn(db, "transaction")
+    .mockRejectedValue(new DOMException("Full", "QuotaExceededError"));
+  fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), {
+    target: { value: "Relire le bail" },
+  });
+  act(closeTodo);
+  await waitFor(() => expect(said).toHaveBeenCalled());
+  refused.mockRestore();
+  said.mockRestore();
+  fireEvent(document, new Event("visibilitychange"));
+  await waitFor(async () =>
+    expect((await stored(todo))?.title).toBe("Relire le bail"),
+  );
+});
+
+it("ticks a box in the text that the database refused, and saves both", async () => {
+  const said = vi.spyOn(console, "error").mockImplementation(() => {});
+  const todo = await show({ note: "- [ ] Lait" });
+  await screen.findByRole("checkbox", { name: "Lait" });
+  const refused = vi
+    .spyOn(db, "transaction")
+    .mockRejectedValue(new DOMException("Full", "QuotaExceededError"));
+  await press("Modifier la note");
+  const note = screen.getByRole("textbox", { name: "Note" });
+  fireEvent.change(note, { target: { value: "- [ ] Pain\n- [ ] Lait" } });
+  fireEvent.blur(note);
+  await waitFor(() => expect(said).toHaveBeenCalled());
+  refused.mockRestore();
+  said.mockRestore();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Lait" }));
+  await waitFor(async () =>
+    expect((await stored(todo))?.note).toBe("- [ ] Pain\n- [x] Lait"),
+  );
+  await waitFor(() => expect(readTypedTexts()).toEqual([]));
+});
+
 it("saves what was just typed when the app is left", async () => {
   const todo = await show();
   fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), {

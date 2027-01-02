@@ -12,6 +12,7 @@ import { Kbd } from "@/components/kbd";
 import { Button } from "@/components/ui/button";
 import { useAboveKeyboard } from "@/features/capture/use-above-keyboard";
 import { NOTE_MAX_LENGTH } from "@/lib/model/schema";
+import { setTask } from "@/lib/note-tasks";
 
 import { NoteLink, shortAddress } from "./note-link";
 import { splitLinks } from "./note-links";
@@ -168,7 +169,16 @@ export function NoteField({
           {markdown === null ? (
             <AsTyped note={note} />
           ) : (
-            <markdown.NoteMarkdown note={note} onTask={onTask} />
+            <markdown.NoteMarkdown
+              note={note}
+              onTask={(position, isDone) => {
+                // What is on the screen may not be in the database yet.
+                const isTicked = text.changeUnsaved((unsaved) =>
+                  setTask(unsaved, note, position, isDone),
+                );
+                if (!isTicked) onTask(position, isDone);
+              }}
+            />
           )}
         </div>
       )}
