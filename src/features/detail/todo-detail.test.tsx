@@ -9,7 +9,7 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { UndoProvider } from "@/components/undo";
-import { closeTodo, openTodo } from "@/features/todos/open-todo";
+import { openTodo } from "@/features/todos/open-todo";
 import { addDays } from "@/lib/dates/civil-date";
 import { formatDay } from "@/lib/dates/format";
 import { localToday } from "@/lib/dates/use-today";
@@ -67,6 +67,17 @@ async function show(
   return todo;
 }
 
+/** The device is full: the database still reads, and writes nothing. */
+function refuseWrites() {
+  const run = db.transaction.bind(db) as (...args: unknown[]) => unknown;
+  return vi
+    .spyOn(db, "transaction")
+    .mockImplementation(((mode: string, ...rest: unknown[]) =>
+      mode === "rw"
+        ? Promise.reject(new DOMException("Full", "QuotaExceededError"))
+        : run(mode, ...rest)) as never);
+}
+
 const stored = (todo: Todo) => db.todos.get(todo.id);
 const press = async (name: string | RegExp) =>
   fireEvent.click(await screen.findByRole("button", { name }));
@@ -120,9 +131,7 @@ it("finds again what was typed when the page closed before it was saved", async 
 it("keeps in the field what the database refuses, and saves it later", async () => {
   const said = vi.spyOn(console, "error").mockImplementation(() => {});
   const todo = await show({ note: "Page 1" });
-  const refused = vi
-    .spyOn(db, "transaction")
-    .mockRejectedValue(new DOMException("Full", "QuotaExceededError"));
+  const refused = refuseWrites();
   const title = screen.getByRole("textbox", { name: "Titre" });
   fireEvent.change(title, { target: { value: "Relire le bail" } });
   fireEvent.blur(title);
@@ -139,8 +148,8 @@ it("keeps in the field what the database refuses, and saves it later", async () 
   );
 
   // Closed and opened again, still refused.
-  act(closeTodo);
-  act(() => openTodo(todo.id));
+  cleanup();
+  render(<TodoDetail />);
   expect(await screen.findByDisplayValue("Relire le bail")).toBeVisible();
   expect(screen.getByText("Page 2")).toBeVisible();
   expect(await stored(todo)).toMatchObject({
@@ -163,14 +172,18 @@ it("keeps in the field what the database refuses, and saves it later", async () 
 it("saves what the database refused when the app is back, its detail closed", async () => {
   const said = vi.spyOn(console, "error").mockImplementation(() => {});
   const todo = await show();
-  const refused = vi
-    .spyOn(db, "transaction")
-    .mockRejectedValue(new DOMException("Full", "QuotaExceededError"));
+  const refused = refuseWrites();
   fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), {
     target: { value: "Relire le bail" },
   });
-  act(closeTodo);
+  cleanup();
   await waitFor(() => expect(said).toHaveBeenCalled());
+  // Without a todo open, only the application itself can save it.
+  window.history.replaceState(null, "", "/");
+  refused.mockClear();
+  render(<TodoDetail />);
+  expect(screen.queryByRole("textbox")).toBeNull();
+  await waitFor(() => expect(refused).toHaveBeenCalled());
   refused.mockRestore();
   said.mockRestore();
   fireEvent(document, new Event("visibilitychange"));
@@ -183,9 +196,7 @@ it("ticks a box in the text that the database refused, and saves both", async ()
   const said = vi.spyOn(console, "error").mockImplementation(() => {});
   const todo = await show({ note: "- [ ] Lait" });
   await screen.findByRole("checkbox", { name: "Lait" });
-  const refused = vi
-    .spyOn(db, "transaction")
-    .mockRejectedValue(new DOMException("Full", "QuotaExceededError"));
+  const refused = refuseWrites();
   await press("Modifier la note");
   const note = screen.getByRole("textbox", { name: "Note" });
   fireEvent.change(note, { target: { value: "- [ ] Pain\n- [ ] Lait" } });
