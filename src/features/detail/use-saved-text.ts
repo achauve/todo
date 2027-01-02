@@ -16,6 +16,7 @@ export function useSavedText(
     unsaved: left,
     keep,
     save,
+    end,
   }: {
     /** What the field had not saved when it was last closed. */
     unsaved: string | undefined;
@@ -23,6 +24,8 @@ export function useSavedText(
     keep: (text: string) => void;
     /** False when it failed. */
     save: (text: string) => Promise<boolean>;
+    /** The field is left and saved: it shows what is saved again. */
+    end: () => void;
   },
 ) {
   /** What is typed; null when what is saved shows. */
@@ -30,31 +33,34 @@ export function useSavedText(
   const unsaved = useRef(left ?? null);
   const isWriting = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const latestSave = useRef(save);
+  const latest = useRef({ save, end });
   useEffect(() => {
-    latestSave.current = save;
+    latest.current = { save, end };
   });
 
   const flush = useCallback(async () => {
     clearTimeout(timer.current);
     const text = unsaved.current;
     if (text !== null) {
-      if (!(await latestSave.current(text))) return;
+      if (!(await latest.current.save(text))) return;
       // Something else was typed meanwhile: its own save comes.
       if (unsaved.current !== text) return;
       unsaved.current = null;
     }
-    if (!isWriting.current) setDraft(null);
+    if (isWriting.current) return;
+    setDraft(null);
+    latest.current.end();
   }, []);
 
   useEffect(() => {
-    if (unsaved.current !== null) void flush();
+    void flush();
     // In the background, the app may never come back; once back, what failed
     // is tried again.
     const onVisibility = () => void flush();
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
+      isWriting.current = false;
       void flush();
     };
   }, [flush]);

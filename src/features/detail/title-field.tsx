@@ -10,6 +10,7 @@ export function TitleField({
   unsaved,
   onType,
   onSave,
+  onEnd,
 }: {
   title: string;
   unsaved: string | undefined;
@@ -17,11 +18,14 @@ export function TitleField({
   onType: (title: string) => void;
   /** False when it failed. */
   onSave: (title: string) => Promise<boolean>;
+  /** Left, and saved. */
+  onEnd: () => void;
 }) {
   const text = useSavedText(title, {
     unsaved,
     keep: onType,
     save: async (next) => next.trim() === "" || onSave(next),
+    end: onEnd,
   });
   return (
     <textarea

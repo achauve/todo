@@ -200,6 +200,37 @@ it("ticks a box in the text that the database refused, and saves both", async ()
   await waitFor(() => expect(readTypedTexts()).toEqual([]));
 });
 
+it("knows nothing of what came while it was typed in, until the field is left", async () => {
+  const todo = await show({ serverVersion: 3 });
+  const title = screen.getByRole("textbox", { name: "Titre" });
+  const type = async (text: string) => {
+    fireEvent.change(title, { target: { value: text } });
+    // Saved without leaving the field, as after a pause.
+    fireEvent(document, new Event("visibilitychange"));
+    await waitFor(async () => expect((await stored(todo))?.title).toBe(text));
+    await waitFor(() => expect(readTypedTexts()).toEqual([]));
+  };
+  /** The sync sends the queue, and brings the version of another device. */
+  const receive = async (serverVersion: number) => {
+    await db.mutations.clear();
+    await db.todos.update(todo.id, { title: "Ailleurs", serverVersion });
+    // Shown nowhere but in this line: the title hides its own.
+    await db.todos.update(todo.id, { priority: "P0" });
+    await screen.findByText("P0");
+  };
+  await type("Relire");
+  await receive(8);
+  expect(title).toHaveValue("Relire");
+  await type("Relire le bail");
+  expect(await db.mutations.toArray()).toMatchObject([{ baseVersion: 3 }]);
+
+  fireEvent.blur(title);
+  await receive(9);
+  await waitFor(() => expect(title).toHaveValue("Ailleurs"));
+  await type("Ailleurs, relu");
+  expect(await db.mutations.toArray()).toMatchObject([{ baseVersion: 9 }]);
+});
+
 it("saves what was just typed when the app is left", async () => {
   const todo = await show();
   fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), {

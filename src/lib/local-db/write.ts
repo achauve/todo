@@ -57,6 +57,11 @@ export class RowNotFoundError extends Error {
   }
 }
 
+/** What the person saw when they started, when the row may have changed since. */
+export type Seen = Partial<
+  Pick<PushedMutation, "baseVersion" | "knownVersion">
+>;
+
 export interface WriteContext {
   /** Time of the gesture, on the clock of the device. */
   readonly now: string;
@@ -79,6 +84,7 @@ export interface WriteContext {
     table: Table,
     id: string,
     changes: Changes<Table>,
+    seen?: Seen,
   ): Promise<boolean>;
   /** Logical deletion. Returns false when the row is deleted already. */
   remove(table: TableName, id: string): Promise<boolean>;
@@ -87,8 +93,6 @@ export interface WriteContext {
 export interface WriteOptions {
   /** Clock of the device; replaced in tests. */
   now?: Date;
-  /** Version of the rows that the person saw, when they changed since. */
-  baseVersion?: number;
 }
 
 type AnyRow = Rows[TableName] & Record<string, unknown>;
@@ -131,6 +135,7 @@ export function write<Result>(
   const enqueue = async (
     mutation: Pick<PushedMutation, "table" | "type" | "fields">,
     before: AnyRow,
+    seen: Seen = {},
   ) => {
     written.add(`${mutation.type} ${mutation.table}`);
     // A change that still waits hides the value of the server: this gesture,
@@ -147,16 +152,17 @@ export function write<Result>(
       )
       .toArray();
     const lowest = (own: number, name: "baseVersion" | "knownVersion") =>
-      Math.min(own, ...pending.map((waiting) => waiting[name]));
+      Math.min(
+        own,
+        seen[name] ?? Infinity,
+        ...pending.map((waiting) => waiting[name]),
+      );
     await db.mutations.add({
       ...mutation,
       id: newId(),
       gestureId,
       rowId: before.id,
-      baseVersion: lowest(
-        Math.min(before.serverVersion ?? 0, options.baseVersion ?? Infinity),
-        "baseVersion",
-      ),
+      baseVersion: lowest(before.serverVersion ?? 0, "baseVersion"),
       knownVersion: lowest(await readKnownVersion(db), "knownVersion"),
       actedAt: now,
     });
@@ -187,7 +193,7 @@ export function write<Result>(
       return row.id;
     },
 
-    async update(table, id, received) {
+    async update(table, id, received, seen) {
       const changes = Object.fromEntries(
         Object.entries(received).filter(([, value]) => value !== undefined),
       );
@@ -214,7 +220,7 @@ export function write<Result>(
       const fields = Object.fromEntries(
         [...changed].map((name) => [name, after[name]]),
       );
-      await enqueue({ table, type: "update", fields }, before);
+      await enqueue({ table, type: "update", fields }, before, seen);
       if (table === "todos") await noteWritten(db, id, fields, now);
       return true;
     },

@@ -9,6 +9,7 @@ async function show(note: string) {
     unsaved: undefined,
     onType: vi.fn(),
     onSave: vi.fn(async () => true),
+    onEnd: vi.fn(),
     onTask: vi.fn(),
   };
   render(<NoteField title="Relire le devis" note={note} {...props} />);

@@ -12,13 +12,15 @@
  *
  * A text never replaces a version that the person did not see
  * (docs/adr/0002-sync-conflicts.md):
- *   - written on another device since: the text is sent with the version it was
- *     typed on, and the server sets it aside as a conflict;
+ *   - written on another device since: the text is sent with the version that
+ *     was on the screen when the typing started, and the server sets it aside as
+ *     a conflict, one for the whole typing;
  *   - written on this device since, in another tab: the last gesture stays;
  *   - todo deleted since: it stays deleted.
  */
 import type { LocalDb } from "./db";
 import { noteColumn } from "./gestures";
+import { readKnownVersion } from "./sync-meta";
 import {
   TAB,
   forgetTypedText,
@@ -26,6 +28,7 @@ import {
   forgetWritten,
   isWrittenSince,
   readTypedTexts,
+  startOfTyping,
   typedTextOf,
   type TextField,
   type TypedText,
@@ -53,15 +56,15 @@ export const saveTypedText = (
   field: TextField,
   text: string,
 ): Promise<void> => {
-  const at = new Date();
+  const now = new Date();
   const kept = typedTextOf(todoId, field);
   return writeTyped(
     db,
     kept?.text === text
       ? kept
       : // Refused by `localStorage`.
-        { todoId, field, text, at: at.toISOString(), tab: TAB },
-    at,
+        { todoId, field, text, at: now.toISOString(), tab: TAB },
+    { now, start: startOfTyping(todoId, field) },
   );
 };
 
@@ -83,9 +86,10 @@ async function writeTab(db: LocalDb, tab: string): Promise<void> {
       if (typed.tab !== tab) continue;
       // Kept for the next time, as when the device is locked.
       const isCurrent = () => isStillKept(typed);
-      await writeTyped(db, typed, new Date(typed.at), isCurrent).catch(
-        () => {},
-      );
+      await writeTyped(db, typed, {
+        now: new Date(typed.at),
+        isCurrent,
+      }).catch(() => {});
     }
   };
   const locks = browserLocks();
@@ -102,11 +106,19 @@ async function writeTab(db: LocalDb, tab: string): Promise<void> {
 async function writeTyped(
   db: LocalDb,
   typed: Omit<TypedText, "baseVersion"> & { baseVersion?: number },
-  now: Date,
-  /** Read in the transaction: the text may have been replaced meanwhile. */
-  isCurrent: () => boolean = () => true,
+  {
+    now,
+    start,
+    isCurrent = () => true,
+  }: {
+    now: Date;
+    start?: ReturnType<typeof startOfTyping>;
+    /** Read in the transaction: the text may have been replaced meanwhile. */
+    isCurrent?: () => boolean;
+  },
 ): Promise<void> {
-  const { todoId, field, text, baseVersion } = typed;
+  const { todoId, field, text } = typed;
+  const seen = start ?? typed;
   const known = { baseVersion: 0, ...typed };
   await write(
     db,
@@ -115,13 +127,18 @@ async function writeTyped(
       if (todo === undefined || todo.deletedAt !== null) return;
       if (!isCurrent()) return;
       if (await isWrittenSince(db, known)) return;
+      // Nothing of this typing was sent yet: no version of it is set aside.
+      if (start !== undefined) {
+        start.knownVersion ??= await readKnownVersion(db);
+      }
       await update(
         "todos",
         todoId,
         field === "note" ? noteColumn(text) : { title: text },
+        seen,
       );
     },
-    { now, baseVersion },
+    { now },
   );
   // Something else was typed since: it is kept, with what is known of it.
   if (!isStillKept(known)) return;

@@ -40,7 +40,11 @@ import { localToday, useToday } from "@/lib/dates/use-today";
 import { getLocalDb, type LocalDb } from "@/lib/local-db/db";
 import { readTodo, type PlacedTodo } from "@/lib/local-db/reads";
 import { holdTypedTexts, writeTypedTexts } from "@/lib/local-db/typed-texts";
-import { keepTypedText, typedTextOf } from "@/lib/local-db/typed-texts-store";
+import {
+  endTyping,
+  keepTypedText,
+  typedTextOf,
+} from "@/lib/local-db/typed-texts-store";
 import { useLiveQuery } from "@/lib/local-db/use-live-query";
 import {
   listProjects,
@@ -259,6 +263,7 @@ function Panel({ item }: { item: PlacedTodo }) {
         unsaved={typedTextOf(id, "title")?.text}
         onType={(title) => keepTypedText(todo, "title", title)}
         onSave={(title) => actions.saveText(todo, "title", title)}
+        onEnd={() => endTyping(id, "title")}
       />
 
       <fieldset className={cn(CHOICES, "mx-4 mb-2")}>
@@ -351,6 +356,7 @@ function Panel({ item }: { item: PlacedTodo }) {
         unsaved={typedTextOf(id, "note")?.text}
         onType={(note) => keepTypedText(todo, "note", note)}
         onSave={(note) => actions.saveText(todo, "note", note)}
+        onEnd={() => endTyping(id, "note")}
         onTask={(position, isDone) => actions.setTask(todo, position, isDone)}
       />
       <p className="px-4 text-[0.8125rem]/4.5 text-muted-foreground">

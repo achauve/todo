@@ -86,6 +86,7 @@ export function NoteField({
   unsaved,
   onType,
   onSave,
+  onEnd,
   onTask,
 }: {
   title: string;
@@ -95,12 +96,19 @@ export function NoteField({
   onType: (note: string) => void;
   /** False when it failed. */
   onSave: (note: string) => Promise<boolean>;
+  /** Left, and saved. */
+  onEnd: () => void;
   onTask: OnTask;
 }) {
   const markdown = useMarkdown();
   /** Where the writing starts; null while the note is read. */
   const [caret, setCaret] = useState<number | null>(null);
-  const text = useSavedText(saved, { unsaved, keep: onType, save: onSave });
+  const text = useSavedText(saved, {
+    unsaved,
+    keep: onType,
+    save: onSave,
+    end: onEnd,
+  });
   const note = text.value;
   const reading = useRef<HTMLDivElement>(null);
   const scrolled = useRef(0);
