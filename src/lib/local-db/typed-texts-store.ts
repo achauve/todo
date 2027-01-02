@@ -1,66 +1,130 @@
 "use client";
 
-/** Where ./typed-texts keeps what is typed. Written before the call returns. */
+/**
+ * Where ./typed-texts keeps what is typed: `localStorage`, written before the
+ * call returns. Each tab has its own keys, so that none writes over the text
+ * of another one.
+ */
+import { newId } from "@/lib/model/ids";
+
+import type { LocalDb } from "./db";
+
 export type TextField = "title" | "note";
 
 export interface TypedText {
   todoId: string;
   field: TextField;
   text: string;
-  /** When it was typed. */
+  /** Time of the last key. */
   at: string;
+  /** `serverVersion` of the todo that the person saw when they started. */
+  baseVersion: number;
+  /** The tab where it is typed. */
+  tab: string;
 }
 
-const STORAGE_KEY = "todo.typed-texts";
+const PREFIX = "todo.typed.";
 
+/** This tab, until it is closed or loaded again. */
+export const TAB = newId();
+
+type Place = Pick<TypedText, "todoId" | "field" | "tab">;
+const keyOf = ({ tab, todoId, field }: Place) =>
+  `${PREFIX}${tab}.${todoId}.${field}`;
+const keys = () =>
+  Object.keys(window.localStorage).filter((key) => key.startsWith(PREFIX));
+
+/** What every tab keeps, the oldest first. */
 export function readTypedTexts(): TypedText[] {
   try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    return stored === null ? [] : (JSON.parse(stored) as TypedText[]);
+    return keys()
+      .map((key) => window.localStorage.getItem(key))
+      .filter((stored) => stored !== null)
+      .map((stored) => JSON.parse(stored) as TypedText)
+      .sort((a, b) => (a.at < b.at ? -1 : 1));
   } catch {
     return [];
   }
 }
 
-function store(texts: readonly TypedText[]): void {
+/** What this tab keeps for a field: it is not in the local database yet. */
+export const typedTextOf = (
+  todoId: string,
+  field: TextField,
+): TypedText | undefined =>
+  readTypedTexts().find(
+    (typed) =>
+      typed.tab === TAB && typed.todoId === todoId && typed.field === field,
+  );
+
+/** In place of what this tab kept. A title left empty is not one. */
+export function keepTypedText(
+  todo: { id: string; serverVersion: number | null },
+  field: TextField,
+  text: string,
+): void {
+  const place = { todoId: todo.id, field, tab: TAB };
   try {
-    if (texts.length === 0) window.localStorage.removeItem(STORAGE_KEY);
-    else window.localStorage.setItem(STORAGE_KEY, JSON.stringify(texts));
+    if (field === "title" && text.trim() === "") {
+      window.localStorage.removeItem(keyOf(place));
+      return;
+    }
+    const typed: TypedText = {
+      ...place,
+      text,
+      at: new Date().toISOString(),
+      baseVersion:
+        typedTextOf(todo.id, field)?.baseVersion ?? todo.serverVersion ?? 0,
+    };
+    window.localStorage.setItem(keyOf(place), JSON.stringify(typed));
   } catch {
     // Refused: the text still goes to the database, a moment later.
   }
 }
 
-const others = (todoId: string, field: TextField) =>
-  readTypedTexts().filter(
-    (typed) => typed.todoId !== todoId || typed.field !== field,
-  );
-
-/** In place of what was typed before. A title left empty is not one. */
-export function keepTypedText(
-  todoId: string,
-  field: TextField,
-  text: string,
-): void {
-  const rest = others(todoId, field);
-  store(
-    field === "title" && text.trim() === ""
-      ? rest
-      : [...rest, { todoId, field, text, at: new Date().toISOString() }],
-  );
-}
-
 /** Once written, unless something else was typed since. */
-export function forgetTypedText(
-  todoId: string,
-  field: TextField,
-  text: string,
-): void {
+export function forgetTypedText(typed: TypedText): void {
   const isStill = readTypedTexts().some(
-    (typed) =>
-      typed.todoId === todoId && typed.field === field && typed.text === text,
+    (other) => keyOf(other) === keyOf(typed) && other.text === typed.text,
   );
-  if (isStill) store(others(todoId, field));
+  if (isStill) window.localStorage.removeItem(keyOf(typed));
 }
 
-export const clearTypedTexts = (): void => store([]);
+export function clearTypedTexts(): void {
+  try {
+    for (const key of keys()) window.localStorage.removeItem(key);
+  } catch {
+    // Refused: nothing was stored either.
+  }
+}
+
+/*
+ * When this device last wrote a text that a tab still keeps: that tab may have
+ * been closed before, and its text is then the older one. In the database, in
+ * the transaction of the write.
+ */
+const writtenKey = (typed: Place) => `written:${keyOf(typed)}`;
+
+export async function noteWritten(
+  db: LocalDb,
+  todoId: string,
+  fields: object,
+  now: string,
+): Promise<void> {
+  for (const typed of readTypedTexts()) {
+    if (typed.todoId === todoId && Object.hasOwn(fields, typed.field)) {
+      await db.meta.put({ key: writtenKey(typed), value: now });
+    }
+  }
+}
+
+export async function isWrittenSince(
+  db: LocalDb,
+  typed: TypedText,
+): Promise<boolean> {
+  const written = (await db.meta.get(writtenKey(typed)))?.value;
+  return typeof written === "string" && written > typed.at;
+}
+
+export const forgetWritten = (db: LocalDb, typed: TypedText) =>
+  db.meta.delete(writtenKey(typed));

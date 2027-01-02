@@ -28,6 +28,7 @@ import type { PushedMutation } from "@/lib/sync/protocol";
 import type { LocalDb } from "./db";
 import { refuseIfLocked } from "./device";
 import { readKnownVersion } from "./sync-meta";
+import { noteWritten } from "./typed-texts-store";
 
 /** The time of the gesture is set by `write`. */
 type WithoutTimes<Row> = Omit<Row, "statusAt">;
@@ -86,6 +87,8 @@ export interface WriteContext {
 export interface WriteOptions {
   /** Clock of the device; replaced in tests. */
   now?: Date;
+  /** Version of the rows that the person saw, when they changed since. */
+  baseVersion?: number;
 }
 
 type AnyRow = Rows[TableName] & Record<string, unknown>;
@@ -150,7 +153,10 @@ export function write<Result>(
       id: newId(),
       gestureId,
       rowId: before.id,
-      baseVersion: lowest(before.serverVersion ?? 0, "baseVersion"),
+      baseVersion: lowest(
+        Math.min(before.serverVersion ?? 0, options.baseVersion ?? Infinity),
+        "baseVersion",
+      ),
       knownVersion: lowest(await readKnownVersion(db), "knownVersion"),
       actedAt: now,
     });
@@ -209,6 +215,7 @@ export function write<Result>(
         [...changed].map((name) => [name, after[name]]),
       );
       await enqueue({ table, type: "update", fields }, before);
+      if (table === "todos") await noteWritten(db, id, fields, now);
       return true;
     },
 

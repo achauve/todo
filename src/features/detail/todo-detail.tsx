@@ -39,8 +39,8 @@ import { formatDay } from "@/lib/dates/format";
 import { localToday, useToday } from "@/lib/dates/use-today";
 import { getLocalDb, type LocalDb } from "@/lib/local-db/db";
 import { readTodo, type PlacedTodo } from "@/lib/local-db/reads";
-import { writeTypedTexts } from "@/lib/local-db/typed-texts";
-import { keepTypedText } from "@/lib/local-db/typed-texts-store";
+import { holdTypedTexts, writeTypedTexts } from "@/lib/local-db/typed-texts";
+import { keepTypedText, typedTextOf } from "@/lib/local-db/typed-texts-store";
 import { useLiveQuery } from "@/lib/local-db/use-live-query";
 import {
   listProjects,
@@ -66,6 +66,7 @@ export function TodoDetail() {
   // What the last visit had no time to write, or what iOS cut short by
   // suspending the application.
   useEffect(() => {
+    holdTypedTexts();
     const writeLeft = () => {
       if (document.visibilityState === "visible") {
         void writeTypedTexts(getLocalDb());
@@ -255,7 +256,8 @@ function Panel({ item }: { item: PlacedTodo }) {
 
       <TitleField
         title={todo.title}
-        onType={(title) => keepTypedText(id, "title", title)}
+        unsaved={typedTextOf(id, "title")?.text}
+        onType={(title) => keepTypedText(todo, "title", title)}
         onSave={(title) => actions.saveText(todo, "title", title)}
       />
 
@@ -346,7 +348,8 @@ function Panel({ item }: { item: PlacedTodo }) {
       <NoteField
         title={todo.title}
         note={todo.note ?? ""}
-        onType={(note) => keepTypedText(id, "note", note)}
+        unsaved={typedTextOf(id, "note")?.text}
+        onType={(note) => keepTypedText(todo, "note", note)}
         onSave={(note) => actions.saveText(todo, "note", note)}
         onTask={(position, isDone) => actions.setTask(todo, position, isDone)}
       />

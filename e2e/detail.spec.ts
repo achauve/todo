@@ -190,3 +190,31 @@ test("keeps what was typed just before the page is loaded again", async ({
     page.getByRole("region", { name: "Note", exact: true }),
   ).toHaveText("Page 2");
 });
+
+test("writes what another tab was typing, only once it is closed", async ({
+  page,
+  context,
+}) => {
+  const todo = sampleTodo({ title: "Relire le devis", plannedOn: PLANNED_ON });
+  await openWith(page, { todos: [todo] }, `/?todo=${todo.id}`);
+  const other = await context.newPage();
+  await other.clock.install({ time: new Date(2027, 0, 14, 10) });
+  await other.goto("/");
+  await expect(other.getByText("Relire le devis")).toBeVisible();
+
+  // The database refuses: the text is only in the tab where it is typed.
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException("Full", "QuotaExceededError");
+    };
+  });
+  const title = page.getByRole("textbox", { name: "Titre" });
+  await title.fill("Relire le bail");
+  await title.blur();
+  await other.reload();
+  await expect(other.getByText("Relire le devis")).toBeVisible();
+  await expect(title).toHaveValue("Relire le bail");
+
+  await page.close();
+  await expect(other.getByText("Relire le bail")).toBeVisible();
+});

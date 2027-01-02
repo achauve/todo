@@ -9,48 +9,113 @@
  * quick capture (./capture-store), `localStorage` comes first, at each key, and
  * what a closed page left is written when the application opens again. It is
  * erased with the database (./device).
+ *
+ * A text never replaces a version that the person did not see
+ * (docs/adr/0002-sync-conflicts.md):
+ *   - written on another device since: the text is sent with the version it was
+ *     typed on, and the server sets it aside as a conflict;
+ *   - written on this device since, in another tab: the last gesture stays;
+ *   - todo deleted since: it stays deleted.
  */
 import type { LocalDb } from "./db";
-import { updateTodo } from "./gestures";
-import { RowNotFoundError } from "./write";
+import { noteColumn } from "./gestures";
 import {
+  TAB,
   forgetTypedText,
+  forgetWritten,
+  isWrittenSince,
   readTypedTexts,
+  typedTextOf,
   type TextField,
   type TypedText,
 } from "./typed-texts-store";
+import { write } from "./write";
 
-/**
- * Writes a text that was typed. One that the database refuses stays, for the
- * next `writeTypedTexts`.
- */
-export async function saveTypedText(
+/** Held by a tab as long as it is open: its texts are its own. */
+const lockOf = (tab: string) => `todo:typing:${tab}`;
+const browserLocks = (): LockManager | undefined => navigator.locks;
+
+let isHeld = false;
+
+/** To call before anything is typed. */
+export function holdTypedTexts(): void {
+  const locks = browserLocks();
+  if (isHeld || locks === undefined) return;
+  isHeld = true;
+  locks.request(lockOf(TAB), () => new Promise(() => {})).catch(() => {});
+}
+
+/** Writes what was typed in this tab. It is kept when the database fails. */
+export const saveTypedText = (
   db: LocalDb,
   todoId: string,
   field: TextField,
   text: string,
-): Promise<void> {
-  await updateTodo(db, todoId, { [field]: text });
-  forgetTypedText(todoId, field, text);
-}
+): Promise<void> => {
+  const at = new Date();
+  const kept = typedTextOf(todoId, field);
+  return writeTyped(
+    db,
+    kept?.text === text
+      ? kept
+      : // Refused by `localStorage`.
+        { todoId, field, text, at: at.toISOString(), tab: TAB },
+    at,
+  );
+};
 
-/** Writes what a closed page left, or what could not be written. */
+/** The tabs whose texts wait for them to be closed. */
+const awaited = new Set<string>();
+
+/**
+ * Writes what could not be: the texts of this tab at once, those of another
+ * one as soon as it is closed.
+ */
 export async function writeTypedTexts(db: LocalDb): Promise<void> {
-  for (const typed of readTypedTexts()) await writeOne(db, typed);
+  const tabs = new Set(readTypedTexts().map(({ tab }) => tab));
+  await Promise.all([...tabs].map((tab) => writeTab(db, tab)));
 }
 
-async function writeOne(
-  db: LocalDb,
-  { todoId, field, text, at }: TypedText,
-): Promise<void> {
-  try {
-    // Deleted since: written after the deletion, the text would be a conflict.
-    if ((await db.todos.get(todoId))?.deletedAt === null) {
-      await updateTodo(db, todoId, { [field]: text }, { now: new Date(at) });
+async function writeTab(db: LocalDb, tab: string): Promise<void> {
+  const writeAll = async () => {
+    for (const typed of readTypedTexts()) {
+      if (typed.tab !== tab) continue;
+      // Kept for the next time, as when the device is locked.
+      await writeTyped(db, typed, new Date(typed.at)).catch(() => {});
     }
-  } catch (error) {
-    // Kept for the next time, as when the device is locked.
-    if (!(error instanceof RowNotFoundError)) return;
+  };
+  const locks = browserLocks();
+  if (tab === TAB || locks === undefined) return writeAll();
+  if (awaited.has(tab)) return;
+  awaited.add(tab);
+  try {
+    await locks.request(lockOf(tab), writeAll);
+  } finally {
+    awaited.delete(tab);
   }
-  forgetTypedText(todoId, field, text);
+}
+
+async function writeTyped(
+  db: LocalDb,
+  typed: Omit<TypedText, "baseVersion"> & { baseVersion?: number },
+  now: Date,
+): Promise<void> {
+  const { todoId, field, text, baseVersion } = typed;
+  const known = { baseVersion: 0, ...typed };
+  await write(
+    db,
+    async ({ get, update }) => {
+      const todo = await get("todos", todoId);
+      if (todo === undefined || todo.deletedAt !== null) return;
+      if (await isWrittenSince(db, known)) return;
+      await update(
+        "todos",
+        todoId,
+        field === "note" ? noteColumn(text) : { title: text },
+      );
+    },
+    { now, baseVersion },
+  );
+  forgetTypedText(known);
+  await forgetWritten(db, known);
 }

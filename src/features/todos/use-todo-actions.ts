@@ -47,8 +47,11 @@ export interface TodoActions {
   moveToProject: (item: PlacedTodo, project: Project | null) => void;
   /** Out of its project, which is in the other space. */
   moveToSpace: (item: PlacedTodo, space: Space) => void;
-  /** A text, saved as it is typed: nothing is said, nor undone. */
-  saveText: (todo: Todo, field: TextField, text: string) => void;
+  /**
+   * A text, saved as it is typed: nothing is said, nor undone. False when it
+   * could not be written.
+   */
+  saveText: (todo: Todo, field: TextField, text: string) => Promise<boolean>;
   /** Ticks a box of the note, or unticks it, which takes no « Annuler ». */
   setTask: (todo: Todo, position: number, isDone: boolean) => void;
   remove: (todo: Todo) => void;
@@ -188,7 +191,13 @@ export function useTodoActions(today: CivilDate): TodoActions {
         move(item, { space }, space, `Passé en ${name}${from}`);
       },
       saveText: (todo, field, text) =>
-        run(() => saveTypedText(getLocalDb(), todo.id, field, text)),
+        saveTypedText(getLocalDb(), todo.id, field, text).then(
+          () => true,
+          (error: unknown) => {
+            console.error("The gesture was not written", error);
+            return false;
+          },
+        ),
       setTask: (todo, position, isDone) =>
         run(async () => {
           await rewriteNote(getLocalDb(), todo.id, (note) =>

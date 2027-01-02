@@ -9,7 +9,7 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { UndoProvider } from "@/components/undo";
-import { openTodo } from "@/features/todos/open-todo";
+import { closeTodo, openTodo } from "@/features/todos/open-todo";
 import { addDays } from "@/lib/dates/civil-date";
 import { formatDay } from "@/lib/dates/format";
 import { localToday } from "@/lib/dates/use-today";
@@ -20,7 +20,10 @@ import {
 } from "@/lib/filters";
 import { getLocalDb } from "@/lib/local-db/db";
 import { openDevice } from "@/lib/local-db/device";
-import { clearTypedTexts } from "@/lib/local-db/typed-texts-store";
+import {
+  clearTypedTexts,
+  readTypedTexts,
+} from "@/lib/local-db/typed-texts-store";
 import { sampleProject, sampleTodo } from "@/lib/model/samples";
 import type { Project, Todo } from "@/lib/model/schema";
 import { keepClosedPanels, pressNow, whenShown } from "@/test/when-shown";
@@ -112,6 +115,49 @@ it("finds again what was typed when the page closed before it was saved", async 
   render(<TodoDetail />);
   expect(await screen.findByDisplayValue("Relire le bail")).toBeVisible();
   expect(await screen.findByText("Page 2")).toBeVisible();
+});
+
+it("keeps in the field what the database refuses, and saves it later", async () => {
+  const said = vi.spyOn(console, "error").mockImplementation(() => {});
+  const todo = await show({ note: "Page 1" });
+  const refused = vi
+    .spyOn(db, "transaction")
+    .mockRejectedValue(new DOMException("Full", "QuotaExceededError"));
+  const title = screen.getByRole("textbox", { name: "Titre" });
+  fireEvent.change(title, { target: { value: "Relire le bail" } });
+  fireEvent.blur(title);
+  await press("Modifier la note");
+  const note = screen.getByRole("textbox", { name: "Note" });
+  fireEvent.change(note, { target: { value: "Page 2" } });
+  fireEvent.blur(note);
+  await waitFor(() => expect(said).toHaveBeenCalledTimes(2));
+  expect(title).toHaveValue("Relire le bail");
+  expect(screen.getByText("Page 2")).toBeVisible();
+  // Neither text goes to the console, which Sentry reads.
+  expect(JSON.stringify(said.mock.calls.map(String))).not.toMatch(
+    /bail|Page 2/,
+  );
+
+  // Closed and opened again, still refused.
+  act(closeTodo);
+  act(() => openTodo(todo.id));
+  expect(await screen.findByDisplayValue("Relire le bail")).toBeVisible();
+  expect(screen.getByText("Page 2")).toBeVisible();
+  expect(await stored(todo)).toMatchObject({
+    title: "Relire le devis",
+    note: "Page 1",
+  });
+
+  refused.mockRestore();
+  fireEvent(document, new Event("visibilitychange"));
+  await waitFor(async () =>
+    expect(await stored(todo)).toMatchObject({
+      title: "Relire le bail",
+      note: "Page 2",
+    }),
+  );
+  await waitFor(() => expect(readTypedTexts()).toEqual([]));
+  said.mockRestore();
 });
 
 it("saves what was just typed when the app is left", async () => {
